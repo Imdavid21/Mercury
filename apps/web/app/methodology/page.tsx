@@ -101,7 +101,7 @@ export default function Methodology() {
               </div>
               <div className="max-w-[44rem] space-y-2 text-[15px] leading-relaxed">
                 <p className="text-ink">{f.measured}</p>
-                <p className="text-slate">Next version adds: {f.next}</p>
+                <p className="text-slate">Next version adds {f.next.charAt(0).toLowerCase() + f.next.slice(1)}</p>
               </div>
             </div>
           ))}

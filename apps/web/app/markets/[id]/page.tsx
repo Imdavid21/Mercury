@@ -65,10 +65,10 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       </header>
 
       <div className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div>
-          {m.caps.length > 0 && (
+        <div className="min-w-0">
+          {m.caps.length > 1 && (
             <section className="mb-12 rounded-xl border border-weak/30 bg-weak/[0.05] px-5 py-4">
-              <h2 className="text-[15px] font-semibold text-weak">Why the grade is capped</h2>
+              <h2 className="text-[15px] font-semibold text-weak">Every cap that applies</h2>
               <ul className="mt-2 space-y-1 text-[14px] text-ink-2">
                 {m.caps.map((c) => (
                   <li key={c.reason}>

@@ -61,7 +61,6 @@ export function FloorScale({ dots }: { dots: ScaleDot[] }) {
               textAnchor={GRADES.indexOf(d.grade) >= 6 ? "end" : "start"}
             >
               {d.name}
-              {d.testnet ? " (testnet)" : ""}
             </text>
           </g>
         );

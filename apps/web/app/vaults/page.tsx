@@ -63,15 +63,17 @@ export default async function Vaults() {
             onchain grade before every move, so the keeper cannot place funds below it, and anyone can pull a vault out of a
             downgraded market.
           </p>
-          <div className="mt-12 rounded-[22px] border border-night-rule bg-night-2/50 px-4 py-6 sm:px-8">
-            <FloorScale dots={dots} />
+          <div className="mt-12 overflow-x-auto rounded-[22px] border border-night-rule bg-night-2/50 px-4 py-6 sm:px-8">
+            <div className="min-w-[760px]">
+              <FloorScale dots={dots} />
+            </div>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-[1180px] px-6 pt-16">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_440px]">
-          <div>
+          <div className="min-w-0">
             <h2 className="display text-[36px] leading-tight">On testnet now</h2>
             <p className="mt-1 max-w-xl text-ink-2">
               Live figures from the testnet contracts. The vaults lend into a Blend pool that Mercury grades with the same
@@ -164,22 +166,37 @@ export default async function Vaults() {
             <p className="mt-1 text-sm text-slate">
               Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.
             </p>
-            <dl className="mt-5 divide-y divide-rule border-y border-rule text-sm">
-              {Object.entries(TESTNET.contracts).map(([name, id]) => (
-                <div key={name} className="flex items-center justify-between gap-4 py-2.5">
-                  <dt className="text-ink-2">{name}</dt>
-                  <dd>
-                    <a href={contractUrl(id)} className="font-mono text-xs text-indigo hover:underline">
-                      {shortId(id)}
-                    </a>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <ContractList entries={Object.entries(TESTNET.contracts).filter(([n]) => !BLEND_STACK.test(n))} />
+            <details className="group mt-6">
+              <summary className="cursor-pointer list-none text-sm text-indigo hover:underline">
+                <span className="group-open:hidden">Show the Blend test stack the workflow deploys</span>
+                <span className="hidden group-open:inline">Hide the Blend test stack</span>
+              </summary>
+              <ContractList entries={Object.entries(TESTNET.contracts).filter(([n]) => BLEND_STACK.test(n))} />
+            </details>
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+const BLEND_STACK = /BLND|emitter|Comet|backstop|factory|Pool oracle|^Blend pool$/;
+
+function ContractList({ entries }: { entries: [string, string][] }) {
+  return (
+    <dl className="mt-5 divide-y divide-rule border-y border-rule text-sm">
+      {entries.map(([name, id]) => (
+        <div key={name} className="flex items-center justify-between gap-4 py-2.5">
+          <dt className="text-ink-2">{name}</dt>
+          <dd>
+            <a href={contractUrl(id)} className="font-mono text-xs text-indigo hover:underline">
+              {shortId(id)}
+            </a>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
