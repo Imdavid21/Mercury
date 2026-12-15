@@ -1,0 +1,75 @@
+name: Deploy testnet
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - "apps/web/scripts/deploy-testnet.ts"
+      - ".github/workflows/deploy-testnet.yml"
+
+concurrency:
+  group: deploy-testnet
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts
+
+      - name: Build contracts
+        working-directory: contracts
+        run: |
+          cargo build --target wasm32v1-none --release
+          ls -l target/wasm32v1-none/release/*.wasm
+
+      - name: Locate Blend WASMs
+        working-directory: contracts
+        run: |
+          cargo fetch
+          dir=$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -maxdepth 2 -type d -name 'blend-contract-sdk-*' | sort | tail -1)
+          echo "BLEND_WASM_DIR=$dir/wasm" >> "$GITHUB_ENV"
+          ls -l "$dir/wasm"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Deploy and run the demo flow
+        working-directory: apps/web
+        env:
+          WASM_DIR: ${{ github.workspace }}/contracts/target/wasm32v1-none/release
+        run: pnpm exec tsx scripts/deploy-testnet.ts
+
+      - name: Keep the partial record if the run failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployments-partial
+          path: apps/web/lib/deployments.testnet.partial.json
+          if-no-files-found: ignore
+
+      - name: Commit contract IDs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/lib/deployments.testnet.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Testnet deployment $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -1,0 +1,364 @@
+/**
+ * Deploys the full Mercury testnet stack and runs the demo flow.
+ *
+ * 1. Test USDC and BLND, issued by a fresh issuer account.
+ * 2. A Blend v2 deployment built from the WASMs Blend publishes in
+ *    blend-contract-sdk: emitter, Comet BLND:USDC pool, backstop, pool factory,
+ *    and one lending pool with a USDC reserve, activated through the backstop.
+ * 3. Mercury: mock feeds, Price Guard, Ratings, three vaults and their Blend adapters.
+ * 4. Demo: deposit, rebalance into the pool, withdraw, downgrade, exit_market, restore.
+ *
+ * Writes every contract ID and transaction hash to lib/deployments.testnet.json.
+ *
+ * Env: WASM_DIR (Mercury WASMs), BLEND_WASM_DIR (Blend WASMs), RPC_URL (optional).
+ */
+import { randomBytes, createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  Address,
+  Asset,
+  BASE_FEE,
+  Contract,
+  Keypair,
+  Networks,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  hash,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
+} from "@stellar/stellar-sdk";
+
+const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
+const PASS = Networks.TESTNET;
+const WASM_DIR = process.env.WASM_DIR ?? "../../contracts/target/wasm32v1-none/release";
+const BLEND_WASM_DIR = process.env.BLEND_WASM_DIR ?? "./blend-wasm";
+const OUT = path.resolve(import.meta.dirname, "../lib/deployments.testnet.json");
+
+const server = new rpc.Server(RPC_URL);
+const UNIT = 10_000_000n;
+
+const record = {
+  network: "testnet",
+  deployed: false,
+  deployedAt: "",
+  note: "Test USDC and BLND are issued by the deploy script. Price feeds are mock_feed contracts. Grades in the demo are set by the script to show enforcement.",
+  accounts: {} as Record<string, string>,
+  contracts: {} as Record<string, string>,
+  transactions: [] as { label: string; hash: string }[],
+};
+
+// ---------- ScVal helpers ----------
+
+const u32 = (n: number) => xdr.ScVal.scvU32(n);
+const u64 = (n: number | bigint) => nativeToScVal(BigInt(n), { type: "u64" });
+const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+const addr = (id: string) => new Address(id).toScVal();
+const str = (s: string) => nativeToScVal(s, { type: "string" });
+const bool = (b: boolean) => xdr.ScVal.scvBool(b);
+const bytes = (b: Buffer) => xdr.ScVal.scvBytes(b);
+const vec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
+const enumVariant = (name: string, ...values: xdr.ScVal[]) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...values]);
+/** A #[contracttype] struct: a map with symbol keys in sorted order. */
+const struct = (fields: Record<string, xdr.ScVal>) =>
+  xdr.ScVal.scvMap(
+    Object.keys(fields)
+      .sort()
+      .map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: fields[k] })),
+  );
+
+// ---------- transaction helpers ----------
+
+async function fund(kp: Keypair) {
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
+  if (!res.ok) throw new Error(`friendbot failed for ${kp.publicKey()}: ${res.status}`);
+}
+
+async function send(kp: Keypair, op: xdr.Operation, label: string, soroban = true) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const account = await server.getAccount(kp.publicKey());
+      let tx = new TransactionBuilder(account, { fee: soroban ? "10000000" : BASE_FEE, networkPassphrase: PASS })
+        .addOperation(op)
+        .setTimeout(180)
+        .build();
+      if (soroban) tx = await server.prepareTransaction(tx);
+      tx.sign(kp);
+      const sent = await server.sendTransaction(tx);
+      if (sent.status === "ERROR") throw new Error(`${label}: send error ${sent.errorResult?.toXDR("base64") ?? ""}`);
+      const res = await server.pollTransaction(sent.hash, { attempts: 90, sleepStrategy: () => 1000 });
+      if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${label}: ${res.status}`);
+      console.log(`ok   ${label}  ${sent.hash}`);
+      return { hash: sent.hash, value: "returnValue" in res && res.returnValue ? scValToNative(res.returnValue) : undefined };
+    } catch (e) {
+      console.log(`warn ${label} attempt ${attempt}: ${(e as Error).message}`);
+      if (attempt === 3) throw e;
+      await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
+  }
+  throw new Error("unreachable");
+}
+
+async function invoke(kp: Keypair, contract: string, fn: string, args: xdr.ScVal[], label = `${fn}`, keep = false) {
+  const r = await send(kp, new Contract(contract).call(fn, ...args), label);
+  if (keep) record.transactions.push({ label, hash: r.hash });
+  return r.value;
+}
+
+/** Read-only call through simulation. */
+async function view(contract: string, fn: string, args: xdr.ScVal[], source: Keypair) {
+  const account = await server.getAccount(source.publicKey());
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASS })
+    .addOperation(new Contract(contract).call(fn, ...args))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`${fn}: ${sim.error}`);
+  return sim.result ? scValToNative(sim.result.retval) : undefined;
+}
+
+async function upload(kp: Keypair, file: string) {
+  const wasm = readFileSync(file);
+  const r = await send(kp, Operation.uploadContractWasm({ wasm }), `upload ${path.basename(file)}`);
+  return Buffer.from(r.value as Uint8Array);
+}
+
+async function deploy(kp: Keypair, wasmHash: Buffer, args: xdr.ScVal[], label: string, salt = randomBytes(32)) {
+  const r = await send(
+    kp,
+    Operation.createCustomContract({ address: Address.fromString(kp.publicKey()), wasmHash, salt, constructorArgs: args }),
+    `deploy ${label}`,
+  );
+  const id = r.value as string;
+  record.contracts[label] = id;
+  return id;
+}
+
+function contractIdFor(deployer: string, salt: Buffer) {
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(Buffer.from(PASS)),
+      contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
+        new xdr.ContractIdPreimageFromAddress({ address: Address.fromString(deployer).toScAddress(), salt }),
+      ),
+    }),
+  );
+  return StrKey.encodeContract(hash(preimage.toXDR()));
+}
+
+// ---------- main ----------
+
+async function main() {
+  const issuer = Keypair.random();
+  const deployer = Keypair.random(); // admin, keeper and rater for the demo
+  const user = Keypair.random();
+  await Promise.all([fund(issuer), fund(deployer), fund(user)]);
+  record.accounts = { issuer: issuer.publicKey(), deployer: deployer.publicKey(), demoUser: user.publicKey() };
+  const D = deployer.publicKey();
+
+  // 1. Tokens
+  const usdcAsset = new Asset("USDC", issuer.publicKey());
+  const blndAsset = new Asset("BLND", issuer.publicKey());
+  for (const a of [usdcAsset, blndAsset]) {
+    await send(issuer, Operation.createStellarAssetContract({ asset: a }), `asset contract ${a.code}`);
+  }
+  const USDC = usdcAsset.contractId(PASS);
+  const BLND = blndAsset.contractId(PASS);
+  record.contracts["Test USDC"] = USDC;
+  record.contracts["Test BLND"] = BLND;
+
+  for (const kp of [deployer, user]) {
+    await send(kp, Operation.changeTrust({ asset: usdcAsset }), `trust USDC ${kp === user ? "user" : "deployer"}`, false);
+  }
+  await send(deployer, Operation.changeTrust({ asset: blndAsset }), "trust BLND deployer", false);
+  await send(issuer, Operation.payment({ destination: D, asset: blndAsset, amount: "2001000" }), "pay BLND", false);
+  // 50,025 for the Comet pool plus 90,000 of other suppliers in the lending pool.
+  await send(issuer, Operation.payment({ destination: D, asset: usdcAsset, amount: "140025" }), "pay USDC deployer", false);
+  await send(issuer, Operation.payment({ destination: user.publicKey(), asset: usdcAsset, amount: "1000" }), "pay USDC user", false);
+
+  // 2. Blend
+  const bw = (n: string) => path.join(BLEND_WASM_DIR, `${n}.wasm`);
+  const emitterHash = await upload(deployer, bw("emitter"));
+  const cometHash = await upload(deployer, bw("comet"));
+  const backstopHash = await upload(deployer, bw("backstop"));
+  const factoryHash = await upload(deployer, bw("pool_factory"));
+  const poolHash = await upload(deployer, bw("pool"));
+
+  const emitter = await deploy(deployer, emitterHash, [], "Blend emitter");
+  const comet = await deploy(deployer, cometHash, [], "Comet BLND:USDC");
+  await invoke(deployer, comet, "init", [
+    addr(D),
+    vec([addr(BLND), addr(USDC)]),
+    vec([i128(8_000_000n), i128(2_000_000n)]),
+    vec([i128(1_000n * UNIT), i128(25n * UNIT)]),
+    i128(30_000n),
+  ], "comet init");
+  await invoke(deployer, comet, "join_pool", [
+    i128(199_900n * UNIT),
+    vec([i128(2_000_000n * UNIT), i128(50_000n * UNIT)]),
+    addr(D),
+  ], "comet join");
+
+  const factorySalt = randomBytes(32);
+  const factoryId = contractIdFor(D, factorySalt);
+  const backstop = await deploy(
+    deployer,
+    backstopHash,
+    [addr(comet), addr(emitter), addr(BLND), addr(USDC), addr(factoryId), vec([])],
+    "Blend backstop",
+  );
+  const factory = await deploy(
+    deployer,
+    factoryHash,
+    [struct({ backstop: addr(backstop), blnd_id: addr(BLND), pool_hash: bytes(poolHash) })],
+    "Blend pool factory",
+    factorySalt,
+  );
+  if (factory !== factoryId) throw new Error(`pool factory landed at ${factory}, expected ${factoryId}`);
+  await invoke(deployer, emitter, "initialize", [addr(BLND), addr(backstop), addr(comet)], "emitter init");
+
+  // Mercury WASMs
+  const mw = (n: string) => path.join(WASM_DIR, `${n}.wasm`);
+  const feedHash = await upload(deployer, mw("mock_feed"));
+  const guardHash = await upload(deployer, mw("price_guard"));
+  const ratingsHash = await upload(deployer, mw("mercury_ratings"));
+  const vaultHash = await upload(deployer, mw("mercury_vault"));
+  const adapterHash = await upload(deployer, mw("blend_adapter"));
+
+  // Pool oracle: a mock feed with 7 decimals.
+  const poolOracle = await deploy(deployer, feedHash, [addr(D), u32(7)], "Pool oracle (mock)");
+  await invoke(deployer, poolOracle, "set_price", [enumVariant("Stellar", addr(USDC)), i128(UNIT), u64(0)], "oracle price USDC");
+
+  const pool = (await invoke(deployer, factory, "deploy", [
+    addr(D),
+    str("Mercury Testnet Pool"),
+    bytes(randomBytes(32)),
+    addr(poolOracle),
+    u32(1_000_000),
+    u32(4),
+    i128(UNIT),
+  ], "deploy pool", true)) as string;
+  record.contracts["Blend pool"] = pool;
+
+  const reserveConfig = struct({
+    c_factor: u32(9_500_000),
+    decimals: u32(7),
+    enabled: bool(true),
+    index: u32(0),
+    l_factor: u32(9_500_000),
+    max_util: u32(9_500_000),
+    r_base: u32(100_000),
+    r_one: u32(500_000),
+    r_three: u32(15_000_000),
+    r_two: u32(5_000_000),
+    reactivity: u32(20),
+    supply_cap: i128(100_000_000n * UNIT),
+    util: u32(7_500_000),
+  });
+  await invoke(deployer, pool, "queue_set_reserve", [addr(USDC), reserveConfig], "queue USDC reserve");
+  await invoke(deployer, pool, "set_reserve", [addr(USDC)], "set USDC reserve");
+  await invoke(deployer, backstop, "deposit", [addr(D), addr(pool), i128(50_000n * UNIT)], "backstop deposit", true);
+  await invoke(deployer, pool, "set_status", [u32(3)], "pool leave setup");
+  await invoke(deployer, pool, "update_status", [], "pool activate", true);
+
+  // Other suppliers: 90,000 USDC so the vault is a small share of the market.
+  await invoke(deployer, pool, "submit", [
+    addr(D),
+    addr(D),
+    addr(D),
+    vec([struct({ address: addr(USDC), amount: i128(90_000n * UNIT), request_type: u32(0) })]),
+  ], "seed pool supply", true);
+
+  // 3. Mercury
+  const feedA = await deploy(deployer, feedHash, [addr(D), u32(14)], "Price feed A (mock)");
+  const feedB = await deploy(deployer, feedHash, [addr(D), u32(14)], "Price feed B (mock)");
+  const ONE14 = 100_000_000_000_000n;
+  await invoke(deployer, feedA, "set_price", [enumVariant("Stellar", addr(USDC)), i128(ONE14), u64(0)], "feed A price");
+  await invoke(deployer, feedB, "set_price", [enumVariant("Stellar", addr(USDC)), i128(ONE14 + ONE14 / 2000n), u64(0)], "feed B price");
+  const guard = await deploy(deployer, guardHash, [addr(D)], "Price Guard");
+  await invoke(deployer, guard, "set_config", [
+    addr(USDC),
+    struct({
+      feeds: vec([
+        struct({ asset: enumVariant("Stellar", addr(USDC)), oracle: addr(feedA) }),
+        struct({ asset: enumVariant("Stellar", addr(USDC)), oracle: addr(feedB) }),
+      ]),
+      max_age: u64(86_400),
+      max_spread_bps: u32(100),
+      min_feeds: u32(2),
+    }),
+  ], "guard config", true);
+  const guarded = await view(guard, "price", [addr(USDC)], deployer);
+  console.log("guarded USDC price", guarded);
+
+  const ratings = await deploy(deployer, ratingsHash, [addr(D), addr(D)], "Mercury Ratings");
+
+  const tiers = [
+    { label: "Prime vault", name: "Mercury Prime USDC", symbol: "mPRIME", floor: 5, maxMarket: 3_500, maxShare: 1_000, buffer: 500 },
+    { label: "Core vault", name: "Mercury Core USDC", symbol: "mCORE", floor: 4, maxMarket: 4_000, maxShare: 1_000, buffer: 500 },
+    { label: "Yield vault", name: "Mercury Yield USDC", symbol: "mYIELD", floor: 3, maxMarket: 5_000, maxShare: 1_500, buffer: 300 },
+  ];
+  const vaults: Record<string, string> = {};
+  for (const t of tiers) {
+    const v = await deploy(deployer, vaultHash, [
+      addr(D),
+      addr(D),
+      struct({
+        asset: addr(USDC),
+        buffer_bps: u32(t.buffer),
+        floor: u32(t.floor),
+        max_market_bps: u32(t.maxMarket),
+        max_rating_age: u64(86_400),
+        max_share_bps: u32(t.maxShare),
+        ratings: addr(ratings),
+      }),
+      str(t.name),
+      str(t.symbol),
+    ], t.label);
+    const adapter = await deploy(deployer, adapterHash, [addr(v), addr(USDC)], `${t.label} Blend adapter`);
+    await invoke(deployer, v, "register_market", [addr(pool), addr(adapter)], `register pool in ${t.label}`);
+    vaults[t.label] = v;
+  }
+
+  const publish = (grade: number, score: number, label: string) =>
+    invoke(deployer, ratings, "publish", [
+      struct({
+        grade: u32(grade),
+        inputs_hash: bytes(createHash("sha256").update(`testnet demo ${pool} ${grade} ${score}`).digest()),
+        market: struct({ asset: addr(USDC), pool: addr(pool) }),
+        score: u32(score),
+        version: u32(1),
+      }),
+    ], label, true);
+
+  // 4. Demo on the Core vault (floor BBB).
+  const core = vaults["Core vault"];
+  await publish(5, 74, "publish grade A");
+  await invoke(user, core, "deposit", [addr(user.publicKey()), i128(1_000n * UNIT)], "user deposits 1,000 USDC into Core", true);
+  await invoke(deployer, core, "rebalance", [
+    vec([struct({ amount: i128(400n * UNIT), market: addr(pool) })]),
+  ], "keeper moves 400 USDC into the pool", true);
+  await invoke(user, core, "withdraw", [addr(user.publicKey()), i128(700n * UNIT)], "user withdraws 700, vault pulls from the pool", true);
+  await publish(2, 44, "downgrade to B");
+  await invoke(user, core, "exit_market", [addr(pool)], "anyone exits the downgraded market", true);
+  await publish(5, 74, "restore grade A");
+
+  const allocations = await view(core, "allocations", [], deployer);
+  const total = await view(core, "total_assets", [], deployer);
+  console.log("core allocations", allocations, "total", total);
+
+  record.deployed = true;
+  record.deployedAt = new Date().toISOString();
+  writeFileSync(OUT, JSON.stringify(record, null, 2) + "\n");
+  console.log(`wrote ${OUT}`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  // Keep what was deployed so a failed run can still be inspected.
+  writeFileSync(OUT.replace(".json", ".partial.json"), JSON.stringify(record, null, 2) + "\n");
+  process.exit(1);
+});

@@ -7,3 +7,4 @@ out
 contracts/target
 *.log
 .DS_Store
+apps/web/lib/deployments.testnet.partial.json

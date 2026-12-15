@@ -49,7 +49,7 @@ contracts/
   price_guard            median of SEP-40 feeds with freshness and spread checks
   blend_adapter          supplies vault USDC to Blend v2 pools and forks
   mock_feed              admin-set SEP-40 feed for tests and testnet only
-scripts/deploy-testnet.ts  deploys the full testnet stack and runs the demo flow
+apps/web/scripts/deploy-testnet.ts  deploys the full testnet stack and runs the demo flow
 ```
 
 ## Contracts

@@ -19,7 +19,7 @@ cd contracts && cargo test  # Soroban contracts, including a Blend pool round tr
 
 - Methodology: `apps/web/lib/rater/score.ts`. Change weights or caps there and update `METHODOLOGY_VERSION` in `types.ts`.
 - Mainnet reads: `apps/web/lib/rater/blend.ts`.
-- Keeper allocation rule: `apps/web/lib/allocate.ts`. Tier settings must match the vault contract configs in `scripts/deploy-testnet.ts`.
+- Keeper allocation rule: `apps/web/lib/allocate.ts`. Tier settings must match the vault contract configs in `apps/web/scripts/deploy-testnet.ts`.
 - Contracts: `contracts/*/src/lib.rs`, each with a `test.rs`.
 - Testnet addresses: `apps/web/lib/deployments.testnet.json`, written by `.github/workflows/deploy-testnet.yml`.
 
@@ -27,4 +27,4 @@ cd contracts && cargo test  # Soroban contracts, including a Blend pool round tr
 
 - Amounts in contracts are i128 with 7 decimals.
 - Grades are u32: 0 D up to 7 AAA.
-- No secrets in the repo. The deployer key lives in the `DEPLOYER_SECRET` repository secret.
+- No secrets in the repo. The testnet deploy creates fresh, faucet-funded keys on every run, so no key is stored anywhere.
