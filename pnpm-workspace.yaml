@@ -1,5 +1,9 @@
 packages:
-  - "apps/*"
+  - apps/*
+
 onlyBuiltDependencies:
   - sharp
   - unrs-resolver
+
+patchedDependencies:
+  '@blend-capital/blend-sdk@4.0.0': patches/@blend-capital__blend-sdk@4.0.0.patch

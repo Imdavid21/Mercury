@@ -1,0 +1,27 @@
+diff --git a/dist/cjs/pool/reserve_types.js b/dist/cjs/pool/reserve_types.js
+index bf38e8e92eb778617eadbfcfc7f0b921846b51f6..404e03fa2d7e39e47b1f095512aab5155a081237 100644
+--- a/dist/cjs/pool/reserve_types.js
++++ b/dist/cjs/pool/reserve_types.js
+@@ -240,6 +240,9 @@ class ReserveConfigV2 extends ReserveConfig {
+                 case 'enabled':
+                     enabled = (0, stellar_sdk_1.scValToNative)(map_entry.val);
+                     break;
++                case 'min_position':
++                    // Newer Blend deployments add a minimum position size; it does not affect the reads Mercury makes.
++                    break;
+                 default:
+                     throw Error(`Invalid ReserveConfig key should not contain ${key}`);
+             }
+diff --git a/dist/esm/pool/reserve_types.js b/dist/esm/pool/reserve_types.js
+index 45563715b0aa16c59a7a3240bb98dc96d23f3fc0..73b0e414f2cd1a65c5316e2c417441d8988908a7 100644
+--- a/dist/esm/pool/reserve_types.js
++++ b/dist/esm/pool/reserve_types.js
+@@ -236,6 +236,8 @@ export class ReserveConfigV2 extends ReserveConfig {
+                 case 'enabled':
+                     enabled = scValToNative(map_entry.val);
+                     break;
++                case 'min_position':
++                    break;
+                 default:
+                     throw Error(`Invalid ReserveConfig key should not contain ${key}`);
+             }
