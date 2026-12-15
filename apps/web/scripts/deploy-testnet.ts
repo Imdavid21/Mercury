@@ -1,16 +1,19 @@
 /**
  * Deploys the full Mercury testnet stack and runs the demo flow.
  *
- * 1. Test USDC and BLND, issued by a fresh issuer account.
+ * 1. Test USDC (a SEP-41 token with a public faucet) and BLND (issued by a fresh account).
  * 2. A Blend v2 deployment built from the WASMs Blend publishes in
  *    blend-contract-sdk: emitter, Comet BLND:USDC pool, backstop, pool factory,
  *    and one lending pool with a USDC reserve, activated through the backstop.
  * 3. Mercury: mock feeds, Price Guard, Ratings, three vaults and their Blend adapters.
  * 4. Demo: deposit, rebalance into the pool, withdraw, downgrade, exit_market, restore.
  *
+ * 5. Hands admin, keeper and rater roles to the persistent keeper key, when one is set.
+ *
  * Writes every contract ID and transaction hash to lib/deployments.testnet.json.
  *
- * Env: WASM_DIR (Mercury WASMs), BLEND_WASM_DIR (Blend WASMs), RPC_URL (optional).
+ * Env: WASM_DIR (Mercury WASMs), BLEND_WASM_DIR (Blend WASMs), RPC_URL (optional),
+ * KEEPER_PUBLIC (optional, else read from lib/keeper.json).
  */
 import { randomBytes, createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -37,6 +40,17 @@ const PASS = Networks.TESTNET;
 const WASM_DIR = process.env.WASM_DIR ?? "../../contracts/target/wasm32v1-none/release";
 const BLEND_WASM_DIR = process.env.BLEND_WASM_DIR ?? "./blend-wasm";
 const OUT = path.resolve(import.meta.dirname, "../lib/deployments.testnet.json");
+const KEEPER_FILE = path.resolve(import.meta.dirname, "../lib/keeper.json");
+
+function keeperPublic(): string | null {
+  if (process.env.KEEPER_PUBLIC) return process.env.KEEPER_PUBLIC;
+  try {
+    const k = JSON.parse(readFileSync(KEEPER_FILE, "utf8")) as { public?: string };
+    return k.public && StrKey.isValidEd25519PublicKey(k.public) ? k.public : null;
+  } catch {
+    return null;
+  }
+}
 
 const server = new rpc.Server(RPC_URL);
 const UNIT = 10_000_000n;
@@ -45,7 +59,8 @@ const record = {
   network: "testnet",
   deployed: false,
   deployedAt: "",
-  note: "Test USDC and BLND are issued by the deploy script. Price feeds are mock_feed contracts. Grades in the demo are set by the script to show enforcement.",
+  note: "Test USDC is a faucet token anyone can claim. BLND is issued by the deploy script. Price feeds are mock_feed contracts. The demo downgrade is set by the script; after handover, grades come from the live rater.",
+  keeper: null as string | null,
   accounts: {} as Record<string, string>,
   contracts: {} as Record<string, string>,
   transactions: [] as { label: string; hash: string }[],
@@ -159,25 +174,25 @@ async function main() {
   record.accounts = { issuer: issuer.publicKey(), deployer: deployer.publicKey(), demoUser: user.publicKey() };
   const D = deployer.publicKey();
 
-  // 1. Tokens
-  const usdcAsset = new Asset("USDC", issuer.publicKey());
+  // 1. Tokens. Mercury WASMs are uploaded first because test USDC is one of them.
+  const mw = (n: string) => path.join(WASM_DIR, `${n}.wasm`);
+  const usdcHash = await upload(deployer, mw("test_usdc"));
+  const feedHash = await upload(deployer, mw("mock_feed"));
+  const guardHash = await upload(deployer, mw("price_guard"));
+  const ratingsHash = await upload(deployer, mw("mercury_ratings"));
+  const vaultHash = await upload(deployer, mw("mercury_vault"));
+  const adapterHash = await upload(deployer, mw("blend_adapter"));
+
+  const USDC = await deploy(deployer, usdcHash, [addr(D)], "Test USDC");
   const blndAsset = new Asset("BLND", issuer.publicKey());
-  for (const a of [usdcAsset, blndAsset]) {
-    await send(issuer, Operation.createStellarAssetContract({ asset: a }), `asset contract ${a.code}`);
-  }
-  const USDC = usdcAsset.contractId(PASS);
+  await send(issuer, Operation.createStellarAssetContract({ asset: blndAsset }), "asset contract BLND");
   const BLND = blndAsset.contractId(PASS);
-  record.contracts["Test USDC"] = USDC;
   record.contracts["Test BLND"] = BLND;
 
-  for (const kp of [deployer, user]) {
-    await send(kp, Operation.changeTrust({ asset: usdcAsset }), `trust USDC ${kp === user ? "user" : "deployer"}`, false);
-  }
   await send(deployer, Operation.changeTrust({ asset: blndAsset }), "trust BLND deployer", false);
   await send(issuer, Operation.payment({ destination: D, asset: blndAsset, amount: "2001000" }), "pay BLND", false);
   // 50,025 for the Comet pool plus 90,000 of other suppliers in the lending pool.
-  await send(issuer, Operation.payment({ destination: D, asset: usdcAsset, amount: "140025" }), "pay USDC deployer", false);
-  await send(issuer, Operation.payment({ destination: user.publicKey(), asset: usdcAsset, amount: "1000" }), "pay USDC user", false);
+  await invoke(deployer, USDC, "mint", [addr(D), i128(140_025n * UNIT)], "mint USDC deployer");
 
   // 2. Blend
   const bw = (n: string) => path.join(BLEND_WASM_DIR, `${n}.wasm`);
@@ -219,14 +234,6 @@ async function main() {
   );
   if (factory !== factoryId) throw new Error(`pool factory landed at ${factory}, expected ${factoryId}`);
   await invoke(deployer, emitter, "initialize", [addr(BLND), addr(backstop), addr(comet)], "emitter init");
-
-  // Mercury WASMs
-  const mw = (n: string) => path.join(WASM_DIR, `${n}.wasm`);
-  const feedHash = await upload(deployer, mw("mock_feed"));
-  const guardHash = await upload(deployer, mw("price_guard"));
-  const ratingsHash = await upload(deployer, mw("mercury_ratings"));
-  const vaultHash = await upload(deployer, mw("mercury_vault"));
-  const adapterHash = await upload(deployer, mw("blend_adapter"));
 
   // Pool oracle: a mock feed with 7 decimals.
   const poolOracle = await deploy(deployer, feedHash, [addr(D), u32(7)], "Pool oracle (mock)");
@@ -337,6 +344,7 @@ async function main() {
   // 4. Demo on the Core vault (floor BBB).
   const core = vaults["Core vault"];
   await publish(5, 74, "publish grade A");
+  await invoke(user, USDC, "faucet", [addr(user.publicKey())], "user claims 1,000 test USDC from the faucet", true);
   await invoke(user, core, "deposit", [addr(user.publicKey()), i128(1_000n * UNIT)], "user deposits 1,000 USDC into Core", true);
   await invoke(deployer, core, "rebalance", [
     vec([struct({ amount: i128(400n * UNIT), market: addr(pool) })]),
@@ -345,6 +353,27 @@ async function main() {
   await publish(2, 44, "downgrade to B");
   await invoke(user, core, "exit_market", [addr(pool)], "anyone exits the downgraded market", true);
   await publish(5, 74, "restore grade A");
+
+  // 5. Hand every role to the persistent keeper, so the live rater and keeper can sign.
+  const K = keeperPublic();
+  if (K) {
+    await fetch(`https://friendbot.stellar.org/?addr=${K}`).catch(() => undefined);
+    record.keeper = K;
+    await invoke(deployer, ratings, "set_rater", [addr(K)], "hand rater role to keeper");
+    await invoke(deployer, ratings, "set_admin", [addr(K)], "hand ratings admin to keeper");
+    for (const [label, v] of Object.entries(vaults)) {
+      await invoke(deployer, v, "set_keeper", [addr(K)], `hand ${label} keeper role`);
+      await invoke(deployer, v, "set_admin", [addr(K)], `hand ${label} admin`);
+    }
+    await invoke(deployer, guard, "set_admin", [addr(K)], "hand Price Guard admin");
+    for (const feed of [poolOracle, feedA, feedB]) {
+      await invoke(deployer, feed, "set_admin", [addr(K)], `hand feed admin ${feed.slice(0, 6)}`);
+    }
+    await invoke(deployer, USDC, "set_admin", [addr(K)], "hand test USDC admin");
+    console.log(`handed roles to ${K}`);
+  } else {
+    console.log("no keeper key configured; roles stay with this run's deployer");
+  }
 
   const allocations = await view(core, "allocations", [], deployer);
   const total = await view(core, "total_assets", [], deployer);

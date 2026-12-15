@@ -18,6 +18,8 @@ export interface MarketInputs {
   pool: string;
   poolName: string;
   protocol: string;
+  /** Which Stellar network the market lives on. */
+  network?: "mainnet" | "testnet";
   asset: string;
   assetSymbol: string;
   /** Blend pool status: 0/1 active, 2/3 on ice, 4/5 frozen, 6 setup. */

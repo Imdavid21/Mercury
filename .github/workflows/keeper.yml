@@ -1,0 +1,14 @@
+name: Keeper
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  crank:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run one keeper round
+        run: |
+          curl -fsS --max-time 290 https://mercury-ten-brown.vercel.app/api/keeper/run | tee result.json

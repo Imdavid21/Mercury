@@ -8,6 +8,7 @@ on:
       - "contracts/**"
       - "apps/web/scripts/deploy-testnet.ts"
       - ".github/workflows/deploy-testnet.yml"
+      - "apps/web/lib/keeper.json"
 
 concurrency:
   group: deploy-testnet

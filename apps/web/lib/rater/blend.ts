@@ -11,17 +11,60 @@ import {
   type Network,
 } from "@blend-capital/blend-sdk";
 import { Networks, rpc } from "@stellar/stellar-sdk";
+import deployments from "@/lib/deployments.testnet.json";
 import { classify } from "./classify";
 import { rate } from "./score";
 import type { CollateralInput, MarketInputs, MarketRating } from "./types";
 
+// ---------- where markets come from ----------
+
+interface BackstopSource {
+  id: string;
+  protocol: string;
+}
+
 /** Blend backstops on mainnet, from docs.blend.capital/mainnet-deployments. */
-export const BLEND_BACKSTOPS = [
+export const BLEND_BACKSTOPS: BackstopSource[] = [
   { id: "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7", protocol: "Blend v2" },
   { id: "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", protocol: "Blend v2.1" },
-] as const;
+];
 
-/** Public mainnet Soroban RPC endpoints that need no key, tried in order. */
+/**
+ * Pools in Blend's official deployment file (blend-utils mainnet.contracts.json), rated even
+ * outside a reward zone. More can be added with MERCURY_EXTRA_POOLS.
+ */
+const BLEND_LISTED_POOLS = [
+  "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", // FixedV2
+  "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", // YieldBloxV2
+  ...(process.env.MERCURY_EXTRA_POOLS ?? "").split(",").map((p) => p.trim()).filter(Boolean),
+];
+
+/** Templar's own registry of Precept deployments, the same source DefiLlama reads. */
+const PRECEPT_REGISTRY = "https://raw.githubusercontent.com/Templar-Protocol/precept/main/registry/mainnet.jsonl";
+
+type RegistryRow = { kind?: string; network?: string; role?: string; id?: string; status?: string };
+
+async function preceptSources(): Promise<{ backstops: BackstopSource[]; pools: string[] }> {
+  const res = await withTimeout(fetch(PRECEPT_REGISTRY, { cache: "no-store" }), 6000);
+  if (!res.ok) throw new Error(`Precept registry ${res.status}`);
+  const rows: RegistryRow[] = [];
+  for (const line of (await res.text()).split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const r = JSON.parse(line) as RegistryRow;
+      if (r.kind === "contract" && r.network !== "testnet" && r.status !== "retired" && r.id) rows.push(r);
+    } catch {
+      // skip malformed lines
+    }
+  }
+  return {
+    backstops: rows.filter((r) => r.role === "backstop").map((r) => ({ id: r.id!, protocol: "Templar Precept" })),
+    pools: rows.filter((r) => r.role === "pool").map((r) => r.id!),
+  };
+}
+
+// ---------- networks ----------
+
 const MAINNET_RPCS = [
   process.env.STELLAR_MAINNET_RPC,
   "https://soroban-rpc.mainnet.stellar.gateway.fm",
@@ -50,6 +93,14 @@ async function mainnet(): Promise<Network> {
   throw new Error("No mainnet Soroban RPC endpoint answered");
 }
 
+export function testnet(): Network {
+  return {
+    rpc: process.env.STELLAR_TESTNET_RPC ?? "https://soroban-testnet.stellar.org",
+    passphrase: Networks.TESTNET,
+    maxConcurrentRequests: 6,
+  };
+}
+
 async function retry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
@@ -63,12 +114,15 @@ async function retry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   throw last;
 }
 
+// ---------- reading one market ----------
+
 const symbolCache = new Map<string, string>();
 async function symbolOf(network: Network, assetId: string) {
-  if (symbolCache.has(assetId)) return symbolCache.get(assetId)!;
+  const key = `${network.passphrase}:${assetId}`;
+  if (symbolCache.has(key)) return symbolCache.get(key)!;
   try {
     const m = await TokenMetadata.load(network, assetId);
-    symbolCache.set(assetId, m.symbol);
+    symbolCache.set(key, m.symbol);
     return m.symbol;
   } catch {
     return `${assetId.slice(0, 4)}…${assetId.slice(-4)}`;
@@ -87,6 +141,7 @@ export function hashInputs(inputs: MarketInputs) {
 
 async function loadMarket(
   network: Network,
+  networkName: "mainnet" | "testnet",
   backstop: Backstop,
   protocol: string,
   poolId: string,
@@ -124,6 +179,7 @@ async function loadMarket(
     pool: poolId,
     poolName: pool.metadata.name,
     protocol,
+    network: networkName,
     asset: usdcId,
     assetSymbol: "USDC",
     status: pool.metadata.status,
@@ -147,6 +203,8 @@ async function loadMarket(
   return rate(inputs, hashInputs(inputs));
 }
 
+// ---------- reading many markets ----------
+
 export interface Scanned {
   pool: string;
   protocol: string;
@@ -155,6 +213,7 @@ export interface Scanned {
 }
 
 export interface Snapshot {
+  network: "mainnet" | "testnet";
   markets: MarketRating[];
   scanned: Scanned[];
   errors: { pool: string; error: string }[];
@@ -162,40 +221,35 @@ export interface Snapshot {
   readAt: number;
 }
 
-/**
- * Pools listed in Blend's official deployment file (blend-utils mainnet.contracts.json),
- * rated even when they sit outside a reward zone. More can be added with MERCURY_EXTRA_POOLS.
- */
-const KNOWN_POOLS = [
-  "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", // FixedV2
-  "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", // YieldBloxV2
-  ...(process.env.MERCURY_EXTRA_POOLS ?? "").split(",").map((p) => p.trim()).filter(Boolean),
-];
-
-async function readAll(): Promise<Snapshot> {
-  const network = await mainnet();
+async function readMarkets(
+  networkName: "mainnet" | "testnet",
+  network: Network,
+  backstopSources: BackstopSource[],
+  pools: string[],
+  useRewardZones: boolean,
+  previous: Snapshot | null,
+): Promise<Snapshot> {
   const markets: MarketRating[] = [];
   const errors: Snapshot["errors"] = [];
   const scanned: Scanned[] = [];
 
-  // Load both backstops and gather candidate pools.
   const backstops = new Map<string, { backstop: Backstop; protocol: string }>();
-  const candidates = new Set<string>(KNOWN_POOLS);
-  for (const b of BLEND_BACKSTOPS) {
+  const candidates = new Set<string>(pools);
+  for (const b of backstopSources) {
     try {
-      const backstop = await Backstop.load(network, b.id);
+      const backstop = await retry(() => Backstop.load(network, b.id));
       backstops.set(b.id, { backstop, protocol: b.protocol });
-      backstop.config.rewardZone.forEach((p) => candidates.add(p));
+      if (useRewardZones) backstop.config.rewardZone.forEach((p) => candidates.add(p));
     } catch (e) {
       errors.push({ pool: b.id, error: `backstop: ${(e as Error).message}` });
     }
   }
 
-  const pools = [...candidates];
   // Two pools at a time: public RPCs throttle bursts.
+  const list = [...candidates];
   const results: PromiseSettledResult<MarketRating | null>[] = [];
-  for (let i = 0; i < pools.length; i += 2) {
-    const batch = pools.slice(i, i + 2);
+  for (let i = 0; i < list.length; i += 2) {
+    const batch = list.slice(i, i + 2);
     results.push(
       ...(await Promise.allSettled(
         batch.map((p) =>
@@ -203,7 +257,7 @@ async function readAll(): Promise<Snapshot> {
             const meta = await PoolMetadata.load(network, p);
             const owner = backstops.get(meta.backstop);
             if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
-            const rating = await loadMarket(network, owner.backstop, owner.protocol, p);
+            const rating = await loadMarket(network, networkName, owner.backstop, owner.protocol, p);
             scanned.push({ pool: p, protocol: owner.protocol, name: meta.name, hasUsdc: !!rating });
             return rating;
           }),
@@ -216,43 +270,89 @@ async function readAll(): Promise<Snapshot> {
       if (r.value) markets.push(r.value);
     } else {
       // Keep the last good rating rather than dropping the market.
-      const previous = cached?.snap.markets.find((m) => m.id === pools[i]);
-      if (previous) markets.push(previous);
-      errors.push({ pool: pools[i], error: (r.reason as Error)?.message ?? String(r.reason) });
+      const prev = previous?.markets.find((m) => m.id === list[i]);
+      if (prev) markets.push(prev);
+      errors.push({ pool: list[i], error: (r.reason as Error)?.message ?? String(r.reason) });
     }
   });
 
-  markets.sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd);
-  return { markets, scanned, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };
+  markets.sort(
+    (a, b) =>
+      b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd,
+  );
+  return { network: networkName, markets, scanned, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };
 }
+
+async function readMainnet(previous: Snapshot | null) {
+  const network = await mainnet();
+  let precept: { backstops: BackstopSource[]; pools: string[] } = { backstops: [], pools: [] };
+  const extraErrors: Snapshot["errors"] = [];
+  try {
+    precept = await preceptSources();
+  } catch (e) {
+    extraErrors.push({ pool: "precept-registry", error: (e as Error).message });
+  }
+  const snap = await readMarkets(
+    "mainnet",
+    network,
+    [...BLEND_BACKSTOPS, ...precept.backstops],
+    [...BLEND_LISTED_POOLS, ...precept.pools],
+    true,
+    previous,
+  );
+  snap.errors.push(...extraErrors);
+  return snap;
+}
+
+type Deployments = { deployed: boolean; contracts: Record<string, string> };
+
+async function readTestnet(previous: Snapshot | null): Promise<Snapshot> {
+  const d = deployments as Deployments;
+  const backstop = d.contracts["Blend backstop"];
+  const pool = d.contracts["Blend pool"];
+  if (!d.deployed || !backstop || !pool) {
+    return { network: "testnet", markets: [], scanned: [], errors: [], rpc: testnet().rpc, readAt: Math.floor(Date.now() / 1000) };
+  }
+  return readMarkets("testnet", testnet(), [{ id: backstop, protocol: "Blend v2" }], [pool], false, previous);
+}
+
+// ---------- caching ----------
 
 const TTL_MS = 10 * 60 * 1000;
 /** A read with failed pools is retried sooner. */
 const RETRY_MS = 60 * 1000;
-let cached: { at: number; snap: Snapshot } | null = null;
-let inflight: Promise<Snapshot> | null = null;
 
-/** Ratings for every USDC market in Blend's reward zones, refreshed every 10 minutes. */
-export async function getSnapshot(): Promise<Snapshot> {
-  if (cached && Date.now() - cached.at < (cached.snap.errors.length ? RETRY_MS : TTL_MS)) return cached.snap;
-  if (!inflight) {
-    inflight = readAll()
-      .then((snap) => {
-        if (snap.markets.length || !cached) cached = { at: Date.now(), snap };
-        return cached.snap;
-      })
-      .catch((e) => {
-        if (cached) return cached.snap;
-        throw e;
-      })
-      .finally(() => {
-        inflight = null;
-      });
-  }
-  return inflight;
+function cacheFor(read: (previous: Snapshot | null) => Promise<Snapshot>) {
+  let cached: { at: number; snap: Snapshot } | null = null;
+  let inflight: Promise<Snapshot> | null = null;
+  return async function get(force = false): Promise<Snapshot> {
+    if (!force && cached && Date.now() - cached.at < (cached.snap.errors.length ? RETRY_MS : TTL_MS)) return cached.snap;
+    if (!inflight) {
+      inflight = read(cached?.snap ?? null)
+        .then((snap) => {
+          if (snap.markets.length || !cached) cached = { at: Date.now(), snap };
+          return cached.snap;
+        })
+        .catch((e) => {
+          if (cached) return cached.snap;
+          throw e;
+        })
+        .finally(() => {
+          inflight = null;
+        });
+    }
+    return inflight;
+  };
 }
 
+/** Ratings for every mainnet USDC market Mercury tracks, refreshed every 10 minutes. */
+export const getSnapshot = cacheFor(readMainnet);
+
+/** Ratings for the testnet pool the vaults lend into. */
+export const getTestnetSnapshot = cacheFor(readTestnet);
+
 export async function getMarket(id: string) {
-  const snap = await getSnapshot();
-  return { market: snap.markets.find((m) => m.id === id) ?? null, snap };
+  const [main, test] = await Promise.all([getSnapshot(), getTestnetSnapshot().catch(() => null)]);
+  const market = main.markets.find((m) => m.id === id) ?? test?.markets.find((m) => m.id === id) ?? null;
+  return { market, snap: main };
 }

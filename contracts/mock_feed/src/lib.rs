@@ -48,6 +48,15 @@ impl MockFeed {
         env.storage().instance().extend_ttl(100_000, 500_000);
     }
 
+    pub fn admin(env: Env) -> Address {
+        env.storage().instance().get(&DataKey::Admin).unwrap()
+    }
+
+    pub fn set_admin(env: Env, new_admin: Address) {
+        Self::admin(env.clone()).require_auth();
+        env.storage().instance().set(&DataKey::Admin, &new_admin);
+    }
+
     pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
         env.storage().persistent().get(&DataKey::Price(asset))
     }

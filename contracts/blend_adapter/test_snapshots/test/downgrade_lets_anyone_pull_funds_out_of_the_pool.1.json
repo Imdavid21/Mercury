@@ -330,7 +330,7 @@
                   "string": "Mercury test pool"
                 },
                 {
-                  "bytes": "2bba343c1fd12cb9b4418a41f1bb32529358c3f9b3157a936549cad698d9cf64"
+                  "bytes": "a18463fb5e1f54b4f0d8ca44806bf1e34432cf11153a4db23012432ba535d684"
                 },
                 {
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
@@ -351,7 +351,7 @@
             {
               "function": {
                 "contract_fn": {
-                  "contract_address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
+                  "contract_address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
                   "function_name": "__constructor",
                   "args": [
                     {
@@ -393,7 +393,7 @@
         {
           "function": {
             "contract_fn": {
-              "contract_address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
+              "contract_address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
               "function_name": "queue_set_reserve",
               "args": [
                 {
@@ -528,7 +528,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
                 },
                 {
-                  "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                  "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                 },
                 {
                   "i128": "500000000000"
@@ -567,7 +567,7 @@
         {
           "function": {
             "contract_fn": {
-              "contract_address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
+              "contract_address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
               "function_name": "set_status",
               "args": [
                 {
@@ -594,7 +594,7 @@
               "function_name": "register_market",
               "args": [
                 {
-                  "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                  "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                 },
                 {
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4BV5"
@@ -652,7 +652,7 @@
                               "symbol": "pool"
                             },
                             "val": {
-                              "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                              "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                             }
                           }
                         ]
@@ -774,7 +774,7 @@
                             "symbol": "market"
                           },
                           "val": {
-                            "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                            "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                           }
                         }
                       ]
@@ -834,7 +834,7 @@
                               "symbol": "pool"
                             },
                             "val": {
-                              "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                              "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                             }
                           }
                         ]
@@ -1234,7 +1234,7 @@
                     "symbol": "PoolBalance"
                   },
                   {
-                    "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                    "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                   }
                 ]
               },
@@ -1292,7 +1292,7 @@
                           "symbol": "pool"
                         },
                         "val": {
-                          "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                          "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                         }
                       },
                       {
@@ -1411,7 +1411,7 @@
                     "symbol": "Contracts"
                   },
                   {
-                    "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                    "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                   }
                 ]
               },
@@ -1708,7 +1708,7 @@
                           "symbol": "pool"
                         },
                         "val": {
-                          "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                          "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                         }
                       }
                     ]
@@ -1818,7 +1818,7 @@
                                   "symbol": "pool"
                                 },
                                 "val": {
-                                  "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                                  "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                                 }
                               }
                             ]
@@ -1896,7 +1896,7 @@
                             "symbol": "Adapter"
                           },
                           {
-                            "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                            "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                           }
                         ]
                       },
@@ -2008,7 +2008,7 @@
                       "val": {
                         "vec": [
                           {
-                            "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                            "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                           }
                         ]
                       }
@@ -2137,6 +2137,403 @@
           "ext": "v0"
         },
         "live_until": 6311999
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 0,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
+              "key": {
+                "symbol": "ResList"
+              },
+              "durability": "persistent",
+              "val": {
+                "vec": [
+                  {
+                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
+                  }
+                ]
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 794880
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 0,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "Positions"
+                  },
+                  {
+                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4BV5"
+                  }
+                ]
+              },
+              "durability": "persistent",
+              "val": {
+                "map": [
+                  {
+                    "key": {
+                      "symbol": "collateral"
+                    },
+                    "val": {
+                      "map": []
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "liabilities"
+                    },
+                    "val": {
+                      "map": []
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "supply"
+                    },
+                    "val": {
+                      "map": []
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 2073600
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 0,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "ResConfig"
+                  },
+                  {
+                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
+                  }
+                ]
+              },
+              "durability": "persistent",
+              "val": {
+                "map": [
+                  {
+                    "key": {
+                      "symbol": "c_factor"
+                    },
+                    "val": {
+                      "u32": 7500000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "decimals"
+                    },
+                    "val": {
+                      "u32": 7
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "enabled"
+                    },
+                    "val": {
+                      "bool": true
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "index"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "l_factor"
+                    },
+                    "val": {
+                      "u32": 7500000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "max_util"
+                    },
+                    "val": {
+                      "u32": 9500000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "r_base"
+                    },
+                    "val": {
+                      "u32": 100000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "r_one"
+                    },
+                    "val": {
+                      "u32": 500000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "r_three"
+                    },
+                    "val": {
+                      "u32": 15000000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "r_two"
+                    },
+                    "val": {
+                      "u32": 5000000
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "reactivity"
+                    },
+                    "val": {
+                      "u32": 20
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "supply_cap"
+                    },
+                    "val": {
+                      "i128": "1000000000000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "util"
+                    },
+                    "val": {
+                      "u32": 7500000
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 794880
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 0,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "ResData"
+                  },
+                  {
+                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
+                  }
+                ]
+              },
+              "durability": "persistent",
+              "val": {
+                "map": [
+                  {
+                    "key": {
+                      "symbol": "b_rate"
+                    },
+                    "val": {
+                      "i128": "1000000000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "b_supply"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "backstop_credit"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "d_rate"
+                    },
+                    "val": {
+                      "i128": "1000000000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "d_supply"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "ir_mod"
+                    },
+                    "val": {
+                      "i128": "10000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "last_time"
+                    },
+                    "val": {
+                      "u64": "1700000000"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 794880
+      },
+      {
+        "entry": {
+          "last_modified_ledger_seq": 0,
+          "data": {
+            "contract_data": {
+              "ext": "v0",
+              "contract": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent",
+              "val": {
+                "contract_instance": {
+                  "executable": {
+                    "wasm": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+                  },
+                  "storage": [
+                    {
+                      "key": {
+                        "symbol": "Admin"
+                      },
+                      "val": {
+                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "BLNDTkn"
+                      },
+                      "val": {
+                        "address": "CBEPDNVYXQGWB5YUBXKJWYJA7OXTZW5LFLNO5JRRGE6Z6C5OSUZPCCEL"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "Backstop"
+                      },
+                      "val": {
+                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "Config"
+                      },
+                      "val": {
+                        "map": [
+                          {
+                            "key": {
+                              "symbol": "bstop_rate"
+                            },
+                            "val": {
+                              "u32": 1000000
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "max_positions"
+                            },
+                            "val": {
+                              "u32": 4
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "min_collateral"
+                            },
+                            "val": {
+                              "i128": "10000000"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "oracle"
+                            },
+                            "val": {
+                              "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "status"
+                            },
+                            "val": {
+                              "u32": 1
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "Name"
+                      },
+                      "val": {
+                        "string": "Mercury test pool"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "ext": "v0"
+        },
+        "live_until": 535680
       },
       {
         "entry": {
@@ -2771,7 +3168,7 @@
                     "symbol": "Balance"
                   },
                   {
-                    "address": "CDXKQTPLDDF4RBMJCCTGV2XQ44DCJOY7XZZKPEDJFKQTECSTYHBOI42O"
+                    "address": "CABPUMJRF3FN4ARTLXNA557P26OFBNUJ3FL7JXKEMLGP4VJC4EE22RXG"
                   }
                 ]
               },
@@ -2783,7 +3180,7 @@
                       "symbol": "amount"
                     },
                     "val": {
-                      "i128": "500000000000"
+                      "i128": "0"
                     }
                   },
                   {
@@ -2823,7 +3220,7 @@
                     "symbol": "Balance"
                   },
                   {
-                    "address": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO"
+                    "address": "CDXKQTPLDDF4RBMJCCTGV2XQ44DCJOY7XZZKPEDJFKQTECSTYHBOI42O"
                   }
                 ]
               },
@@ -2835,7 +3232,7 @@
                       "symbol": "amount"
                     },
                     "val": {
-                      "i128": "0"
+                      "i128": "500000000000"
                     }
                   },
                   {
@@ -3251,403 +3648,6 @@
                       },
                       "val": {
                         "i128": "30000"
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 535680
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
-              "key": {
-                "symbol": "ResList"
-              },
-              "durability": "persistent",
-              "val": {
-                "vec": [
-                  {
-                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
-                  }
-                ]
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 794880
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
-              "key": {
-                "vec": [
-                  {
-                    "symbol": "Positions"
-                  },
-                  {
-                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4BV5"
-                  }
-                ]
-              },
-              "durability": "persistent",
-              "val": {
-                "map": [
-                  {
-                    "key": {
-                      "symbol": "collateral"
-                    },
-                    "val": {
-                      "map": []
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "liabilities"
-                    },
-                    "val": {
-                      "map": []
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "supply"
-                    },
-                    "val": {
-                      "map": []
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 2073600
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
-              "key": {
-                "vec": [
-                  {
-                    "symbol": "ResConfig"
-                  },
-                  {
-                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
-                  }
-                ]
-              },
-              "durability": "persistent",
-              "val": {
-                "map": [
-                  {
-                    "key": {
-                      "symbol": "c_factor"
-                    },
-                    "val": {
-                      "u32": 7500000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "decimals"
-                    },
-                    "val": {
-                      "u32": 7
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "enabled"
-                    },
-                    "val": {
-                      "bool": true
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "index"
-                    },
-                    "val": {
-                      "u32": 0
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "l_factor"
-                    },
-                    "val": {
-                      "u32": 7500000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "max_util"
-                    },
-                    "val": {
-                      "u32": 9500000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "r_base"
-                    },
-                    "val": {
-                      "u32": 100000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "r_one"
-                    },
-                    "val": {
-                      "u32": 500000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "r_three"
-                    },
-                    "val": {
-                      "u32": 15000000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "r_two"
-                    },
-                    "val": {
-                      "u32": 5000000
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "reactivity"
-                    },
-                    "val": {
-                      "u32": 20
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "supply_cap"
-                    },
-                    "val": {
-                      "i128": "1000000000000000"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "util"
-                    },
-                    "val": {
-                      "u32": 7500000
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 794880
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
-              "key": {
-                "vec": [
-                  {
-                    "symbol": "ResData"
-                  },
-                  {
-                    "address": "CBUSYNQKASUYFWYC3M2GUEDMX4AIVWPALDBYJPNK6554BREHTGZ2IUNF"
-                  }
-                ]
-              },
-              "durability": "persistent",
-              "val": {
-                "map": [
-                  {
-                    "key": {
-                      "symbol": "b_rate"
-                    },
-                    "val": {
-                      "i128": "1000000000000"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "b_supply"
-                    },
-                    "val": {
-                      "i128": "0"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "backstop_credit"
-                    },
-                    "val": {
-                      "i128": "0"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "d_rate"
-                    },
-                    "val": {
-                      "i128": "1000000000000"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "d_supply"
-                    },
-                    "val": {
-                      "i128": "0"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "ir_mod"
-                    },
-                    "val": {
-                      "i128": "10000000"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "last_time"
-                    },
-                    "val": {
-                      "u64": "1700000000"
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 794880
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CDZ3SLANHKHF56WJKTYDHUIN5VVKFYC4JJZN6DIPXILM6INJBAKVFNXO",
-              "key": "ledger_key_contract_instance",
-              "durability": "persistent",
-              "val": {
-                "contract_instance": {
-                  "executable": {
-                    "wasm": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
-                  },
-                  "storage": [
-                    {
-                      "key": {
-                        "symbol": "Admin"
-                      },
-                      "val": {
-                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "BLNDTkn"
-                      },
-                      "val": {
-                        "address": "CBEPDNVYXQGWB5YUBXKJWYJA7OXTZW5LFLNO5JRRGE6Z6C5OSUZPCCEL"
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "Backstop"
-                      },
-                      "val": {
-                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "Config"
-                      },
-                      "val": {
-                        "map": [
-                          {
-                            "key": {
-                              "symbol": "bstop_rate"
-                            },
-                            "val": {
-                              "u32": 1000000
-                            }
-                          },
-                          {
-                            "key": {
-                              "symbol": "max_positions"
-                            },
-                            "val": {
-                              "u32": 4
-                            }
-                          },
-                          {
-                            "key": {
-                              "symbol": "min_collateral"
-                            },
-                            "val": {
-                              "i128": "10000000"
-                            }
-                          },
-                          {
-                            "key": {
-                              "symbol": "oracle"
-                            },
-                            "val": {
-                              "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
-                            }
-                          },
-                          {
-                            "key": {
-                              "symbol": "status"
-                            },
-                            "val": {
-                              "u32": 1
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "key": {
-                        "symbol": "Name"
-                      },
-                      "val": {
-                        "string": "Mercury test pool"
                       }
                     }
                   ]

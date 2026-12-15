@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["price_guard", "mercury_ratings", "mercury_vault", "blend_adapter", "mock_feed"]
+members = ["price_guard", "mercury_ratings", "mercury_vault", "blend_adapter", "mock_feed", "test_usdc"]
 
 [workspace.package]
 version = "0.1.0"
