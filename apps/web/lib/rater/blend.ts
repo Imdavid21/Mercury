@@ -133,8 +133,16 @@ async function loadMarket(
   return rate(inputs, hashInputs(inputs));
 }
 
+export interface Scanned {
+  pool: string;
+  protocol: string;
+  name: string;
+  hasUsdc: boolean;
+}
+
 export interface Snapshot {
   markets: MarketRating[];
+  scanned: Scanned[];
   errors: { pool: string; error: string }[];
   rpc: string;
   readAt: number;
@@ -145,6 +153,7 @@ async function readAll(): Promise<Snapshot> {
   const markets: MarketRating[] = [];
   const errors: Snapshot["errors"] = [];
   const seen = new Set<string>();
+  const scanned: Scanned[] = [];
 
   for (const b of BLEND_BACKSTOPS) {
     let backstop: Backstop;
@@ -159,6 +168,7 @@ async function readAll(): Promise<Snapshot> {
     const results = await Promise.allSettled(pools.map((p) => loadMarket(network, backstop, b.protocol, p)));
     results.forEach((r, i) => {
       if (r.status === "fulfilled") {
+        scanned.push({ pool: pools[i], protocol: b.protocol, name: r.value?.inputs.poolName ?? "", hasUsdc: !!r.value });
         if (r.value) markets.push(r.value);
       } else {
         errors.push({ pool: pools[i], error: (r.reason as Error)?.message ?? String(r.reason) });
@@ -167,7 +177,7 @@ async function readAll(): Promise<Snapshot> {
   }
 
   markets.sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd);
-  return { markets, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };
+  return { markets, scanned, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };
 }
 
 const TTL_MS = 10 * 60 * 1000;

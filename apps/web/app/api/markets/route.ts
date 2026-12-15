@@ -25,6 +25,7 @@ export async function GET() {
           utilization: m.inputs.market.utilization,
           inputsHash: m.inputsHash,
         })),
+        scanned: snap.scanned,
         errors: snap.errors,
       },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },
