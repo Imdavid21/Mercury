@@ -37,17 +37,30 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 async function mainnet(): Promise<Network> {
-  if (chosenRpc) return { rpc: chosenRpc, passphrase: Networks.PUBLIC };
+  if (chosenRpc) return { rpc: chosenRpc, passphrase: Networks.PUBLIC, maxConcurrentRequests: 6 };
   for (const url of MAINNET_RPCS) {
     try {
       await withTimeout(new rpc.Server(url).getLatestLedger(), 6000);
       chosenRpc = url;
-      return { rpc: url, passphrase: Networks.PUBLIC };
+      return { rpc: url, passphrase: Networks.PUBLIC, maxConcurrentRequests: 6 };
     } catch {
       // try the next endpoint
     }
   }
   throw new Error("No mainnet Soroban RPC endpoint answered");
+}
+
+async function retry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+      await new Promise((r) => setTimeout(r, 400 * (i + 1) + Math.random() * 300));
+    }
+  }
+  throw last;
 }
 
 const symbolCache = new Map<string, string>();
@@ -179,20 +192,32 @@ async function readAll(): Promise<Snapshot> {
   }
 
   const pools = [...candidates];
-  const results = await Promise.allSettled(
-    pools.map(async (p) => {
-      const meta = await PoolMetadata.load(network, p);
-      const owner = backstops.get(meta.backstop);
-      if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
-      const rating = await loadMarket(network, owner.backstop, owner.protocol, p);
-      scanned.push({ pool: p, protocol: owner.protocol, name: meta.name, hasUsdc: !!rating });
-      return rating;
-    }),
-  );
+  // Two pools at a time: public RPCs throttle bursts.
+  const results: PromiseSettledResult<MarketRating | null>[] = [];
+  for (let i = 0; i < pools.length; i += 2) {
+    const batch = pools.slice(i, i + 2);
+    results.push(
+      ...(await Promise.allSettled(
+        batch.map((p) =>
+          retry(async () => {
+            const meta = await PoolMetadata.load(network, p);
+            const owner = backstops.get(meta.backstop);
+            if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
+            const rating = await loadMarket(network, owner.backstop, owner.protocol, p);
+            scanned.push({ pool: p, protocol: owner.protocol, name: meta.name, hasUsdc: !!rating });
+            return rating;
+          }),
+        ),
+      )),
+    );
+  }
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
       if (r.value) markets.push(r.value);
     } else {
+      // Keep the last good rating rather than dropping the market.
+      const previous = cached?.snap.markets.find((m) => m.id === pools[i]);
+      if (previous) markets.push(previous);
       errors.push({ pool: pools[i], error: (r.reason as Error)?.message ?? String(r.reason) });
     }
   });
@@ -202,12 +227,14 @@ async function readAll(): Promise<Snapshot> {
 }
 
 const TTL_MS = 10 * 60 * 1000;
+/** A read with failed pools is retried sooner. */
+const RETRY_MS = 60 * 1000;
 let cached: { at: number; snap: Snapshot } | null = null;
 let inflight: Promise<Snapshot> | null = null;
 
 /** Ratings for every USDC market in Blend's reward zones, refreshed every 10 minutes. */
 export async function getSnapshot(): Promise<Snapshot> {
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.snap;
+  if (cached && Date.now() - cached.at < (cached.snap.errors.length ? RETRY_MS : TTL_MS)) return cached.snap;
   if (!inflight) {
     inflight = readAll()
       .then((snap) => {
