@@ -116,6 +116,8 @@ async function retry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
 
 // ---------- reading one market ----------
 
+const MAINNET_USDC = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
+
 const symbolCache = new Map<string, string>();
 async function symbolOf(network: Network, assetId: string) {
   const key = `${network.passphrase}:${assetId}`;
@@ -139,6 +141,21 @@ export function hashInputs(inputs: MarketInputs) {
   return createHash("sha256").update(JSON.stringify(canonical(inputs))).digest("hex");
 }
 
+/**
+ * The pool's USDC reserve. Blend pools list Circle USDC under the backstop's USDC token id; Templar Precept
+ * pools hold USDC through a wrapper token, so fall back to a reserve whose symbol is USDC.
+ */
+async function findUsdcReserve(network: Network, pool: PoolV2, backstopUsdc: string): Promise<string | null> {
+  if (pool.reserves.has(backstopUsdc)) return backstopUsdc;
+  if (pool.reserves.has(MAINNET_USDC)) return MAINNET_USDC;
+  const ids = [...pool.reserves.keys()];
+  const symbols = await Promise.all(ids.map((id) => symbolOf(network, id).catch(() => "")));
+  const exact = ids.find((_, i) => symbols[i].toUpperCase() === "USDC");
+  if (exact) return exact;
+  const wrapped = ids.find((_, i) => /^(s|shim|w)?-?usdc$/i.test(symbols[i]));
+  return wrapped ?? null;
+}
+
 async function loadMarket(
   network: Network,
   networkName: "mainnet" | "testnet",
@@ -146,10 +163,10 @@ async function loadMarket(
   protocol: string,
   poolId: string,
 ): Promise<MarketRating | null> {
-  const usdcId = backstop.config.usdcTkn;
   const pool = await PoolV2.load(network, poolId);
-  const usdc = pool.reserves.get(usdcId);
-  if (!usdc) return null;
+  const usdcId = await findUsdcReserve(network, pool, backstop.config.usdcTkn);
+  if (!usdcId) return null;
+  const usdc = pool.reserves.get(usdcId)!;
 
   const [oracle, backstopPool] = await Promise.all([
     pool.loadOracle(),
