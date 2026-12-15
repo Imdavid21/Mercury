@@ -1,0 +1,21 @@
+[package]
+name = "blend_adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+blend-contract-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+blend-contract-sdk = { workspace = true, features = ["testutils"] }
+mercury_vault = { path = "../mercury_vault" }
+mercury_ratings = { path = "../mercury_ratings" }
+mock_feed = { path = "../mock_feed" }

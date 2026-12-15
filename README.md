@@ -1,0 +1,79 @@
+# Mercury
+
+Credit ratings for Stellar lending markets, and USDC vaults that only lend to markets that hold their grade.
+
+Mercury reads every USDC supply market in Blend's v2 and v2.1 reward zones on mainnet, scores each one from onchain data, and publishes a letter grade. Three vaults (Prime, Core, Yield) lend USDC through those markets. Each vault has a grade floor that its contract enforces: the keeper proposes allocations, and the vault rejects any market below the floor. When a held market is downgraded, anyone can pull the vault out of it.
+
+Built for Stellar Hacks: Full Orbit.
+
+## What is finished and what is not
+
+| Part | State |
+| --- | --- |
+| Ratings of live mainnet markets | Working. Read over public Soroban RPC every 10 minutes and served by the app and `/api/markets`. |
+| Methodology v0.1 | Five of six factors scored. Concentration needs an event indexer and is not scored yet. Price Guard deviation is not yet part of the oracle factor on mainnet. |
+| `mercury_vault`, `mercury_ratings`, `price_guard`, `blend_adapter`, `mock_feed` contracts | Written and tested, including a full round trip through a real Blend v2 pool in tests. |
+| Testnet deployment | Run by the `Deploy testnet` workflow. Contract IDs and transaction hashes land in `apps/web/lib/deployments.testnet.json` and on the Vaults page. |
+| Keeper and onchain rating publication | Not yet automated. The allocation rule is implemented in `apps/web/lib/allocate.ts` and shown on the Vaults page. |
+| Passkey sign-in | Not started. |
+
+Testnet uses a test USDC issued by the deployer, a Blend pool deployed by the workflow from Blend's published WASMs, and `mock_feed` contracts as price feeds. None of that touches mainnet.
+
+## How to run
+
+Requirements: Node 22, pnpm 10, Rust stable.
+
+```bash
+pnpm demo
+```
+
+That installs dependencies and starts the app at http://localhost:3000 with live mainnet ratings. No environment variables are required. `STELLAR_MAINNET_RPC` optionally sets the RPC endpoint; otherwise the app tries several public endpoints in order.
+
+Tests:
+
+```bash
+pnpm test            # rater and allocation tests, then all contract tests
+cd contracts && cargo test
+```
+
+## Layout
+
+```
+apps/web                 Next.js app, rater and API
+  lib/rater/score.ts     the methodology, as pure functions
+  lib/rater/blend.ts     reads Blend pools, oracles and backstops from mainnet
+  lib/allocate.ts        the keeper's allocation rule
+contracts/
+  mercury_vault          vault, SEP-41 shares, grade-enforced rebalancing
+  mercury_ratings        onchain grade registry
+  price_guard            median of SEP-40 feeds with freshness and spread checks
+  blend_adapter          supplies vault USDC to Blend v2 pools and forks
+  mock_feed              admin-set SEP-40 feed for tests and testnet only
+scripts/deploy-testnet.ts  deploys the full testnet stack and runs the demo flow
+```
+
+## Contracts
+
+| Contract | Key functions |
+| --- | --- |
+| `mercury_vault` | `deposit`, `withdraw`, `rebalance(targets)`, `exit_market(market)`, `total_assets`, `allocations`, SEP-41 token functions |
+| `mercury_ratings` | `publish`, `publish_batch`, `get`, `grade_of(market, max_age)`, `markets` |
+| `price_guard` | `price(token)`, `feeds(token)`, `set_config(token, config)` |
+| `blend_adapter` | `supply`, `withdraw`, `balance`, `market_supply` |
+
+Grades are stored as numbers: 0 D, 1 CCC, 2 B, 3 BB, 4 BBB, 5 A, 6 AA, 7 AAA.
+
+## Trust model
+
+| Role | Can | Cannot |
+| --- | --- | --- |
+| Admin | Register adapters, set the rater, pause deposits | Send vault funds anywhere except a registered market |
+| Rater | Publish grades | Touch vault funds |
+| Keeper | Propose allocations | Pick a market below the floor, break caps, or withdraw for itself |
+| Anyone | Call `exit_market` on a downgraded or stale market | Change targets or settings |
+
+There is one rater key today. That is a known centralisation point.
+
+## License
+
+MIT

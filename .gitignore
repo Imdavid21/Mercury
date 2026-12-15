@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.vercel
+.env*
+!.env.example
+contracts/target
+*.log
+.DS_Store

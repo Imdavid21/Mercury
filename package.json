@@ -1,0 +1,11 @@
+{
+  "name": "mercury",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm --filter web test && cd contracts && cargo test",
+    "demo": "pnpm install && pnpm --filter web dev"
+  }
+}

@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Surfaces */
+  --color-base: #0a0a0a;
+  --color-panel: #101118;
+  --color-line: #1d1f2c;
+  --color-line-strong: #2b2e44;
+
+  /* Text */
+  --color-ink: #f3f3f6;
+  --color-soft: #b3b6cc;
+  --color-faint: #747a98;
+
+  /* Brand */
+  --color-indigo: #5b65dc;
+  --color-indigo-link: #4a54c9;
+  --color-indigo-deep: #2a3190;
+  --color-navy: #0b1033;
+  --color-ink-navy: #122056;
+  --color-lilac: #c9ccf6;
+  --color-lavender: #e4e1fa;
+  --color-cream: #f5f3ee;
+  --color-slate: #5e6587;
+
+  /* Grade tones, muted to sit beside indigo */
+  --color-good: #a6dcc6;
+  --color-fair: #e6cb8c;
+  --color-weak: #efa98c;
+  --color-bad: #ee8b97;
+
+  --radius-card: 18px;
+}
+
+html {
+  background: var(--color-base);
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #5b65dc55;
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-sky {
+  background: linear-gradient(180deg, #0b1033 0%, #2a3190 42%, #5b65dc 74%, #e4e1fa 100%);
+}
+
+.tile-sky {
+  background: radial-gradient(120% 90% at 50% 20%, #2a3190 0%, #0b1033 70%);
+}
+
+/* The turning tile, eased so it lingers on each face. */
+@keyframes tile-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+.tile-spin {
+  animation: tile-spin 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-style: preserve-3d;
+}
+
+.fade-in {
+  animation: fade 600ms ease-out both;
+}
+@keyframes fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-spin, .fade-in { animation: none; }
+}
