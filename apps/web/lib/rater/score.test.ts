@@ -81,6 +81,13 @@ describe("rate", () => {
     expect(r.gradeIndex).toBeLessThanOrEqual(3);
   });
 
+  it("caps a market with little USDC supplied at BBB", () => {
+    const base = inputs();
+    const r = rate(inputs({ market: { ...base.market, suppliedUsd: 6_800, supplied: 6_800 } }));
+    expect(r.gradeIndex).toBeLessThanOrEqual(4);
+    expect(r.caps.some((c) => c.grade === "BBB")).toBe(true);
+  });
+
   it("scores high utilization lower than low utilization", () => {
     const calm = rate(inputs());
     const hot = rate(inputs({ market: { ...inputs().market, utilization: 0.93 } }));

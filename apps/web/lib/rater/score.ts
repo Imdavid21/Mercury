@@ -72,6 +72,8 @@ const PRICING_EASE: Record<AssetClass, number> = {
 
 export const STALE_PRICE_SECONDS = 24 * 3600;
 export const MIN_BACKSTOP_COVER = 0.05;
+/** Below this much USDC supplied, a market is too thin for its other numbers to mean much. */
+export const MIN_MARKET_USD = 250_000;
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`;
@@ -271,6 +273,8 @@ export function caps(i: MarketInputs): Cap[] {
   const cover = backstopCover(i);
   if (cover < MIN_BACKSTOP_COVER)
     out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under the 5% minimum` });
+  if (i.market.suppliedUsd < MIN_MARKET_USD)
+    out.push({ grade: "BBB", reason: `Only ${usd(i.market.suppliedUsd)} of USDC supplied, under the $250K needed to rate higher` });
   return out;
 }
 

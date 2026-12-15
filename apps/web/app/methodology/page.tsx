@@ -48,6 +48,7 @@ const CAPS = [
   ["A collateral asset has no oracle price", "B"],
   ["A collateral price is older than 24 hours", "B"],
   ["Backstop covers less than 5% of borrowing", "BB"],
+  ["Less than $250K of USDC supplied", "BBB"],
 ];
 
 const SCALE = [

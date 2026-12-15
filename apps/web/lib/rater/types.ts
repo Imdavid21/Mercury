@@ -1,4 +1,4 @@
-export const METHODOLOGY_VERSION = "0.1";
+export const METHODOLOGY_VERSION = "0.2";
 
 export const GRADES = ["D", "CCC", "B", "BB", "BBB", "A", "AA", "AAA"] as const;
 export type Grade = (typeof GRADES)[number];
