@@ -1,0 +1,231 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { PASSKEY, TESTNET_PASSPHRASE, TESTNET_RPC } from "@/lib/testnet";
+
+type Kind = "passkey" | "wallet";
+export interface Session {
+  kind: Kind;
+  address: string;
+}
+
+interface WalletCtx {
+  session: Session | null;
+  busy: boolean;
+  error: string | null;
+  dialogOpen: boolean;
+  openDialog: () => void;
+  closeDialog: () => void;
+  createPasskey: () => Promise<void>;
+  usePasskey: () => Promise<void>;
+  useWallet: () => Promise<void>;
+  signOut: () => Promise<void>;
+  /** Sign and submit one contract call as the signed-in account. Returns the transaction hash. */
+  call: (contractId: string, method: string, args: Record<string, unknown>) => Promise<string>;
+  /** Read-only contract call. */
+  read: <T>(contractId: string, method: string, args: Record<string, unknown>) => Promise<T>;
+}
+
+const Ctx = createContext<WalletCtx | null>(null);
+
+export function useWallet() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useWallet outside WalletProvider");
+  return c;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyKit = any;
+
+const SESSION_KEY = "mercury:session";
+
+export function WalletProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const passkeyKit = useRef<AnyKit>(null);
+  const clients = useRef(new Map<string, unknown>());
+
+  const loadPasskeyKit = useCallback(async () => {
+    if (passkeyKit.current) return passkeyKit.current;
+    const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
+    passkeyKit.current = new SmartAccountKit({
+      rpcUrl: TESTNET_RPC,
+      networkPassphrase: TESTNET_PASSPHRASE,
+      accountWasmHash: PASSKEY.accountWasmHash,
+      webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
+      relayerUrl: PASSKEY.relayerUrl,
+      storage: new IndexedDBStorage(),
+      rpName: "Mercury",
+      timeoutInSeconds: 60,
+    });
+    return passkeyKit.current;
+  }, []);
+
+  const loadWalletsKit = useCallback(async () => {
+    const [{ StellarWalletsKit }, { defaultModules }] = await Promise.all([
+      import("@creit.tech/stellar-wallets-kit/sdk"),
+      import("@creit.tech/stellar-wallets-kit/modules/utils"),
+    ]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    StellarWalletsKit.init({ modules: defaultModules(), network: TESTNET_PASSPHRASE as any });
+    return StellarWalletsKit;
+  }, []);
+
+  const remember = (s: Session | null) => {
+    setSession(s);
+    try {
+      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // storage can be unavailable; the session then lasts for this visit only
+    }
+  };
+
+  // Restore a previous session quietly.
+  useEffect(() => {
+    let saved: Session | null = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
+    } catch {
+      saved = null;
+    }
+    if (!saved) return;
+    if (saved.kind === "wallet") {
+      setSession(saved);
+      return;
+    }
+    loadPasskeyKit()
+      .then((kit) => kit.connectWallet())
+      .then((r: { contractId?: string } | null) => {
+        if (r?.contractId) setSession({ kind: "passkey", address: r.contractId });
+      })
+      .catch(() => undefined);
+  }, [loadPasskeyKit]);
+
+  const guard = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      setDialogOpen(false);
+    } catch (e) {
+      const msg = (e as Error)?.message ?? String(e);
+      setError(/abort|cancel|NotAllowed/i.test(msg) ? "Sign-in was cancelled." : msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createPasskey = () =>
+    guard(async () => {
+      const kit = await loadPasskeyKit();
+      const r = await kit.createWallet("Mercury", `Mercury account ${new Date().toISOString().slice(0, 10)}`, {
+        autoSubmit: true,
+      });
+      remember({ kind: "passkey", address: r.contractId });
+    });
+
+  const usePasskey = () =>
+    guard(async () => {
+      const kit = await loadPasskeyKit();
+      const r = await kit.connectWallet({ prompt: true });
+      if (!r?.contractId) throw new Error("No Mercury account was found for that passkey. Create one instead.");
+      remember({ kind: "passkey", address: r.contractId });
+    });
+
+  const useWalletFn = () =>
+    guard(async () => {
+      const kit = await loadWalletsKit();
+      const { address } = await kit.authModal();
+      // New testnet accounts need XLM for fees; the testnet faucet provides it.
+      const res = await fetch(`https://friendbot.stellar.org/?addr=${address}`).catch(() => null);
+      void res;
+      remember({ kind: "wallet", address });
+    });
+
+  const signOut = async () => {
+    if (session?.kind === "passkey" && passkeyKit.current) await passkeyKit.current.disconnect().catch(() => undefined);
+    if (session?.kind === "wallet") {
+      const kit = await loadWalletsKit().catch(() => null);
+      await kit?.disconnect().catch(() => undefined);
+    }
+    remember(null);
+  };
+
+  const clientFor = useCallback(async (contractId: string, publicKey?: string) => {
+    const key = `${contractId}:${publicKey ?? ""}`;
+    if (clients.current.has(key)) return clients.current.get(key) as AnyKit;
+    const { contract } = await import("@stellar/stellar-sdk");
+    const client = await contract.Client.from({
+      contractId,
+      networkPassphrase: TESTNET_PASSPHRASE,
+      rpcUrl: TESTNET_RPC,
+      publicKey,
+    });
+    clients.current.set(key, client);
+    return client as AnyKit;
+  }, []);
+
+  const read = useCallback(
+    async <T,>(contractId: string, method: string, args: Record<string, unknown>) => {
+      const client = await clientFor(contractId);
+      const tx = await client[method](args);
+      return tx.result as T;
+    },
+    [clientFor],
+  );
+
+  const call = useCallback(
+    async (contractId: string, method: string, args: Record<string, unknown>) => {
+      if (!session) throw new Error("Sign in first.");
+      if (session.kind === "passkey") {
+        const kit = await loadPasskeyKit();
+        const client = await clientFor(contractId, kit.deployerPublicKey);
+        const tx = await client[method](args);
+        const r = await kit.signAndSubmit(tx);
+        if (!r?.success) throw new Error(r?.error ?? "The transaction failed.");
+        return r.hash as string;
+      }
+      const kit = await loadWalletsKit();
+      const client = await clientFor(contractId, session.address);
+      const tx = await client[method](args);
+      const sent = await tx.signAndSend({
+        signTransaction: async (xdr: string) => {
+          const { signedTxXdr } = await kit.signTransaction(xdr, {
+            networkPassphrase: TESTNET_PASSPHRASE,
+            address: session.address,
+          });
+          return { signedTxXdr, signerAddress: session.address };
+        },
+      });
+      return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+    },
+    [session, clientFor, loadPasskeyKit, loadWalletsKit],
+  );
+
+  const value = useMemo<WalletCtx>(
+    () => ({
+      session,
+      busy,
+      error,
+      dialogOpen,
+      openDialog: () => {
+        setError(null);
+        setDialogOpen(true);
+      },
+      closeDialog: () => setDialogOpen(false),
+      createPasskey,
+      usePasskey,
+      useWallet: useWalletFn,
+      signOut,
+      call,
+      read,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session, busy, error, dialogOpen, call, read],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

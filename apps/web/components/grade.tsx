@@ -1,24 +1,48 @@
 import type { Grade } from "@/lib/rater/types";
 
-export function gradeTone(g: Grade) {
-  if (g === "AAA" || g === "AA" || g === "A") return "text-good";
-  if (g === "BBB") return "text-fair";
-  if (g === "BB" || g === "B") return "text-weak";
-  return "text-bad";
+export type Surface = "paper" | "night";
+
+const TONE: Record<Surface, Record<"good" | "fair" | "weak" | "bad", string>> = {
+  paper: { good: "text-good", fair: "text-fair", weak: "text-weak", bad: "text-bad" },
+  night: { good: "text-good-n", fair: "text-fair-n", weak: "text-weak-n", bad: "text-bad-n" },
+};
+
+export function gradeBand(g: Grade): "good" | "fair" | "weak" | "bad" {
+  if (g === "AAA" || g === "AA" || g === "A") return "good";
+  if (g === "BBB") return "fair";
+  if (g === "BB" || g === "B") return "weak";
+  return "bad";
 }
 
-export function gradeRule(g: Grade) {
-  if (g === "AAA" || g === "AA" || g === "A") return "bg-good";
-  if (g === "BBB") return "bg-fair";
-  if (g === "BB" || g === "B") return "bg-weak";
-  return "bg-bad";
+export function gradeTone(g: Grade, surface: Surface = "paper") {
+  return TONE[surface][gradeBand(g)];
 }
 
-export function GradeMark({ grade, size = "md" }: { grade: Grade; size?: "md" | "xl" }) {
-  const text = size === "xl" ? "text-6xl tracking-tight" : "text-[15px]";
+export const GRADE_HEX: Record<Surface, Record<"good" | "fair" | "weak" | "bad", string>> = {
+  paper: { good: "#2e7d5b", fair: "#946a10", weak: "#b4532a", bad: "#a8323e" },
+  night: { good: "#9fe0c1", fair: "#f0cf84", weak: "#f4ae8e", bad: "#f28c98" },
+};
+
+export const gradeHex = (g: Grade, surface: Surface = "paper") => GRADE_HEX[surface][gradeBand(g)];
+
+/** The grade as a serif letterform, the way a rating report prints it. */
+export function GradeLetter({
+  grade,
+  size = 22,
+  surface = "paper",
+  className = "",
+}: {
+  grade: Grade;
+  size?: number;
+  surface?: Surface;
+  className?: string;
+}) {
   return (
-    <span className={`inline-flex items-center gap-2 font-mono font-semibold ${text} ${gradeTone(grade)}`}>
-      <span className={`inline-block rounded-full ${gradeRule(grade)} ${size === "xl" ? "h-12 w-[3px]" : "h-3.5 w-[2px]"}`} />
+    <span
+      className={`serif-figure inline-block font-medium leading-none ${gradeTone(grade, surface)} ${className}`}
+      style={{ fontSize: size }}
+      aria-label={`Grade ${grade}`}
+    >
       {grade}
     </span>
   );

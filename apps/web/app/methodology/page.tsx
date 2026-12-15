@@ -61,67 +61,89 @@ const SCALE = [
   ["D", "frozen, drained or in default"],
 ];
 
+const SHADES = ["#5b65dc", "#2a3190", "#8a92e8", "#122056", "#b3b8f2", "#dcd7cb"];
+
 export default function Methodology() {
   return (
-    <div className="mx-auto max-w-4xl px-5 pt-12">
-      <h1 className="font-serif text-[44px] font-normal leading-tight tracking-[-0.01em] sm:text-[56px]">
-        How a grade is built.
-      </h1>
-      <p className="mt-4 text-lg leading-relaxed text-soft">
-        Methodology v{METHODOLOGY_VERSION}. Each market scores 0 to 100 on weighted factors read from onchain data,
-        then hard caps apply so one serious flaw cannot be averaged away. Every rating publishes a hash of its inputs,
-        and the raw inputs are served at <span className="font-mono text-sm">/api/markets</span>, so anyone can
-        recompute a grade.
-      </p>
-
-      <h2 className="mt-14 font-serif text-[30px] font-normal tracking-[-0.01em]">Factors</h2>
-      <div className="mt-5 divide-y divide-line rounded-[18px] border border-line bg-panel">
-        {FACTORS.map((f) => (
-          <div key={f.name} className="grid gap-3 p-6 sm:grid-cols-[200px_1fr]">
-            <div>
-              <div className="font-medium">{f.name}</div>
-              <div className="num mt-1 font-mono text-xs text-faint">{f.weight}% weight</div>
-            </div>
-            <div className="space-y-2 text-sm leading-relaxed">
-              <p className="text-soft">{f.measured}</p>
-              <p className="text-faint">Next version adds: {f.next}</p>
-            </div>
-          </div>
-        ))}
+    <div className="mx-auto max-w-[1180px] px-6 pt-14">
+      <div className="max-w-[44rem]">
+        <h1 className="display text-[48px] leading-[1.04] sm:text-[64px]">How a grade is built</h1>
+        <p className="mt-6 text-[17px] leading-relaxed text-ink-2">
+          Methodology v{METHODOLOGY_VERSION}. Each market scores 0 to 100 on weighted factors read from onchain data. Hard
+          caps then apply, so one serious flaw cannot be averaged away. Every grade is published with a hash of its inputs,
+          and the raw inputs are served at <span className="font-mono text-[14px]">/api/markets</span>, so anyone can
+          recompute it.
+        </p>
       </div>
 
-      <div className="mt-14 grid gap-6 sm:grid-cols-2">
-        <div>
-          <h2 className="font-serif text-[30px] font-normal tracking-[-0.01em]">Hard caps</h2>
-          <ul className="mt-5 divide-y divide-line rounded-[18px] border border-line bg-panel text-sm">
+      <section className="mt-14">
+        <h2 className="display text-[30px] leading-tight">Weights</h2>
+        <div className="mt-5 flex h-12 overflow-hidden rounded-lg" role="img" aria-label="Factor weights as shares of the score">
+          {FACTORS.map((f, i) => (
+            <div
+              key={f.name}
+              className="flex items-center border-r border-white/70 px-3 text-xs font-medium text-white last:border-r-0"
+              style={{ width: `${f.weight}%`, background: SHADES[i], color: i >= 4 ? "#122056" : "#ffffff" }}
+            >
+              <span className="num truncate">{f.weight}%</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 divide-y divide-rule border-y border-rule">
+          {FACTORS.map((f, i) => (
+            <div key={f.name} className="grid gap-3 py-6 sm:grid-cols-[240px_1fr]">
+              <div className="flex items-start gap-3">
+                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-sm" style={{ background: SHADES[i] }} />
+                <div>
+                  <h3 className="text-[16px] font-semibold">{f.name}</h3>
+                  <p className="num text-sm text-slate">{f.weight}% of the score</p>
+                </div>
+              </div>
+              <div className="max-w-[44rem] space-y-2 text-[15px] leading-relaxed">
+                <p className="text-ink">{f.measured}</p>
+                <p className="text-slate">Next version adds: {f.next}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-16 grid gap-12 lg:grid-cols-2">
+        <section>
+          <h2 className="display text-[30px] leading-tight">Hard caps</h2>
+          <p className="mt-1 text-sm text-slate">The lowest cap that applies sets the highest grade a market can reach.</p>
+          <dl className="mt-5 divide-y divide-rule border-y border-rule">
             {CAPS.map(([reason, cap]) => (
-              <li key={reason} className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <span className="text-soft">{reason}</span>
-                <span className="font-mono font-semibold">{cap}</span>
-              </li>
+              <div key={reason} className="flex items-center justify-between gap-6 py-3.5">
+                <dt className="text-ink-2">{reason}</dt>
+                <dd className="serif-figure text-[20px]">{cap}</dd>
+              </div>
             ))}
-          </ul>
-        </div>
-        <div>
-          <h2 className="font-serif text-[30px] font-normal tracking-[-0.01em]">Grade scale</h2>
-          <ul className="mt-5 divide-y divide-line rounded-[18px] border border-line bg-panel text-sm">
+          </dl>
+        </section>
+        <section>
+          <h2 className="display text-[30px] leading-tight">Grade scale</h2>
+          <p className="mt-1 text-sm text-slate">Scores map to letters, the way credit ratings are printed.</p>
+          <dl className="mt-5 divide-y divide-rule border-y border-rule">
             {SCALE.map(([g, range]) => (
-              <li key={g} className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <span className="font-mono font-semibold">{g}</span>
-                <span className="text-soft">{range}</span>
-              </li>
+              <div key={g} className="flex items-center justify-between gap-6 py-3.5">
+                <dt className="serif-figure text-[20px]">{g}</dt>
+                <dd className="num text-ink-2">{range}</dd>
+              </div>
             ))}
-          </ul>
-        </div>
+          </dl>
+        </section>
       </div>
 
-      <h2 className="mt-14 font-serif text-[30px] font-normal tracking-[-0.01em]">Why oracle integrity carries the most weight</h2>
-      <p className="mt-4 leading-relaxed text-soft">
-        In February 2026 about $10M was drained from a Blend lending pool. Its collateral token was priced from a DEX
-        market with almost no volume, so the attacker pushed the price up and borrowed against the inflated value. A
-        check on how each collateral asset is priced would have flagged that pool before the drain, which is why that
-        check leads the score.
-      </p>
+      <section className="mt-16 max-w-[44rem]">
+        <h2 className="display text-[30px] leading-tight">Why oracle integrity carries the most weight</h2>
+        <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
+          In February 2026 about $10M was drained from a Blend lending pool. Its collateral token was priced from a DEX
+          market with almost no volume, so the attacker pushed the price up and borrowed against the inflated value. A
+          check on how each collateral asset is priced would have flagged that pool before the drain, which is why that
+          check leads the score.
+        </p>
+      </section>
     </div>
   );
 }

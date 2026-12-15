@@ -27,4 +27,5 @@ cd contracts && cargo test  # Soroban contracts, including a Blend pool round tr
 
 - Amounts in contracts are i128 with 7 decimals.
 - Grades are u32: 0 D up to 7 AAA.
-- No secrets in the repo. The testnet deploy creates fresh, faucet-funded keys on every run, so no key is stored anywhere.
+- No secrets in the repo. The testnet deploy creates fresh, faucet-funded keys on every run. The keeper secret lives only in Vercel as `KEEPER_SECRET`; the repo holds its public key in `apps/web/lib/keeper.json`.
+- Keeper round: `apps/web/lib/keeper/run.ts`, exposed at `/api/keeper/run`.

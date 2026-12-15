@@ -1,150 +1,193 @@
 import Link from "next/link";
-import { GradeMark } from "@/components/grade";
-import { Mark } from "@/components/mark";
-import { plan, TIERS } from "@/lib/allocate";
-import { fmtPct, fmtUsd, shortId } from "@/lib/format";
-import { getSnapshot } from "@/lib/rater/blend";
-import deployments from "@/lib/deployments.testnet.json";
+import { FloorScale, type ScaleDot } from "@/components/floor-scale";
+import { GradeLetter } from "@/components/grade";
+import { VaultDesk } from "@/components/vault-desk";
+import { TIERS } from "@/lib/allocate";
+import { view } from "@/lib/chain/soroban";
+import { fmtAgo, fmtPct, shortId } from "@/lib/format";
+import { status } from "@/lib/keeper/run";
+import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
+import { GRADES } from "@/lib/rater/types";
+import { TESTNET, VAULTS, contractUrl, txUrl } from "@/lib/testnet";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vaults" };
 
-const MODEL_SIZE = 1_000_000;
+interface VaultState {
+  total: number;
+  inPool: number;
+  idle: number;
+}
 
-type Deployments = {
-  deployed: boolean;
-  contracts: Record<string, string>;
-  transactions: { label: string; hash: string }[];
-};
+async function vaultState(id: string, source: string, pool: string): Promise<VaultState | null> {
+  try {
+    const [total, allocations] = await Promise.all([
+      view<bigint>(id, "total_assets", [], source),
+      view<{ market: string; amount: bigint }[]>(id, "allocations", [], source),
+    ]);
+    const inPool = Number(allocations.find((a) => a.market === pool)?.amount ?? 0n) / 1e7;
+    const t = Number(total) / 1e7;
+    return { total: t, inPool, idle: t - inPool };
+  } catch {
+    return null;
+  }
+}
+
+const money = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 export default async function Vaults() {
-  const d = deployments as Deployments;
-  let markets: Awaited<ReturnType<typeof getSnapshot>>["markets"] = [];
-  try {
-    markets = (await getSnapshot()).markets;
-  } catch {
-    markets = [];
-  }
-  const plans = TIERS.map((t) => plan(t, markets, MODEL_SIZE));
+  const [main, test] = await Promise.all([getSnapshot().catch(() => null), getTestnetSnapshot().catch(() => null)]);
+  const pool = TESTNET.contracts["Blend pool"];
+  const testPool = test?.markets.find((m) => m.id === pool) ?? null;
+  const source = TESTNET.keeper ?? TESTNET.accounts?.deployer ?? "";
+  const states = TESTNET.deployed && source
+    ? await Promise.all(VAULTS.map((v) => vaultState(TESTNET.contracts[v.label], source, pool)))
+    : VAULTS.map(() => null);
+  const keeper = status();
+  const run = keeper.lastRun;
+
+  const dots: ScaleDot[] = [
+    ...(main?.markets ?? []).map((m) => ({ id: m.id, name: m.inputs.poolName, grade: m.grade })),
+    ...(testPool ? [{ id: testPool.id, name: "Mercury testnet pool", grade: testPool.grade, testnet: true }] : []),
+  ];
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-12">
-      <h1 className="font-serif text-[44px] font-normal leading-tight tracking-[-0.01em] sm:text-[56px]">
-        Three vaults, three floors.
-      </h1>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-        Each vault holds USDC and lends it only to markets graded at or above its floor. The floor is enforced by the
-        vault contract, so the keeper that moves money cannot go below it. If a market is downgraded, anyone can pull
-        the vault out of it.
-      </p>
-
-      <div className="mt-12 grid gap-6 lg:grid-cols-3">
-        {plans.map((p) => (
-          <div key={p.tier.key} className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-panel">
-            <div className="tile-sky px-6 pb-6 pt-6">
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo">
-                  <Mark className="h-6 w-6" color="#ffffff" strokeWidth={2.4} />
-                </span>
-                <span className="font-mono text-xs text-lilac">{p.tier.symbol}</span>
-              </div>
-              <h2 className="mt-5 font-serif text-[32px] font-normal text-white">{p.tier.name}</h2>
-              <div className="mt-1 text-sm text-lilac">
-                Floor <span className="font-mono font-semibold text-white">{p.tier.floor}</span>
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col gap-5 p-6">
-              <dl className="grid grid-cols-2 gap-3 text-sm">
-                <Spec k="Max in one market" v={fmtPct(p.tier.maxMarketBps / 10_000, 0)} />
-                <Spec k="Max share of a market" v={fmtPct(p.tier.maxShareBps / 10_000, 0)} />
-                <Spec k="Idle buffer" v={fmtPct(p.tier.bufferBps / 10_000, 0)} />
-                <Spec k="Rating max age" v={`${p.tier.maxRatingAgeHours}h`} />
-              </dl>
-              <div className="border-t border-line pt-5">
-                <div className="flex items-baseline justify-between">
-                  <h3 className="text-sm font-medium">Model allocation today</h3>
-                  <span className="num font-serif text-2xl">{fmtPct(p.blendedApy)}</span>
-                </div>
-                <p className="mt-1 text-xs text-faint">
-                  {fmtUsd(MODEL_SIZE)} placed by the keeper rule against live mainnet grades
-                </p>
-                {p.slices.length === 0 ? (
-                  <p className="mt-4 text-sm text-soft">No market meets this floor right now. The vault would stay idle.</p>
-                ) : (
-                  <ul className="mt-4 space-y-2.5">
-                    {p.slices.map((s) => (
-                      <li key={s.market.id} className="text-sm">
-                        <div className="flex items-center justify-between gap-3">
-                          <Link href={`/markets/${s.market.id}`} className="truncate text-soft hover:text-ink">
-                            {s.market.inputs.poolName}
-                          </Link>
-                          <span className="flex shrink-0 items-center gap-3">
-                            <GradeMark grade={s.market.grade} />
-                            <span className="num w-12 text-right text-soft">{fmtPct(s.share, 0)}</span>
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
-                          <div className="h-full rounded-full bg-indigo" style={{ width: `${s.share * 100}%` }} />
-                        </div>
-                      </li>
-                    ))}
-                    <li className="flex justify-between pt-1 text-xs text-faint">
-                      <span>Idle</span>
-                      <span className="num">{fmtPct(p.idle / MODEL_SIZE, 0)}</span>
-                    </li>
-                  </ul>
-                )}
-              </div>
-            </div>
+    <>
+      <section className="night cover-sky -mt-16 pt-16">
+        <div className="mx-auto max-w-[1180px] px-6 pb-14 pt-14">
+          <h1 className="display max-w-3xl text-[48px] leading-[1.04] text-white sm:text-[68px]">
+            Three vaults. None will lend below its floor.
+          </h1>
+          <p className="mt-6 max-w-[40rem] text-[17px] leading-relaxed text-lilac">
+            Each vault holds USDC and lends it only to markets graded at or above its floor. The vault contract checks the
+            onchain grade before every move, so the keeper cannot place funds below it, and anyone can pull a vault out of a
+            downgraded market.
+          </p>
+          <div className="mt-12 rounded-[22px] border border-night-rule bg-night-2/50 px-4 py-6 sm:px-8">
+            <FloorScale dots={dots} />
           </div>
-        ))}
-      </div>
+        </div>
+      </section>
 
-      <section className="mt-16 rounded-[18px] bg-cream p-8 text-ink-navy">
-        <h2 className="font-serif text-[30px] font-normal tracking-[-0.01em]">Contracts on testnet</h2>
-        {d.deployed ? (
-          <>
-            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
-              {Object.entries(d.contracts).map(([name, id]) => (
-                <div key={name} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-                  <dt className="text-sm text-slate">{name}</dt>
+      <section className="mx-auto max-w-[1180px] px-6 pt-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_440px]">
+          <div>
+            <h2 className="display text-[36px] leading-tight">On testnet now</h2>
+            <p className="mt-1 max-w-xl text-ink-2">
+              Live figures from the testnet contracts. The vaults lend into a Blend pool that Mercury grades with the same
+              methodology as mainnet.
+            </p>
+
+            <div className="mt-8 divide-y divide-rule border-y border-rule">
+              {VAULTS.map((v, i) => {
+                const tier = TIERS.find((t) => t.name === v.name)!;
+                const s = states[i];
+                const share = s && s.total > 0 ? s.inPool / s.total : 0;
+                const eligible = testPool ? testPool.gradeIndex >= GRADES.indexOf(tier.floor) : false;
+                return (
+                  <div key={v.key} className="grid gap-6 py-7 sm:grid-cols-[160px_1fr]">
+                    <div>
+                      <h3 className="display text-[30px] leading-none">{v.name}</h3>
+                      <p className="mt-2 text-sm text-slate">
+                        Floor <GradeLetter grade={tier.floor} size={17} />
+                      </p>
+                    </div>
+                    <div>
+                      <dl className="num grid grid-cols-3 gap-4">
+                        <Figure k="Total assets" v={s ? `${money(s.total)} USDC` : "n/a"} />
+                        <Figure k="In the pool" v={s ? `${money(s.inPool)} USDC` : "n/a"} />
+                        <Figure k="Idle buffer" v={s ? `${money(s.idle)} USDC` : "n/a"} />
+                      </dl>
+                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
+                        <div className="h-full rounded-full bg-indigo" style={{ width: `${share * 100}%` }} />
+                      </div>
+                      <p className="mt-3 text-sm text-ink-2">
+                        Caps: {fmtPct(tier.maxMarketBps / 10_000, 0)} of the vault in one market,{" "}
+                        {fmtPct(tier.maxShareBps / 10_000, 0)} of any market&apos;s supply, {fmtPct(tier.bufferBps / 10_000, 0)} kept idle.{" "}
+                        {testPool &&
+                          (eligible ? (
+                            <span>The testnet pool is {testPool.grade}, so it qualifies.</span>
+                          ) : (
+                            <span className="text-weak">The testnet pool is {testPool.grade}, below the floor, so the vault stays out.</span>
+                          ))}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {testPool && (
+              <p className="mt-6 text-sm text-ink-2">
+                <Link href={`/markets/${testPool.id}`} className="text-indigo underline decoration-indigo/30 hover:decoration-indigo">
+                  See how the testnet pool is graded
+                </Link>
+              </p>
+            )}
+          </div>
+
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <VaultDesk />
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto mt-20 max-w-[1180px] px-6">
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <h2 className="display text-[30px] leading-tight">Keeper log</h2>
+            {run && !run.skipped && !run.error ? (
+              <>
+                <p className="mt-1 text-sm text-slate">Last round {fmtAgo(Math.floor(run.at / 1000))}. The keeper runs every 30 minutes.</p>
+                <ul className="mt-5 divide-y divide-rule border-y border-rule text-sm">
+                  {run.actions.map((a) => (
+                    <li key={a.hash} className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-ink-2">{a.label}</span>
+                      <a href={txUrl(a.hash)} className="font-mono text-xs text-indigo hover:underline">
+                        {shortId(a.hash)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="mt-3 text-ink-2">
+                {keeper.handedOver
+                  ? "No round has run on this server yet. The next scheduled round will appear here."
+                  : "The keeper starts as soon as its testnet key is set and the contracts are handed to it."}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <h2 className="display text-[30px] leading-tight">Contracts</h2>
+            <p className="mt-1 text-sm text-slate">
+              Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.
+            </p>
+            <dl className="mt-5 divide-y divide-rule border-y border-rule text-sm">
+              {Object.entries(TESTNET.contracts).map(([name, id]) => (
+                <div key={name} className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-ink-2">{name}</dt>
                   <dd>
-                    <a className="font-mono text-xs text-indigo-link hover:text-ink-navy" href={`https://stellar.expert/explorer/testnet/contract/${id}`}>
+                    <a href={contractUrl(id)} className="font-mono text-xs text-indigo hover:underline">
                       {shortId(id)}
                     </a>
                   </dd>
                 </div>
               ))}
             </dl>
-            {d.transactions.length > 0 && (
-              <ul className="mt-6 space-y-1 font-mono text-xs text-slate">
-                {d.transactions.map((t) => (
-                  <li key={t.hash}>
-                    {t.label}:{" "}
-                    <a className="text-indigo-link hover:text-ink-navy" href={`https://stellar.expert/explorer/testnet/tx/${t.hash}`}>
-                      {shortId(t.hash)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <p className="mt-3 max-w-2xl text-slate">
-            The vault, ratings registry, Price Guard and Blend adapter contracts are built and tested. Their testnet
-            addresses appear here once the deploy workflow has run.
-          </p>
-        )}
+          </div>
+        </div>
       </section>
-    </div>
+    </>
   );
 }
 
-function Spec({ k, v }: { k: string; v: string }) {
+function Figure({ k, v }: { k: string; v: string }) {
   return (
-    <div className="rounded-xl border border-line px-3 py-2.5">
-      <dt className="text-xs text-faint">{k}</dt>
-      <dd className="num mt-0.5 font-mono text-sm text-ink">{v}</dd>
+    <div>
+      <dt className="text-xs text-slate">{k}</dt>
+      <dd className="serif-figure mt-1 text-[22px] leading-none text-ink">{v}</dd>
     </div>
   );
 }

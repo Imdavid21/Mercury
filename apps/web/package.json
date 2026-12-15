@@ -11,14 +11,17 @@
   },
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@stellar/stellar-sdk": "17.4.0",
     "geist": "^1.10.0",
+    "motion": "^15.0.3",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "smart-account-kit": "0.2.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

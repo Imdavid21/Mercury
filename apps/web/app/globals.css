@@ -5,49 +5,59 @@
   --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  /* Surfaces */
-  --color-base: #0a0a0a;
-  --color-panel: #101118;
-  --color-line: #1d1f2c;
-  --color-line-strong: #2b2e44;
+  /* Paper: the reading surface */
+  --color-paper: #f5f3ee;
+  --color-paper-2: #edeae2;
+  --color-rule: #dcd7cb;
+  --color-ink: #122056;
+  --color-ink-2: #3a4370;
+  --color-slate: #5e6587;
 
-  /* Text */
-  --color-ink: #f3f3f6;
-  --color-soft: #b3b6cc;
-  --color-faint: #747a98;
+  /* Night: the cover and instrument panels */
+  --color-night: #0b1033;
+  --color-night-2: #141a4a;
+  --color-night-rule: #262d66;
 
   /* Brand */
   --color-indigo: #5b65dc;
-  --color-indigo-link: #4a54c9;
   --color-indigo-deep: #2a3190;
-  --color-navy: #0b1033;
-  --color-ink-navy: #122056;
   --color-lilac: #c9ccf6;
   --color-lavender: #e4e1fa;
-  --color-cream: #f5f3ee;
-  --color-slate: #5e6587;
 
-  /* Grade tones, muted to sit beside indigo */
-  --color-good: #a6dcc6;
-  --color-fair: #e6cb8c;
-  --color-weak: #efa98c;
-  --color-bad: #ee8b97;
+  /* Grade inks on paper */
+  --color-good: #2e7d5b;
+  --color-fair: #946a10;
+  --color-weak: #b4532a;
+  --color-bad: #a8323e;
 
-  --radius-card: 18px;
+  /* Grade inks on night */
+  --color-good-n: #9fe0c1;
+  --color-fair-n: #f0cf84;
+  --color-weak-n: #f4ae8e;
+  --color-bad-n: #f28c98;
 }
 
 html {
-  background: var(--color-base);
+  background: var(--color-paper);
   color: var(--color-ink);
-  color-scheme: dark;
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 ::selection {
-  background: #5b65dc55;
+  background: #5b65dc33;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 a {
@@ -55,35 +65,40 @@ a {
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-.hero-sky {
-  background: linear-gradient(180deg, #0b1033 0%, #2a3190 42%, #5b65dc 74%, #e4e1fa 100%);
+/* Newsreader carries optical sizes: tighter and higher contrast at display sizes. */
+.display {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.018em;
+  font-weight: 400;
 }
 
-.tile-sky {
-  background: radial-gradient(120% 90% at 50% 20%, #2a3190 0%, #0b1033 70%);
+.serif-figure {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
 }
 
-/* The turning tile, eased so it lingers on each face. */
-@keyframes tile-spin {
-  from { transform: rotateY(0deg); }
-  to { transform: rotateY(360deg); }
-}
-.tile-spin {
-  animation: tile-spin 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  transform-style: preserve-3d;
+.night {
+  background: var(--color-night);
+  color: #ffffff;
+  color-scheme: dark;
 }
 
-.fade-in {
-  animation: fade 600ms ease-out both;
-}
-@keyframes fade {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+.cover-sky {
+  background:
+    radial-gradient(90% 70% at 78% 45%, #2a3190 0%, rgba(42, 49, 144, 0) 70%),
+    linear-gradient(180deg, #0b1033 0%, #0d1340 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile-spin, .fade-in { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
