@@ -5,6 +5,7 @@ import {
   BackstopPoolEst,
   BackstopPoolV2,
   PoolEstimate,
+  PoolMetadata,
   PoolV2,
   TokenMetadata,
   type Network,
@@ -148,33 +149,53 @@ export interface Snapshot {
   readAt: number;
 }
 
+/**
+ * Pools listed in Blend's official deployment file (blend-utils mainnet.contracts.json),
+ * rated even when they sit outside a reward zone. More can be added with MERCURY_EXTRA_POOLS.
+ */
+const KNOWN_POOLS = [
+  "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", // FixedV2
+  "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", // YieldBloxV2
+  ...(process.env.MERCURY_EXTRA_POOLS ?? "").split(",").map((p) => p.trim()).filter(Boolean),
+];
+
 async function readAll(): Promise<Snapshot> {
   const network = await mainnet();
   const markets: MarketRating[] = [];
   const errors: Snapshot["errors"] = [];
-  const seen = new Set<string>();
   const scanned: Scanned[] = [];
 
+  // Load both backstops and gather candidate pools.
+  const backstops = new Map<string, { backstop: Backstop; protocol: string }>();
+  const candidates = new Set<string>(KNOWN_POOLS);
   for (const b of BLEND_BACKSTOPS) {
-    let backstop: Backstop;
     try {
-      backstop = await Backstop.load(network, b.id);
+      const backstop = await Backstop.load(network, b.id);
+      backstops.set(b.id, { backstop, protocol: b.protocol });
+      backstop.config.rewardZone.forEach((p) => candidates.add(p));
     } catch (e) {
       errors.push({ pool: b.id, error: `backstop: ${(e as Error).message}` });
-      continue;
     }
-    const pools = backstop.config.rewardZone.filter((p) => !seen.has(p));
-    pools.forEach((p) => seen.add(p));
-    const results = await Promise.allSettled(pools.map((p) => loadMarket(network, backstop, b.protocol, p)));
-    results.forEach((r, i) => {
-      if (r.status === "fulfilled") {
-        scanned.push({ pool: pools[i], protocol: b.protocol, name: r.value?.inputs.poolName ?? "", hasUsdc: !!r.value });
-        if (r.value) markets.push(r.value);
-      } else {
-        errors.push({ pool: pools[i], error: (r.reason as Error)?.message ?? String(r.reason) });
-      }
-    });
   }
+
+  const pools = [...candidates];
+  const results = await Promise.allSettled(
+    pools.map(async (p) => {
+      const meta = await PoolMetadata.load(network, p);
+      const owner = backstops.get(meta.backstop);
+      if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
+      const rating = await loadMarket(network, owner.backstop, owner.protocol, p);
+      scanned.push({ pool: p, protocol: owner.protocol, name: meta.name, hasUsdc: !!rating });
+      return rating;
+    }),
+  );
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      if (r.value) markets.push(r.value);
+    } else {
+      errors.push({ pool: pools[i], error: (r.reason as Error)?.message ?? String(r.reason) });
+    }
+  });
 
   markets.sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd);
   return { markets, scanned, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };

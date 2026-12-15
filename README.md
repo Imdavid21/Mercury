@@ -2,7 +2,7 @@
 
 Credit ratings for Stellar lending markets, and USDC vaults that only lend to markets that hold their grade.
 
-Mercury reads every USDC supply market in Blend's v2 and v2.1 reward zones on mainnet, scores each one from onchain data, and publishes a letter grade. Three vaults (Prime, Core, Yield) lend USDC through those markets. Each vault has a grade floor that its contract enforces: the keeper proposes allocations, and the vault rejects any market below the floor. When a held market is downgraded, anyone can pull the vault out of it.
+Mercury reads every USDC supply market in Blend's v2 and v2.1 reward zones on mainnet, plus the pools in Blend's official deployment list, scores each one from onchain data, and publishes a letter grade. Three vaults (Prime, Core, Yield) lend USDC through those markets. Each vault has a grade floor that its contract enforces: the keeper proposes allocations, and the vault rejects any market below the floor. When a held market is downgraded, anyone can pull the vault out of it.
 
 Built for Stellar Hacks: Full Orbit.
 

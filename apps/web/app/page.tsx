@@ -65,7 +65,7 @@ export default async function Home() {
       <section id="markets" className="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16">
         <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="font-serif text-[34px] font-normal tracking-[-0.01em]">Markets</h2>
-          <p className="font-mono text-xs text-faint">USDC supply · Blend reward zones · mainnet</p>
+          <p className="font-mono text-xs text-faint">USDC supply · Blend v2 and v2.1 · mainnet</p>
         </div>
         {failure ? (
           <div className="rounded-[18px] border border-line bg-panel p-6 text-soft">
