@@ -153,7 +153,7 @@ export function VaultDesk() {
               </div>
             ) : (
               <div className="mt-6">
-                <label className="flex items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
+                <label className="flex items-center rounded-[10px] bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
                   <span className="sr-only">Amount in USDC</span>
                   <input
                     inputMode="decimal"
@@ -183,8 +183,8 @@ export function VaultDesk() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className={`mt-5 rounded-xl px-4 py-3 text-sm ${
-                    status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-white/10 text-fg-2"
+                  className={`mt-5 rounded-[10px] px-4 py-3 text-sm ${
+                    status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"
                   }`}
                   role="status"
                 >
@@ -214,7 +214,7 @@ function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
       <dt className="text-xs text-fg-3">{k}</dt>
-      <dd className="figure mt-1 text-[24px] leading-none text-fg">{v}</dd>
+      <dd className="figure mt-1 text-[20px] leading-none text-fg">{v}</dd>
     </div>
   );
 }

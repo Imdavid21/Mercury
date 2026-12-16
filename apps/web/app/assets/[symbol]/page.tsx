@@ -30,16 +30,16 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
     : `Scores ${r.score} of 100. ${strongest.name} is strongest at ${strongest.score}, ${weakest.name.toLowerCase()} weakest at ${weakest.score}.`;
 
   return (
-    <div className="mx-auto max-w-[1180px] px-6 pt-10">
+    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8">
       <nav className="text-sm text-fg-3" aria-label="Breadcrumb">
-        <Link href="/desk" className="hover:text-fg">Collateral desk</Link>
+        <Link href="/#markets" className="hover:text-fg">Markets</Link>
         <span className="mx-2 text-fg-3">/</span>
         <span className="text-fg-2">{p.symbol}</span>
       </nav>
       <header className="mt-8">
         <div className="flex items-center gap-4">
           <TokenIcon symbol={p.symbol} size={44} />
-          <h1 className="display text-[44px] leading-[1.05] sm:text-[60px]">{p.symbol}</h1>
+          <h1 className="display text-[36px] sm:text-[48px]">{p.symbol}</h1>
         </div>
         <p className="mt-2 text-fg-3">{p.name}, issued by {p.issuer}</p>
         <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">{lead}</p>
@@ -64,17 +64,22 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
       <section className="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm text-fg-3">
         <span>Sources</span>
         {p.sources.map((src) => (
-          <a key={src.url} className="text-brand-soft hover:underline" href={src.url}>
+          <a key={src.url} className="text-brand hover:underline" href={src.url}>
             {src.label}
           </a>
         ))}
         {test && (
-          <a className="text-brand-soft hover:underline" href={contractUrl(test)}>
+          <a className="text-brand hover:underline" href={contractUrl(test)}>
             t{p.symbol} on testnet
           </a>
         )}
         <span>Reviewed {REVIEWED}, methodology v{ASSET_METHODOLOGY}</span>
       </section>
+      {r.eligible && (
+        <Link href={`/borrow?asset=${p.symbol}`} className="btn btn-primary mt-6">
+          Borrow against t{p.symbol}
+        </Link>
+      )}
       {!r.eligible && (
         <p className="mt-6 max-w-2xl text-[15px] text-fg-2">
           Only wallets the issuer approves can hold {p.symbol}, so the desk has no test token for it.

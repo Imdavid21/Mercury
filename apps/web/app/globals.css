@@ -1,160 +1,216 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
-  /* Surfaces, from the page down to a raised control */
-  --color-bg: #15181a;
-  --color-surface: #222529;
-  --color-raised: #2e3135;
-  --color-line: rgb(255 255 255 / 0.08);
+  /* Surfaces: a cool canvas, white cards, grey fills for controls */
+  --color-bg: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-raised: #f7f8fb;
+  --color-fill: #eef1f5;
+  --color-fill-2: #e4e8ef;
+  --color-line: #e2e6ee;
+  --color-line-2: #cfd5df;
 
-  /* Text */
-  --color-fg: #fafafa;
-  --color-fg-2: rgb(255 255 255 / 0.72);
-  --color-fg-3: rgb(255 255 255 / 0.56);
+  /* Ink */
+  --color-fg: #0b1324;
+  --color-fg-2: #46536a;
+  --color-fg-3: #7a859a;
 
-  /* Brand */
-  --color-brand: #2973ff;
-  --color-brand-soft: #5792ff;
+  /* Brand: cobalt for actions, navy for weight */
+  --color-brand: #2a4bf2;
+  --color-brand-soft: #4d68f5;
+  --color-brand-tint: #eef1fe;
+  --color-navy: #0f1b3d;
 
-  /* Grade bands */
-  --color-good: #45b8aa;
-  --color-fair: #ffb13d;
-  --color-weak: #ff8a5c;
-  --color-bad: #ff7792;
+  /* Grade bands, after agency convention: investment grade green and teal, speculative amber, distressed red */
+  --color-good: #0f8a5f;
+  --color-fair: #17788c;
+  --color-weak: #b26b12;
+  --color-bad: #c2412d;
 
-  --radius-card: 1.25rem;
-  --radius-panel: 1.75rem;
-  --shadow-float: 0 28px 70px -14px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --shadow-card: 0 1px 2px rgb(11 19 36 / 0.04), 0 0 0 1px rgb(11 19 36 / 0.06);
+  --shadow-float: 0 1px 2px rgb(11 19 36 / 0.05), 0 12px 32px -8px rgb(11 19 36 / 0.14), 0 0 0 1px rgb(11 19 36 / 0.06);
   --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
   background: var(--color-bg);
   color: var(--color-fg);
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
-  line-height: 1.5;
-  letter-spacing: -0.011em;
-  font-optical-sizing: auto;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
 }
 
 ::selection {
-  background: rgb(41 115 255 / 0.35);
+  background: rgb(42 75 242 / 0.18);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-soft);
-  outline-offset: 3px;
-  border-radius: 8px;
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 a {
   text-underline-offset: 4px;
 }
 
-.num {
+.num,
+.figure {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Large titles are light and tight, the way system titles are set at display sizes. */
+/* Display titles: regular weight, tight, the way a report sets its headline. */
 .display {
-  font-weight: 300;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
 }
 
 .figure {
-  font-variant-numeric: tabular-nums lining-nums;
-  font-weight: 300;
-  letter-spacing: -0.03em;
-}
-
-/* One soft pool of brand light behind a page's first screen. */
-.glow {
-  background:
-    radial-gradient(60% 50% at 78% 0%, rgb(41 115 255 / 0.34) 0%, rgb(41 115 255 / 0) 70%),
-    radial-gradient(45% 40% at 8% 30%, rgb(87 146 255 / 0.12) 0%, rgb(87 146 255 / 0) 70%),
-    radial-gradient(40% 35% at 55% 100%, rgb(69 184 170 / 0.1) 0%, rgb(69 184 170 / 0) 70%);
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 @layer components {
-  /* A resting surface: colour for depth, a hairline for definition. */
   .card {
     background: var(--color-surface);
     border-radius: var(--radius-card);
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.07);
+    box-shadow: var(--shadow-card);
   }
 
-  /* Translucent bar material for headers and tab bars. */
   .material {
-    background: rgb(21 24 26 / 0.72);
-    -webkit-backdrop-filter: saturate(180%) blur(24px);
-    backdrop-filter: saturate(180%) blur(24px);
+    background: rgb(255 255 255 / 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
 
   .btn {
     display: inline-flex;
-    min-height: 44px;
+    min-height: 42px;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 9999px;
-    padding: 0 1.25rem;
+    border-radius: 10px;
+    padding: 0 1.1rem;
     font-size: 15px;
     font-weight: 500;
+    white-space: nowrap;
     transition:
-      transform 220ms var(--ease-apple),
-      background-color 200ms var(--ease-apple),
-      opacity 200ms;
+      transform 200ms var(--ease-apple),
+      background-color 160ms var(--ease-apple),
+      box-shadow 160ms,
+      opacity 160ms;
   }
   .btn:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   .btn:disabled {
     cursor: not-allowed;
-    opacity: 0.4;
+    opacity: 0.45;
   }
   .btn-primary {
     background: var(--color-brand);
     color: #fff;
+    box-shadow: 0 1px 2px rgb(42 75 242 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.12);
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-brand-soft);
+    background: #2340d6;
   }
   .btn-secondary {
-    background: rgb(255 255 255 / 0.1);
+    background: var(--color-surface);
     color: var(--color-fg);
+    box-shadow: 0 0 0 1px var(--color-line-2), 0 1px 2px rgb(11 19 36 / 0.04);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--color-raised);
+  }
+  .btn-sm {
+    min-height: 34px;
+    padding: 0 0.8rem;
+    font-size: 14px;
+    border-radius: 8px;
   }
 
   .field {
-    border-radius: 9999px;
-    background: rgb(255 255 255 / 0.07);
-    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-line-2);
+    padding: 0.55rem 0.9rem;
     font-size: 15px;
     color: var(--color-fg);
-    transition: background-color 200ms var(--ease-apple);
+    transition: box-shadow 160ms;
   }
   .field:hover {
-    background: rgb(255 255 255 / 0.1);
+    box-shadow: 0 0 0 1px var(--color-fg-3);
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-brand);
   }
   .field::placeholder {
     color: var(--color-fg-3);
   }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9999px;
+    background: var(--color-fill);
+    padding: 2px 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-fg-2);
+  }
+
+  /* Tables in the report style: hairline rows, quiet headers. */
+  .table th {
+    font-weight: 500;
+    font-size: 12.5px;
+    color: var(--color-fg-3);
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+  }
+  .table tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(15 138 95 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(15 138 95 / 0);
+  }
+}
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

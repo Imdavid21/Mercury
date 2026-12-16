@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex rounded-full bg-white/[0.08] p-[3px]" role="tablist">
+    <div className="inline-flex rounded-[10px] bg-fill p-[3px]" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -33,9 +33,9 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-full px-4 py-[7px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-3 hover:text-fg"}`}
+          className={`relative rounded-[8px] px-3.5 py-[6px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-2 hover:text-fg"}`}
         >
-          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-white/[0.16] shadow-[0_1px_3px_rgb(0_0_0/0.35)]" transition={snappy} />}
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_1px_2px_rgb(11_19_36/0.08),0_0_0_1px_rgb(11_19_36/0.05)]" transition={snappy} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -52,7 +52,7 @@ export function Ticker({ value, format }: { value: number; format: (v: number) =
   return <span className="tabular-nums">{text}</span>;
 }
 
-const TRACK = "rgba(255, 255, 255, 0.1)";
+const TRACK = "#e4e8ef";
 
 /** Ten segments, filled to the score. */
 export function Meter({ score, color }: { score: number | null; color: string }) {

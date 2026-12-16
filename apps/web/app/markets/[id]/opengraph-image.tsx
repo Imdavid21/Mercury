@@ -17,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const supplied = usd >= 1e6 ? `$${(usd / 1e6).toFixed(1)}M` : `$${Math.round(usd / 1e3)}K`;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 64, background: "radial-gradient(70% 60% at 85% 0%, rgba(41,115,255,0.3) 0%, rgba(41,115,255,0) 70%), #15181a", color: "#fff", fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 64, background: "radial-gradient(70% 60% at 85% 0%, rgba(42,75,242,0.3) 0%, rgba(42,75,242,0) 70%), #0f1b3d", color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 32, fontWeight: 600 }}>Mercury</span>
           <span style={{ fontSize: 24, color: "rgba(255,255,255,0.72)" }}>{m ? `${m.inputs.protocol}, ${m.inputs.network ?? "mainnet"}` : ""}</span>
@@ -31,7 +31,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {GRADES.map((g) => (
-            <div key={g} style={{ flex: 1, display: "flex", justifyContent: "center", padding: "10px 0", borderRadius: 8, fontSize: 20, fontWeight: 700, background: g === grade ? tone : "#222529", color: g === grade ? "#15181a" : "#8f9194" }}>
+            <div key={g} style={{ flex: 1, display: "flex", justifyContent: "center", padding: "10px 0", borderRadius: 8, fontSize: 20, fontWeight: 700, background: g === grade ? tone : "#1b2a55", color: g === grade ? "#0f1b3d" : "#8f9194" }}>
               {g}
             </div>
           ))}

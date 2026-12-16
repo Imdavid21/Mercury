@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
 import type { Grade } from "@/lib/rater/types";
-import { GradeMark } from "./grade";
-import { PairIcon } from "./token-icon";
-import { Segmented, spring } from "./ui";
+import { GradeMark, gradeHex } from "./grade";
+import { PairIcon, TokenIcon } from "./token-icon";
+import { Segmented } from "./ui";
 
 export interface BoardRow {
   id: string;
   name: string;
   protocol: string;
+  logo: string | null;
   grade: Grade;
   gradeIndex: number;
   score: number;
@@ -23,134 +23,216 @@ export interface BoardRow {
   capped: boolean;
   symbols: string[];
   risk: string;
+  /** Published scores, oldest first, from the ratings contract's events. */
+  spark: number[];
+}
+
+export interface AssetRow {
+  symbol: string;
+  name: string;
+  issuer: string;
+  grade: Grade;
+  gradeIndex: number;
+  score: number;
+  ltv: number;
+  redemption: string;
+  onStellar: number | null;
+  eligible: boolean;
 }
 
 type SortKey = "grade" | "apy" | "supplied" | "utilization";
 type Band = "all" | "ig" | "sub";
 
-const fmtUsd = (n: number) =>
+export const fmtUsd = (n: number) =>
   n >= 999.5e6 ? `$${(n / 1e9).toFixed(2)}B` : n >= 999.5e3 ? `$${(n / 1e6).toFixed(1)}M` : n >= 999.5 ? `$${Math.round(n / 1e3)}K` : `$${n.toFixed(0)}`;
 const pct = (n: number, d = 2) => `${(n * 100).toFixed(d)}%`;
 
-export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "supplied", dir: -1 });
+export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; name: string; size?: number }) {
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={name} width={size} height={size} className="flex-none rounded-[5px] object-cover" loading="lazy" />;
+}
+
+/** Score history as a small line, coloured by the current grade. Flat when there is one point. */
+export function Spark({ points, grade, width = 72, height = 24 }: { points: number[]; grade: Grade; width?: number; height?: number }) {
+  if (points.length < 2) return <span className="text-[12.5px] text-fg-3">New</span>;
+  const lo = Math.min(...points) - 2;
+  const hi = Math.max(...points) + 2;
+  const xy = points.map((p, i) => [(i / (points.length - 1)) * width, height - ((p - lo) / (hi - lo || 1)) * height] as const);
+  const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const last = xy[xy.length - 1];
+  return (
+    <svg width={width} height={height} viewBox={`-2 -2 ${width + 4} ${height + 4}`} aria-label={`Score from ${points[0]} to ${points[points.length - 1]}`}>
+      <path d={d} fill="none" stroke={gradeHex(grade)} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={last[0]} cy={last[1]} r={2.4} fill={gradeHex(grade)} />
+    </svg>
+  );
+}
+
+export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: AssetRow[] }) {
+  const [tab, setTab] = useState<"markets" | "assets">("markets");
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "grade", dir: -1 });
   const [band, setBand] = useState<Band>("all");
   const [proto, setProto] = useState("all");
   const [q, setQ] = useState("");
 
-  const protocols = useMemo(() => [...new Set(rows.map((r) => r.protocol))], [rows]);
+  const protocols = useMemo(() => [...new Set(rows.map((r) => r.protocol))].sort(), [rows]);
   const shown = useMemo(() => {
     const val = (r: BoardRow) =>
-      sort.key === "grade" ? r.gradeIndex * 1000 + r.score : sort.key === "apy" ? r.apy : sort.key === "supplied" ? r.supplied : r.utilization;
+      sort.key === "grade" ? r.gradeIndex * 1e12 + r.supplied : sort.key === "apy" ? r.apy : sort.key === "supplied" ? r.supplied : r.utilization;
     return rows
-      .filter((r) => band === "all" || (band === "ig") === r.gradeIndex >= 4)
+      .filter((r) => (band === "all" ? true : band === "ig" ? r.gradeIndex >= 4 : r.gradeIndex < 4))
       .filter((r) => proto === "all" || r.protocol === proto)
       .filter((r) => !q || `${r.name} ${r.protocol} ${r.symbols.join(" ")}`.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (val(a) - val(b)) * sort.dir);
   }, [rows, sort, band, proto, q]);
 
-  const th = (key: SortKey, label: string) => {
+  const head = (key: SortKey, label: string, right = true) => {
     const on = sort.key === key;
     return (
-      <button
-        type="button"
-        onClick={() => setSort({ key, dir: on ? (sort.dir === 1 ? -1 : 1) : -1 })}
-        className={`text-right transition-colors ${on ? "text-fg" : "hover:text-fg"}`}
-        aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-      >
-        {label}
-        {on ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
-      </button>
+      <th className={right ? "!text-right" : ""} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+        <button type="button" onClick={() => setSort({ key, dir: on ? (sort.dir === 1 ? -1 : 1) : -1 })} className={`${on ? "text-fg" : "hover:text-fg"}`}>
+          {label}
+          {on ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
+        </button>
+      </th>
     );
   };
 
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
+    <div className="card overflow-hidden">
+      <div className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
         <Segmented
-          id="band"
-          value={band}
-          onChange={setBand}
+          id="board-tab"
+          value={tab}
+          onChange={setTab}
           options={[
-            { value: "all", label: "All grades" },
-            { value: "ig", label: "BBB and above" },
-            { value: "sub", label: "Below BBB" },
+            { value: "markets", label: `Lending markets ${rows.length}` },
+            { value: "assets", label: `Collateral assets ${assets.length}` },
           ]}
         />
-        <select
-          value={proto}
-          onChange={(e) => setProto(e.target.value)}
-          aria-label="Protocol"
-          className="field"
-        >
-          <option value="all">All protocols</option>
-          {protocols.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search a pool or asset"
-          aria-label="Search markets"
-          className="field min-w-[180px] flex-1"
-        />
+        {tab === "markets" && (
+          <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
+            <select value={band} onChange={(e) => setBand(e.target.value as Band)} className="field !py-1.5 text-[14px]" aria-label="Grade band">
+              <option value="all">All grades</option>
+              <option value="ig">Investment grade</option>
+              <option value="sub">Speculative</option>
+            </select>
+            <select value={proto} onChange={(e) => setProto(e.target.value)} className="field !py-1.5 text-[14px]" aria-label="Protocol">
+              <option value="all">All protocols</option>
+              {protocols.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="field w-full !py-1.5 text-[14px] sm:w-44" aria-label="Search markets" />
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="hidden h-9 grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)] items-center gap-4 px-6 text-[13px] text-fg-3 md:grid">
-          <span>Market</span>
-          <button type="button" onClick={() => setSort({ key: "grade", dir: sort.key === "grade" ? (sort.dir === 1 ? -1 : 1) : -1 })} className={`text-left ${sort.key === "grade" ? "text-fg" : "hover:text-fg"}`}>
-            Grade{sort.key === "grade" ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
-          </button>
-          {th("apy", "Supply APY")}
-          {th("supplied", "Supplied")}
-          {th("utilization", "Utilization")}
-          <span>What holds it down</span>
+      {tab === "markets" ? (
+        <div className="overflow-x-auto">
+          <table className="table w-full min-w-[920px] text-[14.5px]">
+            <thead>
+              <tr>
+                <th className="!pl-5">Market</th>
+                {head("grade", "Grade", false)}
+                <th>Trend</th>
+                {head("apy", "Supply APY")}
+                {head("supplied", "USDC supplied")}
+                {head("utilization", "Utilization")}
+                <th className="!pr-5">Watch</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => (window.location.href = `/markets/${r.id}`)}>
+                  <td className="!pl-5">
+                    <Link href={`/markets/${r.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                      <PairIcon symbols={r.symbols} size={26} />
+                      <span className="flex min-w-0 flex-col leading-tight">
+                        <b className="truncate font-medium text-fg group-hover:text-brand">{r.name}</b>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-fg-3">
+                          <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
+                          {r.protocol}
+                        </span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      <GradeMark grade={r.grade} />
+                      <span className="num text-[12.5px] text-fg-3">{r.score}</span>
+                    </span>
+                  </td>
+                  <td>
+                    <Spark points={r.spark} grade={r.grade} />
+                  </td>
+                  <td className="num text-right font-medium">{pct(r.apy)}</td>
+                  <td className="num text-right">{fmtUsd(r.supplied)}</td>
+                  <td className="num text-right">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-fill-2">
+                        <span className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-bad" : r.utilization > 0.8 ? "bg-weak" : "bg-brand"}`} style={{ width: `${Math.min(100, r.utilization * 100)}%` }} />
+                      </span>
+                      {pct(r.utilization, 0)}
+                    </span>
+                  </td>
+                  <td className="!pr-5 text-[13.5px] text-fg-2">{r.risk}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {shown.length === 0 && <p className="px-5 py-10 text-center text-fg-2">No market matches these filters.</p>}
         </div>
-        {shown.map((r, i) => (
-          <motion.div
-            key={r.id}
-            layout
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring, delay: Math.min(i, 12) * 0.02 }}
-            className="card relative overflow-hidden transition-colors duration-200 hover:bg-raised"
-          >
-            <Link
-              href={`/markets/${r.id}`}
-              className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-3 px-4 py-3 md:grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)] md:gap-4 md:px-6"
-            >
-              <span className="flex min-w-0 items-center gap-3.5">
-                <PairIcon symbols={r.symbols} />
-                <span className="flex min-w-0 flex-col leading-tight">
-                  <b className="truncate font-medium text-fg">{r.name}</b>
-                  <em className="text-[13px] not-italic text-fg-3">{r.protocol}</em>
-                </span>
-              </span>
-              <GradeMark grade={r.grade} />
-              <span className="text-right font-medium tabular-nums text-fg">{pct(r.apy)}</span>
-              <span className="hidden text-right tabular-nums text-fg-2 md:block">{fmtUsd(r.supplied)}</span>
-              <span className="hidden items-center justify-end gap-2 md:flex">
-                <span className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
-                  <motion.span
-                    className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-weak" : r.utilization > 0.8 ? "bg-fair" : "bg-brand"}`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, r.utilization * 100)}%` }}
-                    transition={spring}
-                  />
-                </span>
-                <span className="w-12 text-right tabular-nums text-fg-2">{pct(r.utilization, 0)}</span>
-              </span>
-              <span className={`hidden truncate text-[13.5px] md:block ${r.capped ? "text-weak" : "text-fg-3"}`}>{r.risk}</span>
-            </Link>
-          </motion.div>
-        ))}
-        {!shown.length && <div className="card px-5 py-10 text-center text-fg-3">No market matches. Clear the search or pick another grade band.</div>}
-      </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table w-full min-w-[820px] text-[14.5px]">
+            <thead>
+              <tr>
+                <th className="!pl-5">Asset</th>
+                <th>Grade</th>
+                <th className="!text-right">Borrow limit</th>
+                <th className="!text-right">On Stellar</th>
+                <th>Redemption</th>
+                <th className="!pr-5 !text-right" />
+              </tr>
+            </thead>
+            <tbody>
+              {assets.map((a) => (
+                <tr key={a.symbol} className="group transition-colors hover:bg-raised">
+                  <td className="!pl-5">
+                    <Link href={`/assets/${a.symbol}`} className="flex items-center gap-3">
+                      <TokenIcon symbol={a.symbol} size={28} />
+                      <span className="flex min-w-0 flex-col leading-tight">
+                        <b className="font-medium group-hover:text-brand">{a.symbol}</b>
+                        <span className="mt-0.5 truncate text-[12.5px] text-fg-3">{a.issuer}</span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      <GradeMark grade={a.grade} />
+                      <span className="num text-[12.5px] text-fg-3">{a.score}</span>
+                    </span>
+                  </td>
+                  <td className="num text-right font-medium">{Math.round(a.ltv * 100)}% of value</td>
+                  <td className="num text-right">{a.onStellar === null ? "n/a" : fmtUsd(a.onStellar)}</td>
+                  <td className="text-fg-2">{a.redemption}</td>
+                  <td className="!pr-5 text-right">
+                    {a.eligible ? (
+                      <Link href={`/borrow?asset=${a.symbol}`} className="btn btn-secondary btn-sm">
+                        Borrow against
+                      </Link>
+                    ) : (
+                      <span className="text-[13px] text-fg-3">Issuer approval needed</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

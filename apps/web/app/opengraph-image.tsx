@@ -15,7 +15,7 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "radial-gradient(80% 70% at 85% 0%, rgba(41,115,255,0.45) 0%, rgba(41,115,255,0) 70%), #15181a",
+          background: "radial-gradient(80% 70% at 85% 0%, rgba(42,75,242,0.45) 0%, rgba(42,75,242,0) 70%), #0f1b3d",
           color: "#fff",
           fontFamily: "sans-serif",
         }}

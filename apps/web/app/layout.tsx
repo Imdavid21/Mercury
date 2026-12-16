@@ -1,58 +1,84 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
-import "@fontsource-variable/inter/opsz.css";
+import Link from "next/link";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
+import { Mark } from "@/components/mark";
 import { SiteHeader } from "@/components/site-header";
+import { IconsProvider } from "@/components/token-icon";
 import { SignInDialog } from "@/components/wallet/sign-in";
 import { WalletProvider } from "@/components/wallet/wallet";
+import { getSnapshot } from "@/lib/rater/blend";
+import { METHODOLOGY_VERSION } from "@/lib/rater/types";
+import { TESTNET, contractUrl } from "@/lib/testnet";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Mercury · Credit ratings for Stellar lending", template: "%s · Mercury" },
   description:
-    "Mercury grades every USDC lending market on Stellar from onchain data, and runs vaults that only lend to markets that hold their grade.",
+    "Independent credit ratings for every USDC lending market on Stellar, published onchain, with vaults and a borrowing desk that act on them.",
 };
 
-export const viewport: Viewport = { themeColor: "#15181a" };
+export const viewport: Viewport = { themeColor: "#f3f5f8" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+async function icons() {
+  const timeout = new Promise<Record<string, string>>((r) => setTimeout(() => r({}), 2500));
+  return Promise.race([getSnapshot().then((s) => s.icons ?? {}).catch(() => ({})), timeout]);
+}
+
+const FOOT = [
+  { title: "Product", links: [["Markets", "/"], ["Borrow", "/borrow"], ["Earn", "/earn"], ["Account", "/account"]] },
+  { title: "Ratings", links: [["Methodology", "/methodology"], ["Market data API", "/api/markets"], ["Keeper status", "/api/keeper"]] },
+  {
+    title: "Onchain",
+    links: [
+      ["Ratings contract", TESTNET.contracts["Mercury Ratings"] ? contractUrl(TESTNET.contracts["Mercury Ratings"]) : "#"],
+      ["Borrowing desk", TESTNET.contracts["Collateral desk"] ? contractUrl(TESTNET.contracts["Collateral desk"]) : "#"],
+      ["Source code", "https://github.com/Imdavid21/Mercury"],
+    ],
+  },
+];
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const map = await icons();
   return (
     <html lang="en" className={GeistMono.variable}>
       <body className="min-h-dvh bg-bg font-sans text-fg">
         <WalletProvider>
-          <SiteHeader />
-          <main>{children}</main>
-          <footer className="mt-28 border-t border-line pb-24 md:pb-0">
-            <div className="mx-auto flex max-w-[1180px] flex-wrap items-start justify-between gap-8 px-6 py-10 text-[14px]">
-              <div className="max-w-sm">
-                <span className="text-[18px] font-semibold tracking-[-0.025em] text-fg">Mercury</span>
-                <p className="mt-2 text-fg-3">
-                  Credit grades for Stellar lending markets, published onchain. An opinion on risk, not investment advice.
+          <IconsProvider icons={map}>
+            <SiteHeader />
+            <main>{children}</main>
+            <footer className="mt-24 bg-navy pb-24 text-[14px] text-white/70 md:pb-0">
+              <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+                <div className="max-w-xs">
+                  <div className="flex items-center gap-2.5 text-[17px] font-semibold text-white">
+                    <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-white text-navy">
+                      <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
+                    </span>
+                    Mercury
+                  </div>
+                  <p className="mt-3 leading-relaxed">Independent credit ratings for Stellar lending, published onchain and enforced by contract.</p>
+                </div>
+                {FOOT.map((col) => (
+                  <div key={col.title} className="flex flex-col gap-2.5">
+                    <span className="font-medium text-white">{col.title}</span>
+                    {col.links.map(([label, href]) => (
+                      <Link key={label} href={href} className="hover:text-white">
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-white/10">
+                <p className="mx-auto max-w-[1240px] px-5 py-6 text-[12.5px] leading-relaxed text-white/50 sm:px-8">
+                  Ratings are Mercury&apos;s opinion of credit risk under methodology v{METHODOLOGY_VERSION}, not investment advice or a
+                  recommendation to lend. Market data is read from Stellar mainnet. Deposits, loans and vaults run on Stellar testnet with test
+                  tokens.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-x-14 gap-y-2 sm:grid-cols-3">
-                <div className="flex flex-col gap-2">
-                  <span className="font-semibold text-fg">Product</span>
-                  <a className="text-fg-3 hover:text-fg" href="/">Ratings</a>
-                  <a className="text-fg-3 hover:text-fg" href="/vaults">Vaults</a>
-                  <a className="text-fg-3 hover:text-fg" href="/desk">Collateral desk</a>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <span className="font-semibold text-fg">Method</span>
-                  <a className="text-fg-3 hover:text-fg" href="/methodology">Methodology</a>
-                  <a className="text-fg-3 hover:text-fg" href="/api/markets">Raw inputs (API)</a>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <span className="font-semibold text-fg">Code</span>
-                  <a className="text-fg-3 hover:text-fg" href="https://github.com/Imdavid21/Mercury">Source</a>
-                </div>
-              </div>
-            </div>
-            <p className="mx-auto max-w-[1180px] border-t border-line px-6 py-5 text-[13px] text-fg-3">
-              Data: Stellar mainnet over public Soroban RPC, Blend pool and backstop contracts, the Templar Precept registry.
-              Vaults run on testnet with test USDC.
-            </p>
-          </footer>
-          <SignInDialog />
+            </footer>
+            <SignInDialog />
+          </IconsProvider>
         </WalletProvider>
       </body>
     </html>

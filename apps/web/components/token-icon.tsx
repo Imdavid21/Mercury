@@ -1,22 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 
-/** Logos with a known public source. Anything else gets a geometric badge built from its symbol. */
-const LOGOS: Record<string, string> = {
-  USDC: "https://cdn.morpho.org/assets/logos/usdc.svg",
-  EURC: "https://cdn.morpho.org/assets/logos/eurc.svg",
-  BTC: "https://cdn.morpho.org/assets/logos/wbtc.svg",
-  ETH: "https://cdn.morpho.org/assets/logos/weth.svg",
+/** Vendored logos for the commonest assets; everything else comes from the issuer's stellar.toml via IconsProvider. */
+const LOCAL: Record<string, string> = {
+  USDC: "/tokens/USDC.svg",
+  XLM: "/tokens/XLM.svg",
+  BTC: "/tokens/BTC.svg",
+  ETH: "/tokens/ETH.svg",
 };
 
+const IconsContext = createContext<Record<string, string>>({});
+
+export function IconsProvider({ icons, children }: { icons: Record<string, string>; children: React.ReactNode }) {
+  return <IconsContext.Provider value={icons}>{children}</IconsContext.Provider>;
+}
+
+/** Test tokens borrow the icon of what they stand in for: tUSDY shows USDY. */
+function lookup(icons: Record<string, string>, symbol: string) {
+  const s = symbol.toUpperCase();
+  return LOCAL[s] ?? icons[s] ?? (s.startsWith("T") ? (LOCAL[s.slice(1)] ?? icons[s.slice(1)]) : undefined);
+}
+
 const PALETTE: [string, string][] = [
-  ["#26324f", "#8fb4ff"],
-  ["#1f3a37", "#7fd8cb"],
-  ["#3d3320", "#ffcc7a"],
-  ["#402a24", "#ffab8a"],
-  ["#2a2d52", "#a9b1ff"],
-  ["#3a2740", "#e0a8ee"],
+  ["#e8ecfb", "#2a4bf2"],
+  ["#e3f2ed", "#0f8a5f"],
+  ["#fbf1e2", "#9a5c0e"],
+  ["#f3e8f7", "#7b3d94"],
+  ["#e5f1f4", "#17788c"],
+  ["#eceef2", "#46536a"],
 ];
 const SHAPES = [
   (c: string) => <circle cx="16" cy="16" r="14" fill={c} />,
@@ -29,7 +41,7 @@ const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0))
 function Badge({ symbol, size }: { symbol: string; size: number }) {
   const h = hash(symbol.toUpperCase());
   const [bg, fg] = PALETTE[h % PALETTE.length];
-  const shape = SHAPES[(h >>> 3) % SHAPES.length];
+  const shape = SHAPES[0];
   const label = symbol.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase();
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={symbol} className="block flex-none">
@@ -42,7 +54,7 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
         fontSize={label.length > 3 ? 8 : label.length > 2 ? 9.5 : 11.5}
         fontWeight={700}
         fill={fg}
-        fontFamily="Inter Variable, Inter, sans-serif"
+        fontFamily="IBM Plex Sans Variable, sans-serif"
       >
         {label}
       </text>
@@ -52,7 +64,7 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
 
 export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number }) {
   const [bad, setBad] = useState(false);
-  const src = LOGOS[symbol.toUpperCase()];
+  const src = lookup(useContext(IconsContext), symbol);
   if (!src || bad) return <Badge symbol={symbol} size={size} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -75,7 +87,7 @@ export function PairIcon({ symbols, size = 28 }: { symbols: string[]; size?: num
       {symbols.slice(0, 3).map((s, i) => (
         <span
           key={s + i}
-          className="rounded-full ring-2 ring-surface"
+          className="rounded-full bg-surface ring-2 ring-surface"
           style={{ marginLeft: i ? -size * 0.32 : 0, zIndex: 3 - i }}
         >
           <TokenIcon symbol={s} size={size} />

@@ -1,14 +1,18 @@
-import type { BoardRow } from "@/components/ratings-board";
-import type { OrbitBody } from "@/components/orbit";
+import type { AssetRow, BoardRow } from "@/components/ratings-board";
+import type { AssetRating } from "@/lib/assets/score";
+import type { History } from "@/lib/history";
+import { profileFor } from "@/lib/rater/protocols";
 import { activeCollateral, backstopCover, statusLabel } from "@/lib/rater/score";
 import { GRADES, type MarketRating } from "@/lib/rater/types";
 
-export function toRow(m: MarketRating): BoardRow {
+export function toRow(m: MarketRating, history?: History): BoardRow {
   const cover = backstopCover(m.inputs);
   return {
     id: m.id,
     name: m.inputs.poolName,
     protocol: `${m.inputs.protocol}${m.inputs.network === "testnet" ? " testnet" : ""}`,
+    logo: profileFor(m.inputs.protocol)?.logo ?? null,
+    spark: (history?.series[m.id] ?? []).slice(-48).map((p) => p.score),
     grade: m.grade,
     gradeIndex: m.gradeIndex,
     score: m.score,
@@ -35,24 +39,34 @@ export function mainRisk(m: MarketRating) {
     const r = m.caps.slice().sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade))[0].reason;
     if (/on ice/i.test(r)) return "Borrowing paused";
     if (/frozen|setup/i.test(r)) return "Pool not live";
+    if (/No backstop/i.test(r)) return "No backstop";
     if (/backstop/i.test(r)) return "Thin backstop";
     if (/supplied/i.test(r)) return "Small market";
     if (/price/i.test(r)) return "Stale or missing price";
+    if (/Exploited/i.test(r)) return "Exploited this year";
+    if (/Protocol incident/i.test(r)) return "Protocol incident";
+    if (/audit/i.test(r)) return "No own audit";
+    if (/not yet read/i.test(r)) return "Partial data";
     return r;
   }
   const weakest = m.factors.filter((f) => f.measured && f.score !== null).sort((a, b) => (a.score as number) - (b.score as number))[0];
   return weakest ? `Weakest: ${weakest.name.toLowerCase()}` : "n/a";
 }
 
-export function toBody(m: MarketRating): OrbitBody {
+const REDEEM: Record<string, string> = { instant: "Instant", "same-day": "Same day", daily: "Daily", t2: "T+2", weekly: "Weekly" };
+
+export function toAssetRow(r: AssetRating): AssetRow {
   return {
-    id: m.id,
-    name: m.inputs.poolName,
-    protocol: m.inputs.protocol,
-    grade: m.grade,
-    gradeIndex: m.gradeIndex,
-    supplied: m.inputs.market.suppliedUsd,
-    apy: m.inputs.market.supplyApy,
+    symbol: r.symbol,
+    name: r.profile.name,
+    issuer: r.profile.issuer,
+    grade: r.grade,
+    gradeIndex: r.gradeIndex,
+    score: r.score,
+    ltv: r.ltv,
+    redemption: REDEEM[r.profile.redemption] ?? r.profile.redemption,
+    onStellar: r.profile.stellarUsd,
+    eligible: r.eligible,
   };
 }
 

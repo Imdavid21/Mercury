@@ -25,14 +25,14 @@ interface Pos {
 }
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
-export function DeskPanel({ grades }: { grades: Record<string, { grade: string; ltv: number }> }) {
+export function DeskPanel({ grades, initial }: { grades: Record<string, { grade: string; ltv: number }>; initial?: string }) {
   const w = useWallet();
   const assets = deskAssets();
   const symbols = Object.keys(assets);
   const desk = deskId();
   const usdc = usdcId();
   const [mode, setMode] = useState<"borrow" | "lend">("borrow");
-  const [sym, setSym] = useState(symbols[0] ?? "USDY");
+  const [sym, setSym] = useState(initial && symbols.includes(initial) ? initial : (symbols[0] ?? "USDY"));
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
   const [bal, setBal] = useState<{ usdc: number; asset: number; shares: bigint; lent: number }>({ usdc: 0, asset: 0, shares: 0n, lent: 0 });
@@ -154,7 +154,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                   role="radio"
                   aria-checked={sym === s}
                   onClick={() => setSym(s)}
-                  className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium transition-colors ${sym === s ? "bg-brand/20 text-fg ring-1 ring-brand" : "bg-white/[0.07] text-fg-2 hover:bg-white/10"}`}
+                  className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium transition-colors ${sym === s ? "bg-brand-tint text-fg ring-1 ring-brand" : "bg-fill text-fg-2 hover:bg-fill-2"}`}
                 >
                   <TokenIcon symbol={s} size={24} />t{s}
                   <span className="text-[12.5px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
@@ -167,10 +167,10 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                 <span>Borrowed {money(debt)} of {money(limit)} USDC</span>
                 <span>Liquidation above {money(line)}</span>
               </div>
-              <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-white/10" aria-hidden>
-                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-brand/40" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
+              <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-fill-2" aria-hidden>
+                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-brand/25" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
                 <motion.div className={`absolute inset-y-0 left-0 rounded-full ${debt > line ? "bg-bad" : debt > limit ? "bg-weak" : "bg-brand"}`} animate={{ width: `${(debt / scale) * 100}%` }} transition={spring} />
-                <motion.div className="absolute inset-y-0 w-[2px] bg-white" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
+                <motion.div className="absolute inset-y-0 w-[2px] bg-fg" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
               </div>
               <p className="mt-2 text-[13px] text-fg-3">
                 {posted > 0 ? `${money(posted)} t${sym} posted. ` : ""}In your account: {money(bal.asset)} t{sym}, {money(bal.usdc)} USDC.
@@ -207,7 +207,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                 Withdraw all
               </Action>
             </div>
-            <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
+            <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand hover:underline disabled:text-fg-3">
               Claim 1,000 test USDC
             </button>
           </>
@@ -222,7 +222,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-xl px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-white/10 text-fg-2"}`}
+              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"}`}
             >
               {status.kind === "working" && "Confirm on your device, then wait a few seconds for the ledger to close."}
               {status.kind === "done" && (
@@ -244,7 +244,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
 
 function Amount({ value, onChange }: { value: string; onChange: (v: string) => void; unit?: string }) {
   return (
-    <label className="mt-5 flex items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
+    <label className="mt-3 flex items-center rounded-[10px] bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
       <span className="sr-only">Amount</span>
       <input
         inputMode="decimal"
