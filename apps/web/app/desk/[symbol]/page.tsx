@@ -52,7 +52,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
           rawScore={r.rawScore}
           stats={[
             { label: "loan-to-value at this grade", value: `${Math.round(r.ltv * 100)}%` },
-            { label: "tokenized on Stellar", value: usd(p.stellarUsd) },
+            { label: "tokenized on Stellar", value: p.stellarUsd === null ? "not published" : usd(p.stellarUsd) },
             { label: "redemption", value: REDEEM[p.redemption] },
             { label: "price sources", value: String(p.priceSources.length) },
           ]}

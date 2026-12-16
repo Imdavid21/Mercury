@@ -21,8 +21,8 @@ export interface AssetProfile {
   currency: "USD" | "MXN";
   /** Only issuer-approved wallets can hold it, so a lending contract needs the issuer's approval. */
   permissioned: boolean;
-  /** Tokenized value on Stellar, USD. */
-  stellarUsd: number;
+  /** Tokenized value on Stellar, USD, or null where no public source breaks it out. */
+  stellarUsd: number | null;
   sources: { label: string; url: string }[];
 }
 
@@ -42,7 +42,7 @@ export const PROFILES: AssetProfile[] = [
     priceSources: ["RedStone", "Franklin NAV oracle"],
     currency: "USD",
     permissioned: true,
-    stellarUsd: 400_000_000,
+    stellarUsd: null,
     sources: [
       { label: "Franklin Templeton, BENJI", url: "https://digitalassets.franklintempleton.com/benji/?hsLang=en" },
       { label: "Stellar case study", url: "https://stellar.org/case-studies/franklin-templeton" },

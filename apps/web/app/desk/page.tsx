@@ -84,7 +84,7 @@ export default async function Desk() {
               <span className="text-right font-semibold tabular-nums text-ink">{Math.round(r.ltv * 100)}%</span>
               <span className="hidden text-ink-2 md:block">{REDEEM[r.profile.redemption]}</span>
               <span className={`hidden text-[13.5px] md:block ${r.eligible ? "text-good" : "text-weak"}`}>{r.eligible ? "Yes, transfers freely" : "Only with issuer approval"}</span>
-              <span className="hidden text-right tabular-nums text-ink-2 md:block">{usd(r.profile.stellarUsd)}</span>
+              <span className="hidden text-right tabular-nums text-ink-2 md:block">{r.profile.stellarUsd === null ? "Not published" : usd(r.profile.stellarUsd)}</span>
             </Link>
           ))}
         </div>

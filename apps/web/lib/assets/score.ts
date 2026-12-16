@@ -61,7 +61,7 @@ export function rateAsset(p: AssetProfile): AssetRating {
   const caps: { grade: Grade; reason: string }[] = [];
   if (p.currency !== "USD") caps.push({ grade: "A", reason: `Priced in ${p.currency} against USDC loans` });
   if (p.priceSources.length < 2) caps.push({ grade: "BBB", reason: "Fewer than two independent price sources" });
-  if (p.stellarUsd < 1_000_000) caps.push({ grade: "BB", reason: "Under $1M tokenized on Stellar" });
+  if (p.stellarUsd !== null && p.stellarUsd < 1_000_000) caps.push({ grade: "BB", reason: "Under $1M tokenized on Stellar" });
   let grade = gradeFor(raw);
   for (const c of caps) if (GRADES.indexOf(c.grade) < GRADES.indexOf(grade)) grade = c.grade;
   const gradeIndex = GRADES.indexOf(grade);
