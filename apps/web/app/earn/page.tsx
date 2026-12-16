@@ -3,7 +3,7 @@ import { GradeMark } from "@/components/grade";
 import { VaultDesk } from "@/components/vault-desk";
 import { TIERS } from "@/lib/allocate";
 import { view } from "@/lib/chain/soroban";
-import { fmtAgo, fmtPct, shortId } from "@/lib/format";
+import { fmtAgo, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { status } from "@/lib/keeper/run";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
@@ -68,7 +68,7 @@ export default async function Earn() {
                 </div>
                 <dl className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-4">
                   <Fig k="Mainnet markets it admits" v={`${eligible.length} of ${mainnet.length}`} />
-                  <Fig k="Their USDC supply" v={`$${money(eligibleUsd)}`} />
+                  <Fig k="Their USDC supply" v={fmtUsd(eligibleUsd)} />
                   <Fig k="Vault assets, testnet" v={s ? `${money(s.total)} USDC` : "n/a"} />
                   <Fig k="Lent out" v={s && s.total > 0 ? fmtPct(s.inPool / s.total, 0) : "0%"} />
                 </dl>
