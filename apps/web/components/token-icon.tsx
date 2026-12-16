@@ -6,7 +6,6 @@ import { useState } from "react";
 const LOGOS: Record<string, string> = {
   USDC: "https://cdn.morpho.org/assets/logos/usdc.svg",
   EURC: "https://cdn.morpho.org/assets/logos/eurc.svg",
-  XLM: "https://icons.llamao.fi/icons/chains/rsz_stellar.jpg",
   BTC: "https://cdn.morpho.org/assets/logos/wbtc.svg",
   ETH: "https://cdn.morpho.org/assets/logos/weth.svg",
 };

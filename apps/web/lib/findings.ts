@@ -8,7 +8,7 @@ export interface Finding {
 }
 
 const usd = (n: number) => (n >= 999.5e6 ? `$${(n / 1e9).toFixed(2)}B` : n >= 999.5e3 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}K`);
-const share = (n: number) => `${Math.round(n * 100)}%`;
+const share = (n: number) => (n > 0.995 && n < 1 ? "Over 99%" : n > 0 && n < 0.005 ? "Under 1%" : `${Math.round(n * 100)}%`);
 
 /** Plain statements the current board supports, each one checkable against /api/markets. */
 export function findings(ms: MarketRating[]): Finding[] {
@@ -18,7 +18,8 @@ export function findings(ms: MarketRating[]): Finding[] {
   const subUsd = sub.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
   const iced = ms.filter((m) => statusLabel(m.inputs.status) !== "Active");
   const thin = ms.filter((m) => backstopCover(m.inputs) < 0.05);
-  const best = ms.slice().sort((a, b) => b.gradeIndex * 1000 + b.score - (a.gradeIndex * 1000 + a.score))[0];
+  const sized = ms.filter((m) => m.inputs.market.suppliedUsd >= 250_000);
+  const best = (sized.length ? sized : ms).slice().sort((a, b) => b.gradeIndex * 1000 + b.score - (a.gradeIndex * 1000 + a.score))[0];
   const out: Finding[] = [];
   out.push({
     headline: `${share(subUsd / total)} of rated USDC sits below BBB`,
@@ -37,7 +38,7 @@ export function findings(ms: MarketRating[]): Finding[] {
       href: `/markets/${thin[0].id}`,
     });
   out.push({
-    headline: `${best.inputs.poolName} rates highest, at ${best.grade}`,
+    headline: `${best.inputs.poolName} rates highest${sized.length ? " of the markets over $250K" : ""}, at ${best.grade}`,
     body: `${usd(best.inputs.market.suppliedUsd)} of USDC supplied at ${(best.inputs.market.supplyApy * 100).toFixed(2)}% APY, on ${best.inputs.protocol}.`,
     href: `/markets/${best.id}`,
   });
