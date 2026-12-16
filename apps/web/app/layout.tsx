@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import Link from "next/link";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
 import { Mark } from "@/components/mark";
 import { SiteHeader } from "@/components/site-header";
 import { IconsProvider } from "@/components/token-icon";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "Independent credit ratings for every USDC lending market on Stellar, published onchain, with vaults and a borrowing desk that act on them.",
 };
 
-export const viewport: Viewport = { themeColor: "#07090f" };
+export const viewport: Viewport = { themeColor: "#f3f5f8" };
 
 async function icons() {
   const timeout = new Promise<Record<string, string>>((r) => setTimeout(() => r({}), 2500));
@@ -41,17 +41,17 @@ const FOOT = [
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const map = await icons();
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={GeistMono.variable}>
       <body className="min-h-dvh bg-bg font-sans text-fg">
         <WalletProvider>
           <IconsProvider icons={map}>
             <SiteHeader />
             <main>{children}</main>
-            <footer className="mt-28 border-t border-line bg-navy/60 pb-24 text-[14px] text-white/60 md:pb-0">
+            <footer className="mt-24 bg-navy pb-24 text-[14px] text-white/70 md:pb-0">
               <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
                 <div className="max-w-xs">
                   <div className="flex items-center gap-2.5 text-[17px] font-semibold text-white">
-                    <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gradient-to-b from-[#8ea5ff] to-[#5b72f5] text-white shadow-[0_0_18px_-4px_rgb(110_139_255/0.8)]">
+                    <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-white text-navy">
                       <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
                     </span>
                     Mercury

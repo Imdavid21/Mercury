@@ -4,14 +4,14 @@ type Band = "good" | "fair" | "weak" | "bad";
 
 const TONE: Record<Band, string> = { good: "text-good", fair: "text-fair", weak: "text-weak", bad: "text-bad" };
 const TINT: Record<Band, string> = {
-  good: "bg-good-tint text-good shadow-[0_0_16px_-4px_rgb(61_220_151/0.55)]",
-  fair: "bg-fair-tint text-fair shadow-[0_0_16px_-4px_rgb(69_196_217/0.5)]",
-  weak: "bg-weak-tint text-weak",
-  bad: "bg-bad-tint text-bad",
+  good: "bg-[#e6f4ee] text-good",
+  fair: "bg-[#e5f1f4] text-fair",
+  weak: "bg-[#fbf1e2] text-weak",
+  bad: "bg-[#fbe9e6] text-bad",
 };
 
 /** Mirrors the grade tokens in globals.css for SVG and motion values that cannot read classes. */
-export const GRADE_HEX: Record<Band, string> = { good: "#3ddc97", fair: "#45c4d9", weak: "#f5a524", bad: "#ff5c7a" };
+export const GRADE_HEX: Record<Band, string> = { good: "#0f8a5f", fair: "#17788c", weak: "#b26b12", bad: "#c2412d" };
 
 export function gradeBand(g: Grade): Band {
   if (g === "AAA" || g === "AA" || g === "A") return "good";

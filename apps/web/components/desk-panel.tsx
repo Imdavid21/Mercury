@@ -222,7 +222,7 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
+              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"}`}
             >
               {status.kind === "working" && "Confirm on your device, then wait a few seconds for the ledger to close."}
               {status.kind === "done" && (

@@ -1,51 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
-  /* Surfaces: near-black canvas, glass panels lit from above */
-  --color-bg: #07090f;
-  --color-surface: rgb(255 255 255 / 0.035);
-  --color-raised: rgb(255 255 255 / 0.06);
-  --color-fill: rgb(255 255 255 / 0.06);
-  --color-fill-2: rgb(255 255 255 / 0.1);
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-2: rgb(255 255 255 / 0.13);
-  --color-solid: #0d1018;
+  /* Surfaces: a cool canvas, white cards, grey fills for controls */
+  --color-bg: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-raised: #f7f8fb;
+  --color-fill: #eef1f5;
+  --color-fill-2: #e4e8ef;
+  --color-line: #e2e6ee;
+  --color-line-2: #cfd5df;
 
   /* Ink */
-  --color-fg: #eef1f7;
-  --color-fg-2: rgb(238 241 247 / 0.66);
-  --color-fg-3: rgb(238 241 247 / 0.42);
+  --color-fg: #0b1324;
+  --color-fg-2: #46536a;
+  --color-fg-3: #7a859a;
 
-  /* Brand: cobalt into indigo */
-  --color-brand: #6e8bff;
-  --color-brand-soft: #93a8ff;
-  --color-brand-tint: rgb(110 139 255 / 0.14);
-  --color-navy: #0b0f1c;
+  /* Brand: cobalt for actions, navy for weight */
+  --color-brand: #2a4bf2;
+  --color-brand-soft: #4d68f5;
+  --color-brand-tint: #eef1fe;
+  --color-navy: #0f1b3d;
 
-  /* Grades: mint and cyan are investment grade, amber speculative, rose distressed */
-  --color-good: #3ddc97;
-  --color-fair: #45c4d9;
-  --color-weak: #f5a524;
-  --color-bad: #ff5c7a;
-  --color-good-tint: rgb(61 220 151 / 0.12);
-  --color-fair-tint: rgb(69 196 217 / 0.12);
-  --color-weak-tint: rgb(245 165 36 / 0.12);
-  --color-bad-tint: rgb(255 92 122 / 0.12);
+  /* Grade bands, after agency convention: investment grade green and teal, speculative amber, distressed red */
+  --color-good: #0f8a5f;
+  --color-fair: #17788c;
+  --color-weak: #b26b12;
+  --color-bad: #c2412d;
 
-  --radius-card: 16px;
-  --radius-panel: 20px;
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(255 255 255 / 0.07);
-  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(255 255 255 / 0.09), 0 30px 80px -20px rgb(0 0 0 / 0.8);
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --shadow-card: 0 1px 2px rgb(11 19 36 / 0.04), 0 0 0 1px rgb(11 19 36 / 0.06);
+  --shadow-float: 0 1px 2px rgb(11 19 36 / 0.05), 0 12px 32px -8px rgb(11 19 36 / 0.14), 0 0 0 1px rgb(11 19 36 / 0.06);
   --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
   background: var(--color-bg);
   color: var(--color-fg);
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -53,16 +48,11 @@ body {
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.55;
-  letter-spacing: -0.01em;
-  background:
-    radial-gradient(900px 520px at 78% -120px, rgb(110 139 255 / 0.16), transparent 70%),
-    radial-gradient(700px 420px at -10% 8%, rgb(122 92 255 / 0.09), transparent 70%),
-    var(--color-bg);
-  background-repeat: no-repeat;
+  letter-spacing: -0.005em;
 }
 
 ::selection {
-  background: rgb(110 139 255 / 0.35);
+  background: rgb(42 75 242 / 0.18);
 }
 
 :focus-visible {
@@ -82,26 +72,9 @@ a {
 
 /* Display titles: regular weight, tight, the way a report sets its headline. */
 .display {
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1.02;
-}
-
-/* Headline ink that catches the light, like brushed metal. */
-.metal {
-  background: linear-gradient(180deg, #ffffff 0%, #c9d1e4 62%, #8f9ab3 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* A faint engineering grid behind a first screen, fading out downward. */
-.grid-bg {
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 75%);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
 }
 
 .figure {
@@ -111,15 +84,13 @@ a {
 
 @layer components {
   .card {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.02));
+    background: var(--color-surface);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
   }
 
   .material {
-    background: rgb(7 9 15 / 0.72);
+    background: rgb(255 255 255 / 0.82);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
   }
@@ -149,21 +120,20 @@ a {
     opacity: 0.45;
   }
   .btn-primary {
-    background: linear-gradient(180deg, #7d97ff 0%, #5b72f5 100%);
+    background: var(--color-brand);
     color: #fff;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 1px rgb(110 139 255 / 0.6), 0 8px 24px -8px rgb(110 139 255 / 0.65);
+    box-shadow: 0 1px 2px rgb(42 75 242 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.12);
   }
   .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(180deg, #8ea5ff 0%, #6a80f7 100%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 1px rgb(110 139 255 / 0.7), 0 10px 32px -8px rgb(110 139 255 / 0.85);
+    background: #2340d6;
   }
   .btn-secondary {
-    background: rgb(255 255 255 / 0.05);
+    background: var(--color-surface);
     color: var(--color-fg);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px var(--color-line-2);
+    box-shadow: 0 0 0 1px var(--color-line-2), 0 1px 2px rgb(11 19 36 / 0.04);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--color-raised);
   }
   .btn-sm {
     min-height: 34px;
@@ -174,7 +144,7 @@ a {
 
   .field {
     border-radius: 10px;
-    background: rgb(255 255 255 / 0.04);
+    background: var(--color-surface);
     box-shadow: 0 0 0 1px var(--color-line-2);
     padding: 0.55rem 0.9rem;
     font-size: 15px;
@@ -182,10 +152,7 @@ a {
     transition: box-shadow 160ms;
   }
   .field:hover {
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
-  }
-  select.field option {
-    background: #0d1018;
+    box-shadow: 0 0 0 1px var(--color-fg-3);
   }
   .field:focus {
     outline: none;
@@ -230,7 +197,7 @@ a {
 @keyframes pulse-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(61 220 151 / 0.55);
+    box-shadow: 0 0 0 0 rgb(15 138 95 / 0.45);
   }
   50% {
     box-shadow: 0 0 0 5px rgb(15 138 95 / 0);
@@ -248,29 +215,4 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* The grade ticker scrolls one full copy, then repeats seamlessly. */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.marquee {
-  animation: marquee 60s linear infinite;
-}
-.marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Table rows light up softly on hover. */
-.row-glow {
-  transition: background-color 160ms var(--ease-apple), box-shadow 160ms;
-}
-.row-glow:hover {
-  background: rgb(110 139 255 / 0.05);
-  box-shadow: inset 2px 0 0 var(--color-brand);
 }

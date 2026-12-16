@@ -52,7 +52,7 @@ function AccountButton() {
         <span className="num">{short(a)}</span>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[12px] bg-solid p-1.5 text-[14.5px] shadow-float">
+        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[12px] bg-surface p-1.5 text-[14.5px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
             <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
             <div className="num text-[13px] text-fg-3">{short(a)} · Testnet</div>
@@ -84,7 +84,7 @@ export function SiteHeader() {
       <header className="material sticky top-0 z-40 border-b border-line">
         <div className="mx-auto flex h-[60px] max-w-[1240px] items-center gap-8 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-fg">
-            <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gradient-to-b from-[#8ea5ff] to-[#5b72f5] text-white shadow-[0_0_18px_-4px_rgb(110_139_255/0.8)]">
+            <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-navy text-white">
               <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
             </span>
             Mercury
