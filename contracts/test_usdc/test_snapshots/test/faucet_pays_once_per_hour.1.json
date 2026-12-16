@@ -145,12 +145,36 @@
                       "key": {
                         "vec": [
                           {
+                            "symbol": "Name"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "string": "Mercury Test USDC"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
                             "symbol": "Supply"
                           }
                         ]
                       },
                       "val": {
                         "i128": "20000000000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Symbol"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "string": "USDC"
                       }
                     }
                   ]

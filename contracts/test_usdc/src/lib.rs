@@ -47,6 +47,8 @@ enum DataKey {
     Balance(Address),
     Allowance(AllowanceKey),
     LastClaim(Address),
+    Name,
+    Symbol,
 }
 
 #[contract]
@@ -54,7 +56,10 @@ pub struct TestUsdc;
 
 #[contractimpl]
 impl TestUsdc {
-    pub fn __constructor(env: Env, admin: Address) {
+    /// `name` and `symbol` let the same faucet token stand in for USDC or a tokenized fund on testnet.
+    pub fn __constructor(env: Env, admin: Address, name: String, symbol: String) {
+        env.storage().instance().set(&DataKey::Name, &name);
+        env.storage().instance().set(&DataKey::Symbol, &symbol);
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::Supply, &0i128);
     }
@@ -159,11 +164,11 @@ impl token::TokenInterface for TestUsdc {
     }
 
     fn name(env: Env) -> String {
-        String::from_str(&env, "Mercury Test USDC")
+        env.storage().instance().get(&DataKey::Name).unwrap()
     }
 
     fn symbol(env: Env) -> String {
-        String::from_str(&env, "USDC")
+        env.storage().instance().get(&DataKey::Symbol).unwrap()
     }
 }
 
@@ -253,7 +258,7 @@ mod test {
         env.mock_all_auths();
         env.ledger().set_timestamp(10_000);
         let admin = Address::generate(&env);
-        let id = env.register(TestUsdc, (admin,));
+        let id = env.register(TestUsdc, (admin, String::from_str(&env, "Mercury Test USDC"), String::from_str(&env, "USDC")));
         let t = TestUsdcClient::new(&env, &id);
         let user = Address::generate(&env);
         assert_eq!(t.faucet(&user), FAUCET_AMOUNT);
@@ -271,7 +276,7 @@ mod test {
         let env = Env::default();
         env.mock_all_auths();
         let admin = Address::generate(&env);
-        let id = env.register(TestUsdc, (admin.clone(),));
+        let id = env.register(TestUsdc, (admin.clone(), String::from_str(&env, "Mercury Test USDC"), String::from_str(&env, "USDC")));
         let t = TestUsdcClient::new(&env, &id);
         let a = Address::generate(&env);
         let b = Address::generate(&env);

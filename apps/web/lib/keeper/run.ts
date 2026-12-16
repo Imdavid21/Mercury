@@ -1,15 +1,20 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { TIERS } from "@/lib/allocate";
 import { addr, bytes, enumVariant, i128, invoke, struct, u32, u64, vec, view } from "@/lib/chain/soroban";
 import deployments from "@/lib/deployments.testnet.json";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES, type MarketRating } from "@/lib/rater/types";
+import { DESK_ASSETS, price14 } from "@/lib/assets/desk";
+import { PROFILES } from "@/lib/assets/profiles";
+import { rateAsset } from "@/lib/assets/score";
 
 type Deployments = {
   deployed: boolean;
   keeper?: string | null;
   contracts: Record<string, string>;
+  desk?: { assets: Record<string, string> } | null;
 };
 
 const UNIT = 10_000_000n;
@@ -106,6 +111,16 @@ async function doRun(): Promise<KeeperRun> {
     const hash = await invoke(kp, feed, "set_price", [enumVariant("Stellar", addr(usdc)), i128(price), u64(0)]);
     out.actions.push({ label: `refresh test feed ${feed.slice(0, 5)}`, hash });
   }
+  const deskTokens = d.desk?.assets ?? {};
+  for (const a of DESK_ASSETS) {
+    const token = deskTokens[a.symbol];
+    if (!token) continue;
+    const p = price14(a.price);
+    for (const [feed, price] of [[c["Price feed A (mock)"], p], [c["Price feed B (mock)"], p + p / 4000n]] as [string, bigint][]) {
+      const hash = await invoke(kp, feed, "set_price", [enumVariant("Stellar", addr(token)), i128(price), u64(0)]);
+      out.actions.push({ label: `refresh t${a.symbol} price`, hash });
+    }
+  }
 
   // 2. Grade every market with the live methodology and publish the grades onchain.
   const [testSnap, mainSnap] = await Promise.all([
@@ -113,10 +128,26 @@ async function doRun(): Promise<KeeperRun> {
     getSnapshot().catch(() => null),
   ]);
   const toPublish = [...testSnap.markets, ...(mainSnap?.markets ?? [])];
-  if (toPublish.length) {
-    const hash = await invoke(kp, c["Mercury Ratings"], "publish_batch", [vec(toPublish.map(ratingInput))]);
-    out.actions.push({ label: `publish ${toPublish.length} grades`, hash });
-    out.published = toPublish.map((m) => ({ market: m.inputs.poolName, grade: m.grade, score: m.score }));
+  const assetInputs = DESK_ASSETS.flatMap((a) => {
+    const token = deskTokens[a.symbol];
+    const desk = c["Collateral desk"];
+    if (!token || !desk) return [];
+    const r = rateAsset(PROFILES.find((p) => p.symbol === a.symbol)!);
+    out.published.push({ market: `t${a.symbol} collateral`, grade: r.grade, score: r.score });
+    return [
+      struct({
+        grade: u32(r.gradeIndex),
+        inputs_hash: bytes(createHash("sha256").update(JSON.stringify(r.profile)).digest()),
+        market: struct({ asset: addr(token), pool: addr(desk) }),
+        score: u32(r.score),
+        version: u32(2),
+      }),
+    ];
+  });
+  if (toPublish.length || assetInputs.length) {
+    const hash = await invoke(kp, c["Mercury Ratings"], "publish_batch", [vec([...toPublish.map(ratingInput), ...assetInputs])]);
+    out.actions.push({ label: `publish ${toPublish.length + assetInputs.length} grades`, hash });
+    out.published = [...toPublish.map((m) => ({ market: m.inputs.poolName, grade: m.grade, score: m.score })), ...out.published];
   }
 
   // 3. Keeper: rebalance each vault into the testnet pool, or exit it when below the floor.

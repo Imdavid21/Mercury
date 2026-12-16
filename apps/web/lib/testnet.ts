@@ -7,6 +7,7 @@ type Deployments = {
   contracts: Record<string, string>;
   transactions: { label: string; hash: string }[];
   accounts?: Record<string, string>;
+  desk?: { assets: Record<string, string> } | null;
 };
 
 export const TESTNET = deployments as Deployments;
@@ -22,6 +23,8 @@ export const VAULTS = [
 export const vaultId = (label: string) => TESTNET.contracts[label];
 export const usdcId = () => TESTNET.contracts["Test USDC"];
 export const poolId = () => TESTNET.contracts["Blend pool"];
+export const deskId = () => TESTNET.contracts["Collateral desk"];
+export const deskAssets = () => TESTNET.desk?.assets ?? {};
 
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;

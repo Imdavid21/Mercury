@@ -15,6 +15,9 @@
  * Env: WASM_DIR (Mercury WASMs), BLEND_WASM_DIR (Blend WASMs), RPC_URL (optional),
  * KEEPER_PUBLIC (optional, else read from lib/keeper.json).
  */
+import { PROFILES } from "../lib/assets/profiles";
+import { LTV_BPS, rateAsset } from "../lib/assets/score";
+import { DESK_ASSETS, price14 } from "../lib/assets/desk";
 import { randomBytes, createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -61,6 +64,7 @@ const record = {
   deployedAt: "",
   note: "Test USDC is a faucet token anyone can claim. BLND is issued by the deploy script. Price feeds are mock_feed contracts. The demo downgrade is set by the script; after handover, grades come from the live rater.",
   keeper: null as string | null,
+  desk: null as null | { assets: Record<string, string> },
   accounts: {} as Record<string, string>,
   contracts: {} as Record<string, string>,
   transactions: [] as { label: string; hash: string }[],
@@ -166,6 +170,19 @@ function contractIdFor(deployer: string, salt: Buffer) {
 
 // ---------- main ----------
 
+
+async function publishAsset(kp: Keypair, ratings: string, desk: string, token: string, grade: number, score: number, label: string, keep = false) {
+  return invoke(kp, ratings, "publish", [
+    struct({
+      grade: u32(grade),
+      inputs_hash: bytes(createHash("sha256").update(`asset ${token} ${grade} ${score}`).digest()),
+      market: struct({ asset: addr(token), pool: addr(desk) }),
+      score: u32(score),
+      version: u32(2),
+    }),
+  ], label, keep);
+}
+
 async function main() {
   const issuer = Keypair.random();
   const deployer = Keypair.random(); // admin, keeper and rater for the demo
@@ -183,7 +200,7 @@ async function main() {
   const vaultHash = await upload(deployer, mw("mercury_vault"));
   const adapterHash = await upload(deployer, mw("blend_adapter"));
 
-  const USDC = await deploy(deployer, usdcHash, [addr(D)], "Test USDC");
+  const USDC = await deploy(deployer, usdcHash, [addr(D), str("Mercury Test USDC"), str("USDC")], "Test USDC");
   const blndAsset = new Asset("BLND", issuer.publicKey());
   await send(issuer, Operation.createStellarAssetContract({ asset: blndAsset }), "asset contract BLND");
   const BLND = blndAsset.contractId(PASS);
@@ -354,7 +371,59 @@ async function main() {
   await invoke(user, core, "exit_market", [addr(pool)], "anyone exits the downgraded market", true);
   await publish(5, 74, "restore grade A");
 
-  // 5. Hand every role to the persistent keeper, so the live rater and keeper can sign.
+  // 5. Collateral desk: USDC loans against tokenized assets, sized by grade.
+  const deskHash = await upload(deployer, mw("mercury_desk"));
+  const desk = await deploy(deployer, deskHash, [
+    addr(D),
+    struct({
+      guard: addr(guard),
+      liq_bonus_bps: u32(300),
+      liq_buffer_bps: u32(500),
+      ltv_bps: vec(LTV_BPS.map((v) => u32(v))),
+      max_rating_age: u64(86_400),
+      rate_bps: u32(600),
+      ratings: addr(ratings),
+      usdc: addr(USDC),
+    }),
+  ], "Collateral desk");
+  const deskAssets: Record<string, string> = {};
+  for (const a of DESK_ASSETS) {
+    const r = rateAsset(PROFILES.find((p) => p.symbol === a.symbol)!);
+    const token = await deploy(deployer, usdcHash, [addr(D), str(`Mercury Test ${a.symbol}`), str(`t${a.symbol}`)], `Test ${a.symbol}`);
+    deskAssets[a.symbol] = token;
+    const p = price14(a.price);
+    await invoke(deployer, feedA, "set_price", [enumVariant("Stellar", addr(token)), i128(p), u64(0)], `feed A ${a.symbol}`);
+    await invoke(deployer, feedB, "set_price", [enumVariant("Stellar", addr(token)), i128(p + p / 4000n), u64(0)], `feed B ${a.symbol}`);
+    await invoke(deployer, guard, "set_config", [
+      addr(token),
+      struct({
+        feeds: vec([
+          struct({ asset: enumVariant("Stellar", addr(token)), oracle: addr(feedA) }),
+          struct({ asset: enumVariant("Stellar", addr(token)), oracle: addr(feedB) }),
+        ]),
+        max_age: u64(86_400),
+        max_spread_bps: u32(100),
+        min_feeds: u32(2),
+      }),
+    ], `guard config ${a.symbol}`);
+    await invoke(deployer, desk, "add_asset", [addr(token)], `desk accepts t${a.symbol}`);
+    await publishAsset(deployer, ratings, desk, token, r.gradeIndex, r.score, `grade t${a.symbol} ${r.grade}`);
+  }
+  record.desk = { assets: deskAssets };
+
+  // Desk demo: lend, borrow against tUSDY, downgrade, liquidate.
+  const usdy = deskAssets.USDY;
+  await invoke(deployer, USDC, "mint", [addr(D), i128(60_000n * UNIT)], "mint desk liquidity");
+  await invoke(deployer, desk, "lend", [addr(D), i128(50_000n * UNIT)], "lender supplies 50,000 USDC to the desk", true);
+  await invoke(user, usdy, "faucet", [addr(user.publicKey())], "user claims 1,000 tUSDY", true);
+  await invoke(user, desk, "post", [addr(user.publicKey()), addr(usdy), i128(1_000n * UNIT)], "user posts 1,000 tUSDY", true);
+  await invoke(user, desk, "borrow", [addr(user.publicKey()), i128(800n * UNIT)], "user borrows 800 USDC at the AA limit", true);
+  await publishAsset(deployer, ratings, desk, usdy, 4, 62, "downgrade tUSDY to BBB", true);
+  await invoke(deployer, desk, "liquidate", [addr(D), addr(user.publicKey()), addr(usdy), i128(200n * UNIT)], "anyone liquidates part of the loan above the new line", true);
+  const r = rateAsset(PROFILES.find((p) => p.symbol === "USDY")!);
+  await publishAsset(deployer, ratings, desk, usdy, r.gradeIndex, r.score, `restore tUSDY to ${r.grade}`, true);
+
+  // 6. Hand every role to the persistent keeper, so the live rater and keeper can sign.
   const K = keeperPublic();
   if (K) {
     await fetch(`https://friendbot.stellar.org/?addr=${K}`).catch(() => undefined);
@@ -370,6 +439,8 @@ async function main() {
       await invoke(deployer, feed, "set_admin", [addr(K)], `hand feed admin ${feed.slice(0, 6)}`);
     }
     await invoke(deployer, USDC, "set_admin", [addr(K)], "hand test USDC admin");
+    await invoke(deployer, desk, "set_admin", [addr(K)], "hand desk admin");
+    for (const [sym, t] of Object.entries(deskAssets)) await invoke(deployer, t, "set_admin", [addr(K)], `hand t${sym} admin`);
     console.log(`handed roles to ${K}`);
   } else {
     console.log("no keeper key configured; roles stay with this run's deployer");
