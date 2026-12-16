@@ -1,3 +1,4 @@
+import { monthsLive, profileFor, recentIncidents } from "./protocols";
 import {
   GRADES,
   METHODOLOGY_VERSION,
@@ -11,12 +12,12 @@ import {
 } from "./types";
 
 export const WEIGHTS = {
-  oracle: 25,
-  collateral: 20,
-  backstop: 20,
+  oracle: 20,
+  collateral: 15,
+  backstop: 15,
   liquidity: 15,
-  protocol: 10,
-  concentration: 10,
+  security: 20,
+  scale: 15,
 } as const;
 
 const GRADE_FLOOR: Record<Grade, number> = {
@@ -71,9 +72,15 @@ const PRICING_EASE: Record<AssetClass, number> = {
 };
 
 export const STALE_PRICE_SECONDS = 24 * 3600;
-export const MIN_BACKSTOP_COVER = 0.05;
-/** Below this much USDC supplied, a market is too thin for its other numbers to mean much. */
-export const MIN_MARKET_USD = 250_000;
+/** Backstop cover under this caps the grade at BB. */
+export const MIN_BACKSTOP_COVER = 0.01;
+/** Size gates: a market must be at least this large to be rated above the grade next to it. */
+export const SIZE_GATES: { usd: number; grade: Grade }[] = [
+  { usd: 25_000, grade: "B" },
+  { usd: 250_000, grade: "BB" },
+  { usd: 1_000_000, grade: "BBB" },
+];
+export const MIN_MARKET_USD = 1_000_000;
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`;
@@ -116,6 +123,7 @@ function weighted(items: { w: number; v: number }[], empty: number) {
 }
 
 export function oracleFactor(i: MarketInputs): FactorResult {
+  if (i.fullData === false) return unread("oracle", "Oracle integrity", WEIGHTS.oracle, i.supplyOnly ? 70 : 40);
   const col = activeCollateral(i.collateral);
   const score = weighted(
     col.map((c) => ({ w: borrowingPower(c), v: priceAgeScore(c.priceAge) * PRICING_EASE[c.cls] })),
@@ -143,6 +151,7 @@ export function oracleFactor(i: MarketInputs): FactorResult {
 }
 
 export function collateralFactor(i: MarketInputs): FactorResult {
+  if (i.fullData === false) return unread("collateral", "Collateral quality", WEIGHTS.collateral, i.supplyOnly ? 70 : 40);
   const col = activeCollateral(i.collateral);
   const score = weighted(
     col.map((c) => ({
@@ -175,14 +184,36 @@ export function backstopCover(i: MarketInputs) {
   return effective / i.pool_totals.borrowedUsd;
 }
 
+/** 1% cover scores 40, 5% scores 75, 10% or more scores 100. */
+export function coverScore(cover: number) {
+  if (cover === Infinity) return 100;
+  if (cover <= 0) return 0;
+  if (cover >= 0.1) return 100;
+  if (cover >= 0.05) return 75 + ((cover - 0.05) / 0.05) * 25;
+  if (cover >= 0.01) return 40 + ((cover - 0.01) / 0.04) * 35;
+  return (cover / 0.01) * 40;
+}
+
 export function backstopFactor(i: MarketInputs): FactorResult {
+  if (i.hasBackstop === false) {
+    return {
+      key: "backstop",
+      name: "Backstop coverage",
+      weight: WEIGHTS.backstop,
+      score: i.supplyOnly ? 60 : 0,
+      measured: true,
+      lines: [{ label: "First-loss capital", value: "None" }],
+      note: i.supplyOnly
+        ? "No backstop, but borrowing is switched off, so there is no borrower debt for one to cover."
+        : "The protocol has no first-loss capital in front of lenders, so any bad debt falls on them.",
+    };
+  }
   const cover = backstopCover(i);
-  const score = cover === Infinity ? 100 : clamp((cover / 0.25) * 100);
   return {
     key: "backstop",
     name: "Backstop coverage",
     weight: WEIGHTS.backstop,
-    score,
+    score: clamp(coverScore(cover)),
     measured: true,
     lines: [
       { label: "Backstop value", value: usd(i.backstop.valueUsd) },
@@ -190,12 +221,12 @@ export function backstopFactor(i: MarketInputs): FactorResult {
       { label: "Pool borrowed", value: usd(i.pool_totals.borrowedUsd) },
       { label: "Cover after queued withdrawals", value: cover === Infinity ? "no borrowing" : pct(cover) },
     ],
-    note: "Backstop value net of queued withdrawals, against everything borrowed from the pool. 25% cover or more scores 100.",
+    note: "Backstop value net of queued withdrawals, against everything borrowed from the pool. 1% cover scores 40, 5% scores 75, 10% scores 100.",
   };
 }
 
 export function liquidityFactor(i: MarketInputs): FactorResult {
-  const u = i.market.utilization;
+  const u = i.supplyOnly ? 0 : i.market.utilization;
   let score = u <= 0.7 ? 100 : u >= 0.95 ? 15 : 100 - ((u - 0.7) / 0.25) * 85;
   const available = Math.max(0, i.market.suppliedUsd - i.market.borrowedUsd);
   if (available < 10_000) score -= 30;
@@ -223,37 +254,87 @@ export function statusLabel(status: number) {
   return `Status ${status}`;
 }
 
-export function protocolFactor(i: MarketInputs): FactorResult {
-  let score = 80;
+/** Code review, time in production, admin control and incident record. */
+export function securityFactor(i: MarketInputs): FactorResult {
+  const p = profileFor(i.protocol);
+  const now = i.readAt;
+  const lines: { label: string; value: string }[] = [{ label: "Protocol", value: i.protocol }];
+  if (!p) {
+    return { key: "security", name: "Security and track record", weight: WEIGHTS.security, score: 20, measured: true, lines, note: "No public security record found for this protocol." };
+  }
+  const own = p.audits.length;
+  const formal = p.audits.some((a) => a.formal);
+  let score = own === 0 ? (p.forkOf ? 35 : 15) : formal ? 70 : own >= 2 ? 60 : 55;
+  if (p.forkOf && own > 0) score -= 5;
+  const months = monthsLive(p, now);
+  score += Math.min(20, months * 1.25);
   const s = statusLabel(i.status);
-  if (s === "On ice") score -= 35;
+  if (s === "On ice") score -= 25;
   if (s === "Frozen" || s === "Setup") score = 0;
   const singleKey = i.admin.startsWith("G");
   if (singleKey) score -= 10;
+  const hits = recentIncidents(p, i.pool, i.poolName, now);
+  for (const h of hits) score -= h.scope === "protocol" ? 35 : 25;
+
+  lines.push(
+    { label: "Audits", value: own ? p.audits.map((a) => a.by.split(",")[0]).join("; ") : p.forkOf ? `None of its own, forks ${p.forkOf}` : "None found" },
+    { label: "Formal verification", value: formal ? "Yes" : "No" },
+    { label: "In production", value: `${Math.floor(months)} months` },
+    { label: "Pool admin", value: i.admin ? `${singleKey ? "Single account" : "Contract"} ${short(i.admin)}` : "Not read" },
+    { label: "Incidents, last 12 months", value: hits.length ? hits.map((h) => h.date).join(", ") : "None" },
+  );
   return {
-    key: "protocol",
-    name: "Protocol and admin",
-    weight: WEIGHTS.protocol,
+    key: "security",
+    name: "Security and track record",
+    weight: WEIGHTS.security,
     score: clamp(score),
     measured: true,
-    lines: [
-      { label: "Protocol", value: i.protocol },
-      { label: "Pool status", value: s },
-      { label: "Pool admin", value: `${singleKey ? "Single account" : "Contract"} ${short(i.admin)}` },
-    ],
-    note: "Blend v2 contracts were audited with formal verification. Points come off for a paused pool and for a pool run by a single key.",
+    lines,
+    note: "Audits and formal verification set the base. Each month in production adds up to 20 points. A pool run by one key, a paused pool, and any incident in the last year take points off.",
   };
 }
 
-export function concentrationFactor(): FactorResult {
+/** Market size on a log scale: $10K scores 0, $1M about 54, $50M or more 100. */
+export function scaleScore(suppliedUsd: number) {
+  if (suppliedUsd <= 10_000) return 0;
+  return clamp(((Math.log10(suppliedUsd) - 4) / (Math.log10(5e7) - 4)) * 100);
+}
+
+export function scaleFactor(i: MarketInputs): FactorResult {
+  if (i.network === "testnet") {
+    return {
+      key: "scale",
+      name: "Size",
+      weight: WEIGHTS.scale,
+      score: null,
+      measured: false,
+      lines: [],
+      note: "Testnet pools hold test tokens, so their size says nothing about risk. Not scored; the weight is spread across the other factors.",
+    };
+  }
   return {
-    key: "concentration",
-    name: "Concentration",
-    weight: WEIGHTS.concentration,
-    score: null,
-    measured: false,
-    lines: [],
-    note: "Needs per-account positions from an event indexer. Not scored in v0.1; its weight is spread across the other factors.",
+    key: "scale",
+    name: "Size",
+    weight: WEIGHTS.scale,
+    score: Math.round(scaleScore(i.market.suppliedUsd)),
+    measured: true,
+    lines: [
+      { label: "USDC supplied", value: usd(i.market.suppliedUsd) },
+      { label: "Whole pool supplied", value: usd(i.pool_totals.suppliedUsd) },
+    ],
+    note: "Larger markets are harder to move with one trade and give lenders a deeper exit. Scored on a log scale from $10K to $50M.",
+  };
+}
+
+function unread(key: FactorResult["key"], name: string, weight: number, score: number): FactorResult {
+  return {
+    key,
+    name,
+    weight,
+    score,
+    measured: true,
+    lines: [{ label: "Read onchain", value: "Not yet" }],
+    note: "Mercury does not read this protocol's oracle and collateral yet, so this factor takes a conservative fixed score and the grade is capped at BB.",
   };
 }
 
@@ -265,16 +346,33 @@ export function caps(i: MarketInputs): Cap[] {
   if (s === "On ice") out.push({ grade: "B", reason: "Pool is on ice and refuses new borrowing" });
   const col = activeCollateral(i.collateral);
   const unpriced = col.filter((c) => c.priceAge === null);
-  if (unpriced.length)
-    out.push({ grade: "B", reason: `No oracle price for ${unpriced.map((c) => c.symbol).join(", ")}` });
+  if (unpriced.length) out.push({ grade: "B", reason: `No oracle price for ${unpriced.map((c) => c.symbol).join(", ")}` });
   const stale = col.filter((c) => c.priceAge !== null && c.priceAge > STALE_PRICE_SECONDS);
-  if (stale.length)
-    out.push({ grade: "B", reason: `Price older than 24 hours for ${stale.map((c) => c.symbol).join(", ")}` });
-  const cover = backstopCover(i);
-  if (cover < MIN_BACKSTOP_COVER)
-    out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under the 5% minimum` });
-  if (i.market.suppliedUsd < MIN_MARKET_USD)
-    out.push({ grade: "BBB", reason: `Only ${usd(i.market.suppliedUsd)} of USDC supplied, under the $250K needed to rate higher` });
+  if (stale.length) out.push({ grade: "B", reason: `Price older than 24 hours for ${stale.map((c) => c.symbol).join(", ")}` });
+  if (i.hasBackstop !== false) {
+    const cover = backstopCover(i);
+    if (cover < MIN_BACKSTOP_COVER) out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under the 1% minimum` });
+  } else if (!i.supplyOnly) {
+    out.push({ grade: "BB", reason: "No backstop stands in front of lenders" });
+  }
+  if (i.fullData === false) out.push({ grade: "BB", reason: "Oracle and collateral are not yet read onchain for this protocol" });
+  for (const g of i.network === "testnet" ? [] : SIZE_GATES) {
+    if (i.market.suppliedUsd < g.usd) {
+      out.push({ grade: g.grade, reason: `${usd(i.market.suppliedUsd)} of USDC supplied, under the ${usd(g.usd)} needed to rate above ${g.grade}` });
+      break;
+    }
+  }
+  const p = profileFor(i.protocol);
+  if (p) {
+    if (p.audits.length === 0) out.push({ grade: "BB", reason: p.forkOf ? `No audit of its own; it forks ${p.forkOf}` : "No public audit" });
+    for (const h of recentIncidents(p, i.pool, i.poolName, i.readAt)) {
+      out.push(
+        h.scope === "protocol"
+          ? { grade: "BB", reason: `Protocol incident on ${h.date}` }
+          : { grade: "BBB", reason: `Exploited on ${h.date}; held at BBB for twelve months` },
+      );
+    }
+  }
   return out;
 }
 
@@ -284,8 +382,8 @@ export function rate(i: MarketInputs, inputsHash = ""): MarketRating {
     collateralFactor(i),
     backstopFactor(i),
     liquidityFactor(i),
-    protocolFactor(i),
-    concentrationFactor(),
+    securityFactor(i),
+    scaleFactor(i),
   ];
   const measured = factors.filter((f) => f.measured && f.score !== null);
   const totalWeight = measured.reduce((a, f) => a + f.weight, 0);

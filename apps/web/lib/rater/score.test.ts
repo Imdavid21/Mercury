@@ -13,7 +13,7 @@ function inputs(over: Partial<MarketInputs> = {}): MarketInputs {
     status: 1,
     admin: "CADMIN",
     oracle: "CORACLE",
-    readAt: 1_700_000_000,
+    readAt: 1_797_000_000,
     market: {
       suppliedUsd: 5_000_000,
       borrowedUsd: 3_000_000,
@@ -51,7 +51,7 @@ describe("rate", () => {
     const r = rate(inputs());
     expect(r.gradeIndex).toBeGreaterThanOrEqual(5); // A or better
     expect(r.caps).toHaveLength(0);
-    expect(r.factors.find((f) => f.key === "concentration")?.measured).toBe(false);
+    expect(r.factors.map((f) => f.key)).toContain("security");
   });
 
   it("grades a frozen pool D whatever its other factors", () => {
@@ -76,16 +76,16 @@ describe("rate", () => {
     expect(r.caps[0].reason).toContain("USTRY");
   });
 
-  it("caps thin backstop cover at BB", () => {
-    const r = rate(inputs({ backstop: { valueUsd: 100_000, q4wShare: 0 } }));
+  it("caps backstop cover under 1% at BB", () => {
+    const r = rate(inputs({ backstop: { valueUsd: 30_000, q4wShare: 0 } }));
     expect(r.gradeIndex).toBeLessThanOrEqual(3);
   });
 
-  it("caps a market with little USDC supplied at BBB", () => {
+  it("caps a market with very little USDC supplied at B", () => {
     const base = inputs();
     const r = rate(inputs({ market: { ...base.market, suppliedUsd: 6_800, supplied: 6_800 } }));
-    expect(r.gradeIndex).toBeLessThanOrEqual(4);
-    expect(r.caps.some((c) => c.grade === "BBB")).toBe(true);
+    expect(r.grade).toBe("B");
+    expect(r.caps.some((c) => c.grade === "B")).toBe(true);
   });
 
   it("scores high utilization lower than low utilization", () => {
@@ -109,5 +109,44 @@ describe("helpers", () => {
     expect(classify("USTRY")).toBe("rwa");
     expect(classify("BLND")).toBe("governance");
     expect(classify("FOO")).toBe("unknown");
+  });
+});
+
+describe("v0.3 calibration", () => {
+  const big = (over: Partial<MarketInputs> = {}) => inputs({ market: { ...inputs().market, suppliedUsd: 13_400_000, borrowedUsd: 11_800_000, utilization: 0.88 }, backstop: { valueUsd: 450_000, q4wShare: 0.1 }, pool_totals: { suppliedUsd: 40_000_000, borrowedUsd: 15_000_000 }, ...over });
+
+  it("rates a large, busy, audited Blend pool investment grade", () => {
+    const r = rate(big());
+    expect(r.gradeIndex).toBeGreaterThanOrEqual(4); // BBB or better
+  });
+
+  it("holds an exploited pool at BBB for a year", () => {
+    const r = rate(big({ pool: "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", poolName: "YieldBlox" }));
+    expect(r.gradeIndex).toBeLessThanOrEqual(4);
+    expect(r.caps.some((c) => /Exploited/.test(c.reason))).toBe(true);
+  });
+
+  it("gates small markets by size", () => {
+    expect(rate(inputs({ market: { ...inputs().market, suppliedUsd: 12_000 } })).grade).toBe("B");
+    expect(rate(inputs({ market: { ...inputs().market, suppliedUsd: 120_000 } })).gradeIndex).toBeLessThanOrEqual(3);
+    expect(rate(inputs({ market: { ...inputs().market, suppliedUsd: 600_000 } })).gradeIndex).toBeLessThanOrEqual(4);
+  });
+
+  it("caps an unaudited fork at BB", () => {
+    const r = rate(inputs({ protocol: "BLNT V3" }));
+    expect(r.gradeIndex).toBeLessThanOrEqual(3);
+  });
+
+  it("caps protocols it cannot fully read at BB", () => {
+    const r = rate(inputs({ protocol: "Slender", fullData: false, hasBackstop: false }));
+    expect(r.gradeIndex).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("testnet", () => {
+  it("does not size-gate test pools", () => {
+    const r = rate(inputs({ network: "testnet", market: { ...inputs().market, suppliedUsd: 900 } }));
+    expect(r.caps.some((c) => /needed to rate/.test(c.reason))).toBe(false);
+    expect(r.factors.find((f) => f.key === "scale")?.measured).toBe(false);
   });
 });

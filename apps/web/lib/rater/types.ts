@@ -1,4 +1,4 @@
-export const METHODOLOGY_VERSION = "0.2";
+export const METHODOLOGY_VERSION = "0.3";
 
 export const GRADES = ["D", "CCC", "B", "BB", "BBB", "A", "AA", "AAA"] as const;
 export type Grade = (typeof GRADES)[number];
@@ -10,8 +10,8 @@ export type FactorKey =
   | "collateral"
   | "backstop"
   | "liquidity"
-  | "protocol"
-  | "concentration";
+  | "security"
+  | "scale";
 
 /** Everything the score is computed from. Hashed and published with the grade. */
 export interface MarketInputs {
@@ -46,6 +46,12 @@ export interface MarketInputs {
     valueUsd: number;
     q4wShare: number;
   };
+  /** False for protocols with no first-loss backstop at all. */
+  hasBackstop?: boolean;
+  /** False when Mercury cannot yet read this protocol's oracle and collateral. */
+  fullData?: boolean;
+  /** Borrowing switched off for this market: lenders carry no borrower credit risk. */
+  supplyOnly?: boolean;
   collateral: CollateralInput[];
 }
 

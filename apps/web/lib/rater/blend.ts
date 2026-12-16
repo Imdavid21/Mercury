@@ -13,6 +13,8 @@ import {
 import { Networks, rpc } from "@stellar/stellar-sdk";
 import deployments from "@/lib/deployments.testnet.json";
 import { classify } from "./classify";
+import { iconsFor } from "./icons";
+import { readOtherProtocols } from "./others";
 import { rate } from "./score";
 import type { CollateralInput, MarketInputs, MarketRating } from "./types";
 
@@ -27,6 +29,8 @@ interface BackstopSource {
 export const BLEND_BACKSTOPS: BackstopSource[] = [
   { id: "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7", protocol: "Blend v2" },
   { id: "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", protocol: "Blend v2.1" },
+  // BLNT V3, a Blend-derived protocol with its own backstop (DefiLlama-Adapters projects/blnt-v3).
+  { id: "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO", protocol: "BLNT V3" },
 ];
 
 /**
@@ -36,6 +40,8 @@ export const BLEND_BACKSTOPS: BackstopSource[] = [
 const BLEND_LISTED_POOLS = [
   "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", // FixedV2
   "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", // YieldBloxV2
+  "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7", // BLNT V3 Fixed Pool V3
+  "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D", // BLNT V3 YieldBlent
   ...(process.env.MERCURY_EXTRA_POOLS ?? "").split(",").map((p) => p.trim()).filter(Boolean),
 ];
 
@@ -79,7 +85,7 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 }
 
-async function mainnet(): Promise<Network> {
+export async function mainnet(): Promise<Network> {
   if (chosenRpc) return { rpc: chosenRpc, passphrase: Networks.PUBLIC, maxConcurrentRequests: 6 };
   for (const url of MAINNET_RPCS) {
     try {
@@ -159,20 +165,27 @@ async function findUsdcReserve(network: Network, pool: PoolV2, backstopUsdc: str
 async function loadMarket(
   network: Network,
   networkName: "mainnet" | "testnet",
-  backstop: Backstop,
+  backstop: Backstop | null,
+  backstopId: string,
   protocol: string,
   poolId: string,
 ): Promise<MarketRating | null> {
   const pool = await PoolV2.load(network, poolId);
-  const usdcId = await findUsdcReserve(network, pool, backstop.config.usdcTkn);
+  const usdcId = await findUsdcReserve(network, pool, backstop?.config.usdcTkn ?? MAINNET_USDC);
   if (!usdcId) return null;
   const usdc = pool.reserves.get(usdcId)!;
 
-  const [oracle, backstopPool] = await Promise.all([
-    pool.loadOracle(),
-    BackstopPoolV2.load(network, backstop.id, poolId),
-  ]);
-  const backstopEst = BackstopPoolEst.build(backstop.backstopToken, backstopPool.poolBalance);
+  const oracle = await pool.loadOracle();
+  // A Blend-derived backstop may store its state differently; an unreadable one counts as empty.
+  let backstopEst: { totalSpotValue: number; q4wPercentage: number } = { totalSpotValue: 0, q4wPercentage: 0 };
+  if (backstop) {
+    try {
+      const backstopPool = await BackstopPoolV2.load(network, backstopId, poolId);
+      backstopEst = BackstopPoolEst.build(backstop.backstopToken, backstopPool.poolBalance);
+    } catch {
+      // keep the empty estimate
+    }
+  }
   const totals = PoolEstimate.build(pool.reserves, oracle);
   const now = Math.floor(Date.now() / 1000);
 
@@ -236,6 +249,8 @@ export interface Snapshot {
   errors: { pool: string; error: string }[];
   rpc: string;
   readAt: number;
+  /** Token symbol to icon URL, from each issuer's stellar.toml. */
+  icons?: Record<string, string>;
 }
 
 async function readMarkets(
@@ -250,7 +265,7 @@ async function readMarkets(
   const errors: Snapshot["errors"] = [];
   const scanned: Scanned[] = [];
 
-  const backstops = new Map<string, { backstop: Backstop; protocol: string }>();
+  const backstops = new Map<string, { backstop: Backstop | null; protocol: string }>();
   const candidates = new Set<string>(pools);
   for (const b of backstopSources) {
     try {
@@ -258,6 +273,7 @@ async function readMarkets(
       backstops.set(b.id, { backstop, protocol: b.protocol });
       if (useRewardZones) backstop.config.rewardZone.forEach((p) => candidates.add(p));
     } catch (e) {
+      backstops.set(b.id, { backstop: null, protocol: b.protocol });
       errors.push({ pool: b.id, error: `backstop: ${(e as Error).message}` });
     }
   }
@@ -274,7 +290,7 @@ async function readMarkets(
             const meta = await PoolMetadata.load(network, p);
             const owner = backstops.get(meta.backstop);
             if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
-            const rating = await loadMarket(network, networkName, owner.backstop, owner.protocol, p);
+            const rating = await loadMarket(network, networkName, owner.backstop, meta.backstop, owner.protocol, p);
             scanned.push({ pool: p, protocol: owner.protocol, name: meta.name, hasUsdc: !!rating });
             return rating;
           }),
@@ -318,6 +334,25 @@ async function readMainnet(previous: Snapshot | null) {
     previous,
   );
   snap.errors.push(...extraErrors);
+  try {
+    const others = await readOtherProtocols(network.rpc, hashInputs);
+    snap.markets.push(...others.markets);
+    snap.errors.push(...others.errors);
+  } catch (e) {
+    snap.errors.push({ pool: "other-protocols", error: (e as Error).message });
+  }
+  snap.markets.sort(
+    (a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd,
+  );
+  try {
+    const assets = snap.markets.flatMap((m) => [
+      { id: m.inputs.asset, symbol: "USDC" },
+      ...m.inputs.collateral.map((c) => ({ id: c.asset, symbol: c.symbol })),
+    ]);
+    snap.icons = await iconsFor(network.rpc, assets);
+  } catch {
+    snap.icons = {};
+  }
   return snap;
 }
 

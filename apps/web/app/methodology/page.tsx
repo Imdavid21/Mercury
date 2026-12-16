@@ -31,13 +31,13 @@ const FACTORS = [
   },
   {
     name: "Protocol and admin",
-    weight: WEIGHTS.protocol,
+    weight: WEIGHTS.security,
     measured: "Pool status, and whether the pool admin is a contract or a single account. Blend v2 contracts were audited with formal verification.",
     next: "Pending admin changes in the reserve queue, and contract age.",
   },
   {
     name: "Concentration",
-    weight: WEIGHTS.concentration,
+    weight: WEIGHTS.scale,
     measured: "Not scored in this version. Its weight is spread across the other five factors.",
     next: "Share of debt held by the five largest borrowers, and of supply from the five largest suppliers, from an event indexer.",
   },
