@@ -60,7 +60,8 @@ export function FloorScale({ dots }: { dots: ScaleDot[] }) {
               fill="rgb(255 255 255 / 0.72)"
               textAnchor={GRADES.indexOf(d.grade) >= 6 ? "end" : "start"}
             >
-              {d.name}
+              <title>{d.name}</title>
+              {d.name.length > 16 ? `${d.name.slice(0, 15)}…` : d.name}
             </text>
           </g>
         );
