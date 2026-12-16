@@ -1,4 +1,4 @@
 {
-  "public": null,
+  "public": "GCETAHUFG27JWNX67RPSN2M7XSP3LXBEAALJPH7P7VCB4FS3RS6TWLS6",
   "note": "Public key of the keeper that holds admin, keeper and rater roles on testnet. Its secret lives only in the Vercel environment variable KEEPER_SECRET."
 }
