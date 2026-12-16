@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Orbit } from "@/components/orbit";
+import { FloorDemo } from "@/components/floor-demo";
 import { RatingsBoard } from "@/components/ratings-board";
-import { toBody, toRow } from "@/lib/board";
+import { toRow } from "@/lib/board";
 import BlurText from "@/components/reactbits/BlurText";
 import CountUp from "@/components/reactbits/CountUp";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
@@ -56,7 +56,7 @@ export default async function Home() {
               </dl>
             )}
           </div>
-          <Orbit bodies={markets.map(toBody)} />
+          <FloorDemo rows={markets.map((m) => ({ id: m.id, name: m.inputs.poolName, grade: m.grade, supplied: m.inputs.market.suppliedUsd }))} />
         </div>
       </section>
 
