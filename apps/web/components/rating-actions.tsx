@@ -19,7 +19,7 @@ const ago = (s: number) => {
 
 const VERB: Record<Action["kind"], string> = { upgrade: "Upgraded", downgrade: "Downgraded", assigned: "Assigned" };
 const ARROW: Record<Action["kind"], string> = { upgrade: "↑", downgrade: "↓", assigned: "•" };
-const TONE: Record<Action["kind"], string> = { upgrade: "text-good bg-[#e6f4ee]", downgrade: "text-bad bg-[#fbe9e6]", assigned: "text-fg-2 bg-fill" };
+const TONE: Record<Action["kind"], string> = { upgrade: "text-good bg-good-tint", downgrade: "text-bad bg-bad-tint", assigned: "text-fg-2 bg-fill" };
 
 /** The ratings ledger: every change of grade the keeper has published to the ratings contract. */
 export function RatingActions({ rows, txUrl }: { rows: ActionRow[]; txUrl: (h: string) => string }) {

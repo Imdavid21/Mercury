@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CountUp from "@/components/reactbits/CountUp";
+import { GradeTicker } from "@/components/grade-ticker";
 import { RatingActions, type ActionRow } from "@/components/rating-actions";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
@@ -42,46 +43,57 @@ export default async function Home() {
 
   return (
     <>
-      <section className="border-b border-line bg-surface">
-        <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_480px] lg:pb-20 lg:pt-20">
+      <section className="relative">
+        <div className="grid-bg pointer-events-none absolute inset-0 -top-16" aria-hidden />
+        <div className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-14 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_470px] lg:pb-20 lg:pt-24">
           <div>
-            <h1 className="display max-w-[14ch] text-[44px] text-fg sm:text-[64px]">Credit ratings for Stellar lending.</h1>
-            <p className="mt-6 max-w-[36rem] text-[18px] leading-relaxed text-fg-2">
-              Mercury grades every USDC lending market on Stellar from onchain data, publishes each grade to a contract, and runs vaults and a
-              borrowing desk that act on it.
+            <span className="chip !bg-brand-tint !text-brand-soft">
+              <i className="live-dot h-[6px] w-[6px] rounded-full bg-good" />
+              {markets.length} Stellar lending markets, graded onchain
+            </span>
+            <h1 className="display metal mt-6 max-w-[13ch] text-[50px] sm:text-[78px]">Credit ratings for Stellar lending.</h1>
+            <p className="mt-6 max-w-[34rem] text-[18px] leading-relaxed text-fg-2">
+              Every USDC market graded from onchain data, published to a contract, and enforced by vaults and a borrowing desk that act on it.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap gap-3">
               <a href="#markets" className="btn btn-primary">
                 View the ratings
               </a>
-              <Link href="/methodology" className="btn btn-secondary">
-                Read the methodology
+              <Link href="/earn" className="btn btn-secondary">
+                Earn with a grade floor
               </Link>
             </div>
           </div>
           <RatingActions rows={actions} txUrl={txUrl} />
         </div>
 
+        <GradeTicker
+          items={markets.map((m) => {
+            const s = history.series[m.id] ?? [];
+            return { id: m.id, name: m.inputs.poolName, grade: m.grade, score: m.score, delta: s.length > 1 ? s[s.length - 1].score - s[s.length - 2].score : null };
+          })}
+        />
+
         {snap && (
-          <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
+          <dl className="mx-auto grid max-w-[1240px] grid-cols-2 px-5 sm:grid-cols-4 sm:px-8">
             {[
               { k: "USDC under rating", v: <CountUp to={supplied} prefix="$" format="compact" duration={1.4} /> },
               { k: "Markets rated", v: <CountUp to={markets.length} duration={1.2} /> },
               { k: "Investment grade, by value", v: <CountUp to={supplied ? Math.round((igUsd / supplied) * 100) : 0} suffix="%" duration={1.4} /> },
               { k: "Protocols covered", v: <CountUp to={protocols} duration={1.2} /> },
-            ].map((x) => (
-              <div key={x.k} className="bg-surface px-5 py-5 sm:px-8">
-                <dd className="figure text-[28px] leading-none text-fg">{x.v}</dd>
-                <dt className="mt-2 text-[13px] text-fg-3">{x.k}</dt>
+            ].map((x, i) => (
+              <div key={x.k} className={`py-7 ${i ? "sm:border-l sm:border-line sm:pl-8" : ""}`}>
+                <dd className="figure text-[34px] leading-none tracking-[-0.03em] text-fg">{x.v}</dd>
+                <dt className="mt-2.5 text-[13px] text-fg-3">{x.k}</dt>
               </div>
             ))}
           </dl>
         )}
       </section>
 
-      <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-20 px-5 pt-12 sm:px-8">
+      <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-20 px-5 pt-8 sm:px-8">
         <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="display text-[32px]">Ratings</h2>
+          <h2 className="display text-[36px]">Ratings</h2>
           {snap && (
             <p className="num text-[13px] text-fg-3">
               Methodology v{METHODOLOGY_VERSION} · read from mainnet {fmtAgo(snap.readAt)}
@@ -102,13 +114,13 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto mt-12 grid max-w-[1240px] gap-4 px-5 sm:px-8 md:grid-cols-2">
-        <Link href="/earn" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
-          <span className="text-[13px] font-medium text-brand">Earn</span>
+        <Link href="/earn" className="card group flex flex-col p-7 transition-shadow hover:shadow-[0_0_0_1px_rgb(110_139_255/0.45),0_20px_60px_-20px_rgb(110_139_255/0.45)]">
+          <span className="text-[13px] font-medium text-brand-soft">Earn</span>
           <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Vaults that only lend above a grade floor</h3>
           <p className="mt-2 text-fg-2">The vault contract checks the onchain grade before every allocation and exits a market that falls below it.</p>
         </Link>
-        <Link href="/borrow" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
-          <span className="text-[13px] font-medium text-brand">Borrow</span>
+        <Link href="/borrow" className="card group flex flex-col p-7 transition-shadow hover:shadow-[0_0_0_1px_rgb(110_139_255/0.45),0_20px_60px_-20px_rgb(110_139_255/0.45)]">
+          <span className="text-[13px] font-medium text-brand-soft">Borrow</span>
           <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Credit against tokenized treasuries, sized by grade</h3>
           <p className="mt-2 text-fg-2">Post USDY, deJAAA or CETES and borrow USDC up to the limit its grade sets. A downgrade lowers the limit at once.</p>
         </Link>

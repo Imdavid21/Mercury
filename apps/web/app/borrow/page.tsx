@@ -36,7 +36,7 @@ export default async function Borrow({ searchParams }: { searchParams: Promise<{
             </thead>
             <tbody>
               {ratings.map((r) => (
-                <tr key={r.symbol} className="group transition-colors hover:bg-raised">
+                <tr key={r.symbol} className="group row-glow">
                   <td className="!pl-5">
                     <Link href={`/assets/${r.symbol}`} className="flex items-center gap-3">
                       <TokenIcon symbol={r.symbol} size={28} />

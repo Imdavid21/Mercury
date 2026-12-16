@@ -31,8 +31,8 @@ export function SignInDialog() {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(11_19_36/0.35)] backdrop-blur-[2px] data-[state=open]:animate-in" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[420px] rounded-t-[20px] bg-surface p-6 shadow-float outline-none sm:bottom-auto sm:top-[18vh] sm:rounded-[20px]">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[420px] rounded-t-[20px] bg-solid p-6 shadow-float outline-none sm:bottom-auto sm:top-[18vh] sm:rounded-[20px]">
           <Dialog.Title className="text-[20px] font-semibold tracking-[-0.02em]">{creating ? "Create your account" : "Sign in to Mercury"}</Dialog.Title>
           <Dialog.Description className="mt-1 text-[14.5px] text-fg-2">
             {creating
@@ -56,7 +56,7 @@ export function SignInDialog() {
           </div>
 
           {w.error && (
-            <p role="alert" className="mt-4 rounded-[10px] bg-[#fbe9e6] px-3.5 py-2.5 text-[14px] text-bad">
+            <p role="alert" className="mt-4 rounded-[10px] bg-bad-tint px-3.5 py-2.5 text-[14px] text-bad">
               {noAccount ? "This device has no Mercury passkey yet." : w.error}
             </p>
           )}

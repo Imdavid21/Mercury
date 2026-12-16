@@ -23,12 +23,12 @@ function lookup(icons: Record<string, string>, symbol: string) {
 }
 
 const PALETTE: [string, string][] = [
-  ["#e8ecfb", "#2a4bf2"],
-  ["#e3f2ed", "#0f8a5f"],
-  ["#fbf1e2", "#9a5c0e"],
-  ["#f3e8f7", "#7b3d94"],
-  ["#e5f1f4", "#17788c"],
-  ["#eceef2", "#46536a"],
+  ["#1a2350", "#9db1ff"],
+  ["#0f2e26", "#5fe3ab"],
+  ["#33240c", "#f7bd5a"],
+  ["#2b1838", "#d39cf0"],
+  ["#0d2a33", "#6fd3e6"],
+  ["#1c2029", "#aeb6c6"],
 ];
 const SHAPES = [
   (c: string) => <circle cx="16" cy="16" r="14" fill={c} />,
@@ -54,7 +54,7 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
         fontSize={label.length > 3 ? 8 : label.length > 2 ? 9.5 : 11.5}
         fontWeight={700}
         fill={fg}
-        fontFamily="IBM Plex Sans Variable, sans-serif"
+        fontFamily="Geist, sans-serif"
       >
         {label}
       </text>

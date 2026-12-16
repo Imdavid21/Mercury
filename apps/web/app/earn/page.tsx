@@ -64,7 +64,7 @@ export default async function Earn() {
                       Floor <GradeMark grade={tier.floor} />
                     </span>
                   </div>
-                  <span className={`chip ${inTest ? "!bg-[#e6f4ee] !text-good" : ""}`}>{inTest ? "Lending on testnet" : "Holding cash on testnet"}</span>
+                  <span className={`chip ${inTest ? "!bg-good-tint !text-good" : ""}`}>{inTest ? "Lending on testnet" : "Holding cash on testnet"}</span>
                 </div>
                 <dl className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-4">
                   <Fig k="Mainnet markets it admits" v={`${eligible.length} of ${mainnet.length}`} />

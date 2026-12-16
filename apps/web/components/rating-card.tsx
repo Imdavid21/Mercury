@@ -12,7 +12,7 @@ export interface CardFactor {
   note: string;
 }
 
-const toneFor = (s: number | null) => (s === null ? "#cfd5df" : s >= 75 ? "#0f8a5f" : s >= 55 ? "#17788c" : s >= 35 ? "#b26b12" : "#c2412d");
+const toneFor = (s: number | null) => (s === null ? "rgba(255,255,255,0.2)" : s >= 75 ? "#3ddc97" : s >= 55 ? "#45c4d9" : s >= 35 ? "#f5a524" : "#ff5c7a");
 
 /** The grade as the report's centrepiece, then the factors that built it. */
 export function RatingCard({
@@ -48,7 +48,7 @@ export function RatingCard({
           <div className="mt-6 grid grid-cols-8 gap-1" aria-label={`Grade ${grade} on the scale from D to AAA`}>
             {GRADES.map((g, k) => (
               <div key={g} className="flex flex-col items-center gap-1.5">
-                <i className="h-1.5 w-full rounded-full" style={{ background: k <= at ? gradeHex(grade) : "#e4e8ef", opacity: k === at ? 1 : k < at ? 0.35 : 1 }} />
+                <i className="h-1.5 w-full rounded-full" style={{ background: k <= at ? gradeHex(grade) : "rgba(255,255,255,0.08)", opacity: k === at ? 1 : k < at ? 0.35 : 1 }} />
                 <span className={`text-[11px] ${k === at ? "font-semibold text-fg" : "text-fg-3"}`}>{g}</span>
               </div>
             ))}
@@ -67,7 +67,7 @@ export function RatingCard({
       </div>
 
       {flags.length > 0 && (
-        <ul className="flex flex-col gap-1.5 border-t border-line bg-[#fdf8f0] px-6 py-4 text-[14px] sm:px-8">
+        <ul className="flex flex-col gap-1.5 border-t border-line bg-weak-tint px-6 py-4 text-[14px] sm:px-8">
           {flags.map((f) => (
             <li key={f} className="flex gap-2.5 text-fg">
               <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-weak" aria-hidden />

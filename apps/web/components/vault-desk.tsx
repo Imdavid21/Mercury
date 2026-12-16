@@ -184,7 +184,7 @@ export function VaultDesk() {
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                   className={`mt-5 rounded-[10px] px-4 py-3 text-sm ${
-                    status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"
+                    status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"
                   }`}
                   role="status"
                 >

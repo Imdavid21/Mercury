@@ -145,7 +145,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => (window.location.href = `/markets/${r.id}`)}>
+                <tr key={r.id} className="group cursor-pointer row-glow" onClick={() => (window.location.href = `/markets/${r.id}`)}>
                   <td className="!pl-5">
                     <Link href={`/markets/${r.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                       <PairIcon symbols={r.symbols} size={26} />
@@ -199,7 +199,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </thead>
             <tbody>
               {assets.map((a) => (
-                <tr key={a.symbol} className="group transition-colors hover:bg-raised">
+                <tr key={a.symbol} className="group row-glow">
                   <td className="!pl-5">
                     <Link href={`/assets/${a.symbol}`} className="flex items-center gap-3">
                       <TokenIcon symbol={a.symbol} size={28} />
