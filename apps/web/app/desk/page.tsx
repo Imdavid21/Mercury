@@ -58,8 +58,8 @@ export default async function Desk() {
             <p className="mt-1 max-w-xl text-fg-2">Real assets on Stellar mainnet, graded with methodology v{ASSET_METHODOLOGY}. The grade sets how much USDC each one can borrow.</p>
           </div>
         </div>
-        <div className="overflow-hidden card">
-          <div className="hidden h-11 grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] items-center gap-4 border-b border-line px-5 text-[13px] text-fg-3 md:grid">
+        <div className="flex flex-col gap-2">
+          <div className="hidden h-9 grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] items-center gap-4 px-6 text-[13px] text-fg-3 md:grid">
             <span>Asset</span>
             <span>Grade</span>
             <span className="text-right">Can borrow</span>
@@ -71,17 +71,17 @@ export default async function Desk() {
             <Link
               key={r.symbol}
               href={`/desk/${r.symbol}`}
-              className="grid min-h-[68px] grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-brand/15 md:grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] md:gap-4 md:px-5"
+              className="card grid min-h-[72px] grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-raised md:grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] md:gap-4 md:px-6"
             >
               <span className="flex min-w-0 items-center gap-3.5">
                 <TokenIcon symbol={r.symbol} size={30} />
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <b className="font-semibold text-fg">{r.symbol}</b>
+                  <b className="font-medium text-fg">{r.symbol}</b>
                   <em className="truncate text-[13px] not-italic text-fg-3">{r.profile.name}</em>
                 </span>
               </span>
               <GradeMark grade={r.grade} />
-              <span className="text-right font-semibold tabular-nums text-fg">{Math.round(r.ltv * 100)}%</span>
+              <span className="text-right font-medium tabular-nums text-fg">{Math.round(r.ltv * 100)}%</span>
               <span className="hidden text-fg-2 md:block">{REDEEM[r.profile.redemption]}</span>
               <span className={`hidden text-[13.5px] md:block ${r.eligible ? "text-good" : "text-weak"}`}>{r.eligible ? "Yes, transfers freely" : "Only with issuer approval"}</span>
               <span className="hidden text-right tabular-nums text-fg-2 md:block">{r.profile.stellarUsd === null ? "Not published" : usd(r.profile.stellarUsd)}</span>
@@ -104,6 +104,7 @@ export default async function Desk() {
             {stats && (
               <div className="mt-6">
                 <StatCards
+                  columns={2}
                   items={[
                     { label: "USDC in the desk", value: stats.total * 1, format: "usd", note: "Lent in by depositors" },
                     { label: "Borrowed", value: stats.debt, format: "usd", note: "Against graded collateral" },

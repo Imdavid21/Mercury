@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
+import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
 
 const UNIT = 10_000_000n;
@@ -124,7 +125,7 @@ export function VaultDesk() {
             <button
               type="button"
               onClick={w.openDialog}
-              className="mt-5 rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-soft"
+              className="btn btn-primary mt-5"
             >
               Sign in
             </button>
@@ -138,7 +139,7 @@ export function VaultDesk() {
             </dl>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <label className="flex flex-1 items-center rounded-xl border border-line bg-bg px-4 focus-within:border-brand">
+              <label className="flex flex-1 items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
                 <span className="sr-only">Amount in USDC</span>
                 <input
                   inputMode="decimal"
@@ -150,12 +151,12 @@ export function VaultDesk() {
                 <span className="text-sm text-fg-3">USDC</span>
               </label>
               <div className="flex gap-2">
-                <ActionButton disabled={!canDeposit || status.kind === "working"} onClick={deposit} primary>
+                <Action disabled={!canDeposit || status.kind === "working"} onClick={deposit} primary>
                   Deposit
-                </ActionButton>
-                <ActionButton disabled={!canWithdraw || status.kind === "working"} onClick={withdraw}>
+                </Action>
+                <Action disabled={!canWithdraw || status.kind === "working"} onClick={withdraw}>
                   Withdraw
-                </ActionButton>
+                </Action>
               </div>
             </div>
 
@@ -221,32 +222,5 @@ function Stat({ k, v }: { k: string; v: string }) {
       <dt className="text-xs text-fg-3">{k}</dt>
       <dd className="figure mt-1 text-[24px] leading-none text-fg">{v}</dd>
     </div>
-  );
-}
-
-function ActionButton({
-  children,
-  primary,
-  disabled,
-  onClick,
-}: {
-  children: React.ReactNode;
-  primary?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={disabled ? undefined : { scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      disabled={disabled}
-      onClick={onClick}
-      className={`h-12 rounded-xl px-6 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        primary ? "bg-brand text-white hover:bg-brand-soft" : "border border-line bg-surface text-fg hover:border-brand"
-      }`}
-    >
-      {children}
-    </motion.button>
   );
 }

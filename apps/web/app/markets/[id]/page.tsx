@@ -40,7 +40,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <Link href="/#board" className="hover:text-fg">
           Rating board
         </Link>
-        <span className="mx-2 text-rule">/</span>
+        <span className="mx-2 text-fg-3">/</span>
         <span className="text-fg-2">{i.poolName}</span>
       </nav>
 
@@ -205,7 +205,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-3 border-b border-ink pb-2 text-[14px] font-semibold">{title}</h3>
+      <h3 className="mb-3 border-b border-line pb-3 text-[14px] font-semibold">{title}</h3>
       <dl className="space-y-2 text-sm">{children}</dl>
     </section>
   );

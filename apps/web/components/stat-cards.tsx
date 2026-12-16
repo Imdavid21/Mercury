@@ -11,9 +11,9 @@ const fmt: Record<Format, (v: number) => string> = {
   pct2: (v) => `${(v * 100).toFixed(2)}%`,
 };
 
-export function StatCards({ items }: { items: { label: string; value: number; format: Format; note: string }[] }) {
+export function StatCards({ items, columns = 4 }: { items: { label: string; value: number; format: Format; note: string }[]; columns?: 2 | 4 }) {
   return (
-    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3.5 ${columns === 4 ? "lg:grid-cols-4" : ""}`}>
       {items.map((it, i) => (
         <motion.div
           key={it.label}

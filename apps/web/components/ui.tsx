@@ -71,3 +71,22 @@ export function Meter({ score, color }: { score: number | null; color: string })
     </div>
   );
 }
+
+/** A pill action button; the press-in feedback comes from the shared .btn styles. */
+export function Action({
+  children,
+  primary,
+  disabled,
+  onClick,
+}: {
+  children: React.ReactNode;
+  primary?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className={`btn ${primary ? "btn-primary" : "btn-secondary"}`}>
+      {children}
+    </button>
+  );
+}

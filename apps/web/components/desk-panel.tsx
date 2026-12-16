@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
-import { Segmented, spring } from "./ui";
+import { Action, Segmented, spring } from "./ui";
 import { useWallet } from "./wallet/wallet";
 
 const UNIT = 10_000_000n;
@@ -97,7 +97,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
         {!w.session ? (
           <div>
             <p className="text-[15px] text-fg-2">Sign in with a passkey or a Stellar wallet. Test tokens come from a faucet, so nothing here uses real money.</p>
-            <button type="button" onClick={w.openDialog} className="mt-5 rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-soft">
+            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
               Sign in
             </button>
           </div>
@@ -111,7 +111,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                   role="radio"
                   aria-checked={sym === s}
                   onClick={() => setSym(s)}
-                  className={`flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium ${sym === s ? "border-brand bg-brand/15 text-fg" : "border-line text-fg-2 hover:border-brand/50"}`}
+                  className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium transition-colors ${sym === s ? "bg-brand/20 text-fg ring-1 ring-brand" : "bg-white/[0.07] text-fg-2 hover:bg-white/10"}`}
                 >
                   <TokenIcon symbol={s} size={24} />t{s}
                   <span className="text-[12.5px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
@@ -127,7 +127,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
               <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-white/10" aria-hidden>
                 <motion.div className="absolute inset-y-0 left-0 rounded-full bg-brand/40" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
                 <motion.div className={`absolute inset-y-0 left-0 rounded-full ${debt > line ? "bg-bad" : debt > limit ? "bg-weak" : "bg-brand"}`} animate={{ width: `${(debt / scale) * 100}%` }} transition={spring} />
-                <motion.div className="absolute inset-y-0 w-[2px] bg-ink" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
+                <motion.div className="absolute inset-y-0 w-[2px] bg-white" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
               </div>
               <p className="mt-2 text-[13px] text-fg-3">
                 {posted > 0 ? `${money(posted)} t${sym} posted. ` : ""}In your account: {money(bal.asset)} t{sym}, {money(bal.usdc)} USDC.
@@ -136,18 +136,18 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
 
             <Amount value={amount} onChange={setAmount} unit={amount && units ? "" : ""} />
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Btn disabled={busy || !units || num(units ?? 0n) > bal.asset} onClick={() => act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }))}>
+              <Action disabled={busy || !units || num(units ?? 0n) > bal.asset} onClick={() => act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }))}>
                 Post t{sym}
-              </Btn>
-              <Btn primary disabled={busy || !units || num(units ?? 0n) > limit - debt + 1e-7} onClick={() => act(`Borrowed ${amount} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }))}>
+              </Action>
+              <Action primary disabled={busy || !units || num(units ?? 0n) > limit - debt + 1e-7} onClick={() => act(`Borrowed ${amount} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }))}>
                 Borrow USDC
-              </Btn>
-              <Btn disabled={busy || !units || debt === 0} onClick={() => act(`Repaid ${amount} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }))}>
+              </Action>
+              <Action disabled={busy || !units || debt === 0} onClick={() => act(`Repaid ${amount} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }))}>
                 Repay
-              </Btn>
-              <Btn disabled={busy || !units || num(units ?? 0n) > posted} onClick={() => act(`Withdrew ${amount} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }))}>
+              </Action>
+              <Action disabled={busy || !units || num(units ?? 0n) > posted} onClick={() => act(`Withdrew ${amount} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }))}>
                 Withdraw t{sym}
-              </Btn>
+              </Action>
             </div>
             <button type="button" disabled={busy} onClick={() => act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
               Claim 1,000 test t{sym}
@@ -163,15 +163,15 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
             </p>
             <Amount value={amount} onChange={setAmount} />
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Btn primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act(`Lent ${amount} USDC`, () => w.call(desk, "lend", { from: me, amount: units! }))}>
+              <Action primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act(`Lent ${amount} USDC`, () => w.call(desk, "lend", { from: me, amount: units! }))}>
                 Lend
-              </Btn>
-              <Btn
+              </Action>
+              <Action
                 disabled={busy || bal.shares === 0n}
                 onClick={() => act("Withdrew your USDC", () => w.call(desk, "redeem", { from: me, shares: bal.shares }))}
               >
                 Withdraw all
-              </Btn>
+              </Action>
             </div>
             <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
               Claim 1,000 test USDC
@@ -210,7 +210,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
 
 function Amount({ value, onChange }: { value: string; onChange: (v: string) => void; unit?: string }) {
   return (
-    <label className="mt-5 flex items-center rounded-xl border border-line bg-bg px-4 focus-within:border-brand">
+    <label className="mt-5 flex items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
       <span className="sr-only">Amount</span>
       <input
         inputMode="decimal"
@@ -220,20 +220,5 @@ function Amount({ value, onChange }: { value: string; onChange: (v: string) => v
         className="h-12 w-full bg-transparent text-[18px] font-semibold tabular-nums text-fg outline-none placeholder:font-normal placeholder:text-fg-3"
       />
     </label>
-  );
-}
-
-function Btn({ children, primary, disabled, onClick }: { children: React.ReactNode; primary?: boolean; disabled?: boolean; onClick: () => void }) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={disabled ? undefined : { scale: 0.97 }}
-      transition={spring}
-      disabled={disabled}
-      onClick={onClick}
-      className={`h-11 rounded-xl px-4 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${primary ? "bg-brand text-white hover:bg-brand-soft" : "border border-line bg-surface text-fg hover:border-brand"}`}
-    >
-      {children}
-    </motion.button>
   );
 }

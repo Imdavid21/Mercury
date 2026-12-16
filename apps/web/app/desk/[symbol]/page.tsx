@@ -33,7 +33,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
     <div className="mx-auto max-w-[1180px] px-6 pt-10">
       <nav className="text-sm text-fg-3" aria-label="Breadcrumb">
         <Link href="/desk" className="hover:text-fg">Collateral desk</Link>
-        <span className="mx-2 text-rule">/</span>
+        <span className="mx-2 text-fg-3">/</span>
         <span className="text-fg-2">{p.symbol}</span>
       </nav>
       <header className="mt-8">
@@ -84,7 +84,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
         </section>
         <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start">
           <section>
-            <h3 className="mb-3 border-b border-ink pb-2 text-[14px] font-semibold">Sources</h3>
+            <h3 className="mb-3 border-b border-line pb-3 text-[14px] font-semibold">Sources</h3>
             <ul className="space-y-2 text-sm">
               {p.sources.map((s) => (
                 <li key={s.url}>
@@ -96,7 +96,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
           </section>
           {test && (
             <section>
-              <h3 className="mb-3 border-b border-ink pb-2 text-[14px] font-semibold">Testnet stand-in</h3>
+              <h3 className="mb-3 border-b border-line pb-3 text-[14px] font-semibold">Testnet stand-in</h3>
               <p className="text-sm text-fg-2">
                 t{p.symbol} carries this grade on testnet:{" "}
                 <a className="font-mono text-xs text-brand-soft hover:underline" href={contractUrl(test)}>{test.slice(0, 5)}…{test.slice(-5)}</a>
