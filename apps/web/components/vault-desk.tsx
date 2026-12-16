@@ -89,15 +89,15 @@ export function VaultDesk() {
 
   if (!vid) {
     return (
-      <div className="rounded-2xl border border-rule bg-white p-6 text-ink-2">
+      <div className="card p-6 text-fg-2">
         The testnet vaults are being redeployed. This panel opens when they are live again.
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-rule bg-white">
-      <div className="flex border-b border-rule" role="tablist" aria-label="Choose a vault">
+    <div className="overflow-hidden card">
+      <div className="flex border-b border-line" role="tablist" aria-label="Choose a vault">
         {VAULTS.map((v) => (
           <button
             key={v.key}
@@ -106,10 +106,10 @@ export function VaultDesk() {
             onClick={() => setTab(v.key)}
             className="relative flex-1 px-4 py-3.5 text-left"
           >
-            <span className={`block text-[15px] font-semibold ${tab === v.key ? "text-ink" : "text-slate"}`}>{v.name}</span>
-            <span className="block text-xs text-slate">Floor {v.floor}</span>
+            <span className={`block text-[15px] font-semibold ${tab === v.key ? "text-fg" : "text-fg-3"}`}>{v.name}</span>
+            <span className="block text-xs text-fg-3">Floor {v.floor}</span>
             {tab === v.key && (
-              <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-indigo" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
+              <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-brand" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
             )}
           </button>
         ))}
@@ -118,13 +118,13 @@ export function VaultDesk() {
       <div className="p-6">
         {!w.session ? (
           <div>
-            <p className="text-[15px] text-ink-2">
+            <p className="text-[15px] text-fg-2">
               Sign in with a passkey or a Stellar wallet to claim test USDC and deposit. Nothing here uses real money.
             </p>
             <button
               type="button"
               onClick={w.openDialog}
-              className="mt-5 rounded-full bg-indigo px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-indigo-deep"
+              className="mt-5 rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-soft"
             >
               Sign in
             </button>
@@ -138,16 +138,16 @@ export function VaultDesk() {
             </dl>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <label className="flex flex-1 items-center rounded-xl border border-rule bg-paper px-4 focus-within:border-indigo">
+              <label className="flex flex-1 items-center rounded-xl border border-line bg-bg px-4 focus-within:border-brand">
                 <span className="sr-only">Amount in USDC</span>
                 <input
                   inputMode="decimal"
                   placeholder="Amount"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                  className="num h-12 w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-slate/60"
+                  className="num h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
                 />
-                <span className="text-sm text-slate">USDC</span>
+                <span className="text-sm text-fg-3">USDC</span>
               </label>
               <div className="flex gap-2">
                 <ActionButton disabled={!canDeposit || status.kind === "working"} onClick={deposit} primary>
@@ -164,17 +164,17 @@ export function VaultDesk() {
                 type="button"
                 onClick={claim}
                 disabled={status.kind === "working" || (pos?.wait ?? 0) > 0}
-                className="text-indigo underline decoration-indigo/30 hover:decoration-indigo disabled:text-slate disabled:no-underline"
+                className="text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3 disabled:no-underline"
               >
                 Claim 1,000 test USDC
               </button>
               {pos && pos.usdc > 0 && (
-                <button type="button" className="text-slate hover:text-ink" onClick={() => setAmount(String(pos.usdc))}>
+                <button type="button" className="text-fg-3 hover:text-fg" onClick={() => setAmount(String(pos.usdc))}>
                   Use all {money(pos.usdc)}
                 </button>
               )}
               {pos && pos.value > 0 && (
-                <button type="button" className="text-slate hover:text-ink" onClick={() => setAmount(pos.value.toFixed(7))}>
+                <button type="button" className="text-fg-3 hover:text-fg" onClick={() => setAmount(pos.value.toFixed(7))}>
                   Withdraw everything
                 </button>
               )}
@@ -189,7 +189,7 @@ export function VaultDesk() {
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                   className={`mt-5 rounded-xl px-4 py-3 text-sm ${
-                    status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-paper-2 text-ink-2"
+                    status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-white/10 text-fg-2"
                   }`}
                   role="status"
                 >
@@ -218,8 +218,8 @@ export function VaultDesk() {
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate">{k}</dt>
-      <dd className="serif-figure mt-1 text-[24px] leading-none text-ink">{v}</dd>
+      <dt className="text-xs text-fg-3">{k}</dt>
+      <dd className="figure mt-1 text-[24px] leading-none text-fg">{v}</dd>
     </div>
   );
 }
@@ -243,7 +243,7 @@ function ActionButton({
       disabled={disabled}
       onClick={onClick}
       className={`h-12 rounded-xl px-6 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        primary ? "bg-indigo text-white hover:bg-indigo-deep" : "border border-rule bg-white text-ink hover:border-indigo"
+        primary ? "bg-brand text-white hover:bg-brand-soft" : "border border-line bg-surface text-fg hover:border-brand"
       }`}
     >
       {children}

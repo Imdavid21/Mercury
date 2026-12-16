@@ -1,4 +1,5 @@
 import { WEIGHTS } from "@/lib/rater/score";
+import { FACTOR_SHADES } from "@/lib/palette";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 
 export const metadata = { title: "Methodology" };
@@ -62,14 +63,12 @@ const SCALE = [
   ["D", "frozen, drained or in default"],
 ];
 
-const SHADES = ["#5b65dc", "#2a3190", "#8a92e8", "#122056", "#b3b8f2", "#dcd7cb"];
-
 export default function Methodology() {
   return (
     <div className="mx-auto max-w-[1180px] px-6 pt-14">
       <div className="max-w-[44rem]">
         <h1 className="display text-[48px] leading-[1.04] sm:text-[64px]">How a grade is built</h1>
-        <p className="mt-6 text-[17px] leading-relaxed text-ink-2">
+        <p className="mt-6 text-[17px] leading-relaxed text-fg-2">
           Methodology v{METHODOLOGY_VERSION}. Each market scores 0 to 100 on weighted factors read from onchain data. Hard
           caps then apply, so one serious flaw cannot be averaged away. Every grade is published with a hash of its inputs,
           and the raw inputs are served at <span className="font-mono text-[14px]">/api/markets</span>, so anyone can
@@ -79,30 +78,30 @@ export default function Methodology() {
 
       <section className="mt-14">
         <h2 className="display text-[30px] leading-tight">Weights</h2>
-        <div className="mt-5 flex h-12 overflow-hidden rounded-lg" role="img" aria-label="Factor weights as shares of the score">
+        <div className="mt-5 flex h-12 overflow-hidden rounded-xl" role="img" aria-label="Factor weights as shares of the score">
           {FACTORS.map((f, i) => (
             <div
               key={f.name}
-              className="flex items-center border-r border-white/70 px-3 text-xs font-medium text-white last:border-r-0"
-              style={{ width: `${f.weight}%`, background: SHADES[i], color: i >= 4 ? "#122056" : "#ffffff" }}
+              className="flex items-center border-r-2 border-bg px-3 text-xs font-medium last:border-r-0"
+              style={{ width: `${f.weight}%`, background: FACTOR_SHADES[i].bg, color: FACTOR_SHADES[i].fg }}
             >
               <span className="num truncate">{f.weight}%</span>
             </div>
           ))}
         </div>
-        <div className="mt-8 divide-y divide-rule border-y border-rule">
+        <div className="mt-8 divide-y divide-line border-y border-line">
           {FACTORS.map((f, i) => (
             <div key={f.name} className="grid gap-3 py-6 sm:grid-cols-[240px_1fr]">
               <div className="flex items-start gap-3">
-                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-sm" style={{ background: SHADES[i] }} />
+                <span className="mt-1.5 h-3 w-3 shrink-0 rounded-sm" style={{ background: FACTOR_SHADES[i].bg }} />
                 <div>
                   <h3 className="text-[16px] font-semibold">{f.name}</h3>
-                  <p className="num text-sm text-slate">{f.weight}% of the score</p>
+                  <p className="num text-sm text-fg-3">{f.weight}% of the score</p>
                 </div>
               </div>
               <div className="max-w-[44rem] space-y-2 text-[15px] leading-relaxed">
-                <p className="text-ink">{f.measured}</p>
-                <p className="text-slate">Next version adds {f.next.charAt(0).toLowerCase() + f.next.slice(1)}</p>
+                <p className="text-fg">{f.measured}</p>
+                <p className="text-fg-3">Next version adds {f.next.charAt(0).toLowerCase() + f.next.slice(1)}</p>
               </div>
             </div>
           ))}
@@ -112,24 +111,24 @@ export default function Methodology() {
       <div className="mt-16 grid gap-12 lg:grid-cols-2">
         <section>
           <h2 className="display text-[30px] leading-tight">Hard caps</h2>
-          <p className="mt-1 text-sm text-slate">The lowest cap that applies sets the highest grade a market can reach.</p>
-          <dl className="mt-5 divide-y divide-rule border-y border-rule">
+          <p className="mt-1 text-sm text-fg-3">The lowest cap that applies sets the highest grade a market can reach.</p>
+          <dl className="mt-5 divide-y divide-line border-y border-line">
             {CAPS.map(([reason, cap]) => (
               <div key={reason} className="flex items-center justify-between gap-6 py-3.5">
-                <dt className="text-ink-2">{reason}</dt>
-                <dd className="serif-figure text-[20px]">{cap}</dd>
+                <dt className="text-fg-2">{reason}</dt>
+                <dd className="figure text-[20px]">{cap}</dd>
               </div>
             ))}
           </dl>
         </section>
         <section>
           <h2 className="display text-[30px] leading-tight">Grade scale</h2>
-          <p className="mt-1 text-sm text-slate">Scores map to letters, the way credit ratings are printed.</p>
-          <dl className="mt-5 divide-y divide-rule border-y border-rule">
+          <p className="mt-1 text-sm text-fg-3">Scores map to letters, the way credit ratings are printed.</p>
+          <dl className="mt-5 divide-y divide-line border-y border-line">
             {SCALE.map(([g, range]) => (
               <div key={g} className="flex items-center justify-between gap-6 py-3.5">
-                <dt className="serif-figure text-[20px]">{g}</dt>
-                <dd className="num text-ink-2">{range}</dd>
+                <dt className="figure text-[20px]">{g}</dt>
+                <dd className="num text-fg-2">{range}</dd>
               </div>
             ))}
           </dl>
@@ -138,7 +137,7 @@ export default function Methodology() {
 
       <section className="mt-16 max-w-[44rem]">
         <h2 className="display text-[30px] leading-tight">Grading collateral for the desk</h2>
-        <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
+        <p className="mt-4 text-[16px] leading-relaxed text-fg-2">
           Tokenized assets use a separate methodology, v0.2, with four factors: underlying credit (35%), price integrity (25%), redemption (20%),
           and wrapper and issuer (20%). An asset priced in another currency is capped at A, one with a single price source at BBB, and one with
           under $1M tokenized on Stellar at BB. The grade sets the desk&apos;s loan-to-value: AAA 90%, AA 85%, A 75%, BBB 60%, below BBB nothing.
@@ -148,7 +147,7 @@ export default function Methodology() {
 
       <section className="mt-16 max-w-[44rem]">
         <h2 className="display text-[30px] leading-tight">Why oracle integrity carries the most weight</h2>
-        <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
+        <p className="mt-4 text-[16px] leading-relaxed text-fg-2">
           In February 2026 about $10M was drained from a Blend lending pool. Its collateral token was priced from a DEX
           market with almost no volume, so the attacker pushed the price up and borrowed against the inflated value. A
           check on how each collateral asset is priced would have flagged that pool before the drain, which is why that

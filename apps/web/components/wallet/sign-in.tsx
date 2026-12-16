@@ -6,15 +6,13 @@ import { useWallet } from "./wallet";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export function SignInButton({ tone = "paper" }: { tone?: "paper" | "night" }) {
+export function SignInButton() {
   const w = useWallet();
   if (w.session) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <span
-          className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-[13px] sm:inline-flex ${
-            tone === "night" ? "bg-white/10 text-lilac" : "bg-paper-2 text-ink-2"
-          }`}
+          className="hidden items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] text-fg-2 sm:inline-flex"
           title={w.session.address}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-good" />
@@ -23,7 +21,7 @@ export function SignInButton({ tone = "paper" }: { tone?: "paper" | "night" }) {
         <button
           type="button"
           onClick={() => w.signOut()}
-          className={`rounded-full px-3 py-1.5 text-[13px] transition-colors ${tone === "night" ? "text-lilac hover:text-white" : "text-slate hover:text-ink"}`}
+          className="rounded-full px-3 py-1.5 text-[13px] text-fg-3 transition-colors hover:text-fg"
         >
           Sign out
         </button>
@@ -31,15 +29,9 @@ export function SignInButton({ tone = "paper" }: { tone?: "paper" | "night" }) {
     );
   }
   return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      onClick={w.openDialog}
-      className="rounded-full bg-indigo px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-indigo-deep"
-    >
+    <button type="button" onClick={w.openDialog} className="btn btn-primary min-h-9 px-4 text-[14px]">
       Sign in
-    </motion.button>
+    </button>
   );
 }
 
@@ -57,7 +49,7 @@ export function SignInDialog() {
     <AnimatePresence>
       {w.dialogOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-night/50 p-4 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -67,38 +59,33 @@ export function SignInDialog() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="sign-in-title"
-            className="w-full max-w-[420px] rounded-2xl bg-paper p-6 shadow-[0_30px_80px_rgba(11,16,51,0.35)]"
-            initial={{ y: 24, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 16, opacity: 0, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            className="w-full max-w-[440px] rounded-t-[28px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-float sm:rounded-[28px]"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 28, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="sign-in-title" className="display text-[28px] leading-tight text-ink">
+            <div className="mx-auto mb-5 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden />
+            <h2 id="sign-in-title" className="display text-[30px] text-fg">
               Sign in to use the vaults
             </h2>
-            <p className="mt-2 text-sm text-ink-2">
+            <p className="mt-2 text-[15px] text-fg-2">
               Vaults run on Stellar testnet with test USDC you can claim for free. A passkey account needs no seed phrase
               and no XLM for fees.
             </p>
 
-            <div className="mt-6 space-y-2.5">
-              <button
-                type="button"
-                disabled={w.busy}
-                onClick={w.createPasskey}
-                className="flex w-full items-center justify-between rounded-xl bg-indigo px-4 py-3.5 text-left text-white transition-colors hover:bg-indigo-deep disabled:opacity-60"
-              >
-                <span>
-                  <span className="block text-[15px] font-semibold">Create an account with a passkey</span>
-                  <span className="block text-xs text-lilac">Face ID, Touch ID, Windows Hello or a security key</span>
-                </span>
-              </button>
+            <button type="button" disabled={w.busy} onClick={w.createPasskey} className="btn btn-primary mt-6 w-full">
+              Create an account with a passkey
+            </button>
+            <p className="mt-2 text-center text-[13px] text-fg-3">Face ID, Touch ID, Windows Hello or a security key</p>
+
+            <div className="mt-5 divide-y divide-line overflow-hidden rounded-2xl bg-white/[0.06]">
               <button
                 type="button"
                 disabled={w.busy}
                 onClick={w.usePasskey}
-                className="w-full rounded-xl border border-rule bg-white px-4 py-3 text-left text-[14px] font-medium text-ink transition-colors hover:border-indigo disabled:opacity-60"
+                className="block min-h-12 w-full px-4 py-3 text-left text-[15px] text-fg transition-colors hover:bg-white/[0.06] disabled:opacity-50"
               >
                 I already have a Mercury passkey
               </button>
@@ -106,15 +93,15 @@ export function SignInDialog() {
                 type="button"
                 disabled={w.busy}
                 onClick={w.useWallet}
-                className="w-full rounded-xl border border-rule bg-white px-4 py-3 text-left text-[14px] font-medium text-ink transition-colors hover:border-indigo disabled:opacity-60"
+                className="block min-h-12 w-full px-4 py-3 text-left text-[15px] text-fg transition-colors hover:bg-white/[0.06] disabled:opacity-50"
               >
                 Use a Stellar wallet
-                <span className="block text-xs font-normal text-slate">Varial, xBull, Lobstr and others, set to testnet</span>
+                <span className="block text-[13px] text-fg-3">Varial, xBull, Lobstr and others, set to testnet</span>
               </button>
             </div>
 
             <div className="mt-4 min-h-5 text-sm" aria-live="polite">
-              {w.busy && <span className="text-slate">Waiting for your device…</span>}
+              {w.busy && <span className="text-fg-3">Waiting for your device…</span>}
               {w.error && <span className="text-bad">{w.error}</span>}
             </div>
           </motion.div>

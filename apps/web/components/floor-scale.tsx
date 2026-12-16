@@ -29,19 +29,19 @@ export function FloorScale({ dots }: { dots: ScaleDot[] }) {
     <svg viewBox={`0 0 ${W} ${h}`} className="w-full" role="img" aria-label="Each vault's grade floor on the rating scale, with every rated market placed at its grade">
       {FLOORS.map((f) => (
         <g key={f.name}>
-          <line x1={x(f.floor)} x2={x("AAA")} y1={f.y} y2={f.y} stroke="#5b65dc" strokeWidth={8} strokeLinecap="round" opacity={0.85} />
-          <circle cx={x(f.floor)} cy={f.y} r={7} fill="#0b1033" stroke="#c9ccf6" strokeWidth={2} />
-          <text x={x(f.floor) - 16} y={f.y + 5} textAnchor="end" fill="#ffffff" fontSize={15} fontWeight={600}>
+          <line x1={x(f.floor)} x2={x("AAA")} y1={f.y} y2={f.y} stroke="#2973ff" strokeWidth={8} strokeLinecap="round" opacity={0.9} />
+          <circle cx={x(f.floor)} cy={f.y} r={7} fill="#15181a" stroke="#fafafa" strokeWidth={2} />
+          <text x={x(f.floor) - 16} y={f.y + 5} textAnchor="end" fill="#fafafa" fontSize={15} fontWeight={500}>
             {f.name}
           </text>
-          <line x1={x(f.floor)} x2={x(f.floor)} y1={f.y + 8} y2={AXIS_Y - 10} stroke="#3b438f" strokeDasharray="2 4" />
+          <line x1={x(f.floor)} x2={x(f.floor)} y1={f.y + 8} y2={AXIS_Y - 10} stroke="rgb(255 255 255 / 0.25)" strokeDasharray="2 4" />
         </g>
       ))}
-      <line x1={LEFT} x2={W - RIGHT} y1={AXIS_Y} y2={AXIS_Y} stroke="#3b438f" />
+      <line x1={LEFT} x2={W - RIGHT} y1={AXIS_Y} y2={AXIS_Y} stroke="rgb(255 255 255 / 0.25)" />
       {GRADES.map((g) => (
         <g key={g}>
-          <line x1={x(g)} x2={x(g)} y1={AXIS_Y - 5} y2={AXIS_Y + 5} stroke="#3b438f" />
-          <text x={x(g)} y={AXIS_Y + 26} textAnchor="middle" fontSize={17} fill={gradeHex(g, "night")} fontFamily="Newsreader Variable, Georgia, serif">
+          <line x1={x(g)} x2={x(g)} y1={AXIS_Y - 5} y2={AXIS_Y + 5} stroke="rgb(255 255 255 / 0.25)" />
+          <text x={x(g)} y={AXIS_Y + 26} textAnchor="middle" fontSize={16} fontWeight={500} fill={gradeHex(g)}>
             {g}
           </text>
         </g>
@@ -52,12 +52,12 @@ export function FloorScale({ dots }: { dots: ScaleDot[] }) {
         const cy = AXIS_Y + 48 + n * 22;
         return (
           <g key={d.id}>
-            <circle cx={x(d.grade)} cy={cy} r={6} fill={d.testnet ? "#5b65dc" : "none"} stroke={d.testnet ? "#c9ccf6" : gradeHex(d.grade, "night")} strokeWidth={2} />
+            <circle cx={x(d.grade)} cy={cy} r={6} fill={d.testnet ? "#2973ff" : "none"} stroke={d.testnet ? "#fafafa" : gradeHex(d.grade)} strokeWidth={2} />
             <text
               x={GRADES.indexOf(d.grade) >= 6 ? x(d.grade) - 13 : x(d.grade) + 13}
               y={cy + 4}
               fontSize={12}
-              fill="#c9ccf6"
+              fill="rgb(255 255 255 / 0.72)"
               textAnchor={GRADES.indexOf(d.grade) >= 6 ? "end" : "start"}
             >
               {d.name}

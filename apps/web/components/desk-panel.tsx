@@ -74,7 +74,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
   };
 
   if (!desk || !token) {
-    return <div className="rounded-2xl border border-rule bg-white p-6 text-ink-2">The desk is being deployed to testnet. This panel opens when it is live.</div>;
+    return <div className="card p-6 text-fg-2">The desk is being deployed to testnet. This panel opens when it is live.</div>;
   }
 
   const units = toUnits(amount);
@@ -87,17 +87,17 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
   const busy = status.kind === "working";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-rule bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3.5">
+    <div className="overflow-hidden card">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <Segmented id="desk-mode" value={mode} onChange={setMode} options={[{ value: "borrow", label: "Borrow" }, { value: "lend", label: "Lend" }]} />
-        <span className="text-[12.5px] text-slate">Testnet, test tokens</span>
+        <span className="text-[12.5px] text-fg-3">Testnet, test tokens</span>
       </div>
 
       <div className="p-5">
         {!w.session ? (
           <div>
-            <p className="text-[15px] text-ink-2">Sign in with a passkey or a Stellar wallet. Test tokens come from a faucet, so nothing here uses real money.</p>
-            <button type="button" onClick={w.openDialog} className="mt-5 rounded-full bg-indigo px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-indigo-deep">
+            <p className="text-[15px] text-fg-2">Sign in with a passkey or a Stellar wallet. Test tokens come from a faucet, so nothing here uses real money.</p>
+            <button type="button" onClick={w.openDialog} className="mt-5 rounded-full bg-brand px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-soft">
               Sign in
             </button>
           </div>
@@ -111,25 +111,25 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                   role="radio"
                   aria-checked={sym === s}
                   onClick={() => setSym(s)}
-                  className={`flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium ${sym === s ? "border-indigo bg-lavender/60 text-ink" : "border-rule text-ink-2 hover:border-indigo/50"}`}
+                  className={`flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium ${sym === s ? "border-brand bg-brand/15 text-fg" : "border-line text-fg-2 hover:border-brand/50"}`}
                 >
                   <TokenIcon symbol={s} size={24} />t{s}
-                  <span className="text-[12.5px] text-slate">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
+                  <span className="text-[12.5px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
                 </button>
               ))}
             </div>
 
             <div className="mt-5">
-              <div className="flex justify-between text-[13px] text-slate">
+              <div className="flex justify-between text-[13px] text-fg-3">
                 <span>Borrowed {money(debt)} of {money(limit)} USDC</span>
                 <span>Liquidation above {money(line)}</span>
               </div>
-              <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-paper-2" aria-hidden>
-                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-lilac" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
-                <motion.div className={`absolute inset-y-0 left-0 rounded-full ${debt > line ? "bg-bad" : debt > limit ? "bg-weak" : "bg-indigo"}`} animate={{ width: `${(debt / scale) * 100}%` }} transition={spring} />
+              <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-brand/40" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
+                <motion.div className={`absolute inset-y-0 left-0 rounded-full ${debt > line ? "bg-bad" : debt > limit ? "bg-weak" : "bg-brand"}`} animate={{ width: `${(debt / scale) * 100}%` }} transition={spring} />
                 <motion.div className="absolute inset-y-0 w-[2px] bg-ink" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
               </div>
-              <p className="mt-2 text-[13px] text-slate">
+              <p className="mt-2 text-[13px] text-fg-3">
                 {posted > 0 ? `${money(posted)} t${sym} posted. ` : ""}In your account: {money(bal.asset)} t{sym}, {money(bal.usdc)} USDC.
               </p>
             </div>
@@ -149,16 +149,16 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                 Withdraw t{sym}
               </Btn>
             </div>
-            <button type="button" disabled={busy} onClick={() => act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }))} className="mt-3 text-[14px] text-indigo underline decoration-indigo/30 hover:decoration-indigo disabled:text-slate">
+            <button type="button" disabled={busy} onClick={() => act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
               Claim 1,000 test t{sym}
             </button>
           </>
         ) : (
           <>
-            <p className="text-[15px] text-ink-2">
+            <p className="text-[15px] text-fg-2">
               Lend USDC to the desk. It earns the borrow rate on whatever is lent out, and only collateral graded BBB or better can borrow it.
             </p>
-            <p className="mt-3 text-[13px] text-slate">
+            <p className="mt-3 text-[13px] text-fg-3">
               Lent: {money(bal.lent)} USDC. In your account: {money(bal.usdc)} USDC.
             </p>
             <Amount value={amount} onChange={setAmount} />
@@ -173,7 +173,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
                 Withdraw all
               </Btn>
             </div>
-            <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-indigo underline decoration-indigo/30 hover:decoration-indigo disabled:text-slate">
+            <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
               Claim 1,000 test USDC
             </button>
           </>
@@ -188,7 +188,7 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-xl px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-paper-2 text-ink-2"}`}
+              className={`mt-4 rounded-xl px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad/10 text-bad" : status.kind === "done" ? "bg-good/10 text-good" : "bg-white/10 text-fg-2"}`}
             >
               {status.kind === "working" && "Confirm on your device, then wait a few seconds for the ledger to close."}
               {status.kind === "done" && (
@@ -210,14 +210,14 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
 
 function Amount({ value, onChange }: { value: string; onChange: (v: string) => void; unit?: string }) {
   return (
-    <label className="mt-5 flex items-center rounded-xl border border-rule bg-paper px-4 focus-within:border-indigo">
+    <label className="mt-5 flex items-center rounded-xl border border-line bg-bg px-4 focus-within:border-brand">
       <span className="sr-only">Amount</span>
       <input
         inputMode="decimal"
         placeholder="Amount"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
-        className="h-12 w-full bg-transparent text-[18px] font-semibold tabular-nums text-ink outline-none placeholder:font-normal placeholder:text-slate/60"
+        className="h-12 w-full bg-transparent text-[18px] font-semibold tabular-nums text-fg outline-none placeholder:font-normal placeholder:text-fg-3"
       />
     </label>
   );
@@ -231,7 +231,7 @@ function Btn({ children, primary, disabled, onClick }: { children: React.ReactNo
       transition={spring}
       disabled={disabled}
       onClick={onClick}
-      className={`h-11 rounded-xl px-4 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${primary ? "bg-indigo text-white hover:bg-indigo-deep" : "border border-rule bg-white text-ink hover:border-indigo"}`}
+      className={`h-11 rounded-xl px-4 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${primary ? "bg-brand text-white hover:bg-brand-soft" : "border border-line bg-surface text-fg hover:border-brand"}`}
     >
       {children}
     </motion.button>

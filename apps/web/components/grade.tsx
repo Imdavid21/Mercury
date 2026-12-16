@@ -1,58 +1,36 @@
 import type { Grade } from "@/lib/rater/types";
 
-export type Surface = "paper" | "night";
+type Band = "good" | "fair" | "weak" | "bad";
 
-const TONE: Record<Surface, Record<"good" | "fair" | "weak" | "bad", string>> = {
-  paper: { good: "text-good", fair: "text-fair", weak: "text-weak", bad: "text-bad" },
-  night: { good: "text-good-n", fair: "text-fair-n", weak: "text-weak-n", bad: "text-bad-n" },
-};
+const TONE: Record<Band, string> = { good: "text-good", fair: "text-fair", weak: "text-weak", bad: "text-bad" };
 
-export function gradeBand(g: Grade): "good" | "fair" | "weak" | "bad" {
+/** Mirrors the grade colour tokens in globals.css, for SVG, canvas and motion values that cannot read classes. */
+export const GRADE_HEX: Record<Band, string> = { good: "#45b8aa", fair: "#ffb13d", weak: "#ff8a5c", bad: "#ff7792" };
+
+export function gradeBand(g: Grade): Band {
   if (g === "AAA" || g === "AA" || g === "A") return "good";
   if (g === "BBB") return "fair";
   if (g === "BB" || g === "B") return "weak";
   return "bad";
 }
 
-export function gradeTone(g: Grade, surface: Surface = "paper") {
-  return TONE[surface][gradeBand(g)];
-}
+export const gradeTone = (g: Grade) => TONE[gradeBand(g)];
+export const gradeHex = (g: Grade) => GRADE_HEX[gradeBand(g)];
 
-export const GRADE_HEX: Record<Surface, Record<"good" | "fair" | "weak" | "bad", string>> = {
-  paper: { good: "#2e7d5b", fair: "#946a10", weak: "#b4532a", bad: "#a8323e" },
-  night: { good: "#9fe0c1", fair: "#f0cf84", weak: "#f4ae8e", bad: "#f28c98" },
-};
-
-export const gradeHex = (g: Grade, surface: Surface = "paper") => GRADE_HEX[surface][gradeBand(g)];
-
-/** The grade as a serif letterform, the way a rating report prints it. */
-export function GradeLetter({
-  grade,
-  size = 22,
-  surface = "paper",
-  className = "",
-}: {
-  grade: Grade;
-  size?: number;
-  surface?: Surface;
-  className?: string;
-}) {
+/** The grade as a large light letterform. */
+export function GradeLetter({ grade, size = 22, className = "" }: { grade: Grade; size?: number; className?: string }) {
   return (
-    <span
-      className={`serif-figure inline-block font-medium leading-none ${gradeTone(grade, surface)} ${className}`}
-      style={{ fontSize: size }}
-      aria-label={`Grade ${grade}`}
-    >
+    <span className={`figure inline-block leading-none ${gradeTone(grade)} ${className}`} style={{ fontSize: size }} aria-label={`Grade ${grade}`}>
       {grade}
     </span>
   );
 }
 
 /** A grade as plain type with one small tier dot, for tables and lists. */
-export function GradeMark({ grade, surface = "paper", className = "" }: { grade: Grade; surface?: Surface; className?: string }) {
+export function GradeMark({ grade, className = "" }: { grade: Grade; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-[7px] text-[14px] font-semibold tabular-nums ${surface === "night" ? "text-white" : "text-ink"} ${className}`}>
-      <i className="h-[7px] w-[7px] flex-none rounded-full" style={{ background: gradeHex(grade, surface) }} aria-hidden />
+    <span className={`inline-flex items-center gap-[7px] text-[15px] font-medium tabular-nums text-fg ${className}`}>
+      <i className="h-2 w-2 flex-none rounded-full" style={{ background: gradeHex(grade) }} aria-hidden />
       {grade}
     </span>
   );

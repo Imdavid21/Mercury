@@ -36,12 +36,12 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="mx-auto max-w-[1180px] px-6 pt-10">
-      <nav className="text-sm text-slate" aria-label="Breadcrumb">
-        <Link href="/#board" className="hover:text-ink">
+      <nav className="text-sm text-fg-3" aria-label="Breadcrumb">
+        <Link href="/#board" className="hover:text-fg">
           Rating board
         </Link>
         <span className="mx-2 text-rule">/</span>
-        <span className="text-ink-2">{i.poolName}</span>
+        <span className="text-fg-2">{i.poolName}</span>
       </nav>
 
       <header className="mt-8">
@@ -49,10 +49,10 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <PairIcon symbols={toRow(m).symbols} size={40} />
           <h1 className="display text-[44px] leading-[1.05] sm:text-[60px]">{i.poolName}</h1>
         </div>
-        <p className="mt-3 text-[17px] text-ink-2">
+        <p className="mt-3 text-[17px] text-fg-2">
           USDC supply on {i.protocol}, {net}. Pool {statusLabel(i.status).toLowerCase()}.
         </p>
-        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-ink">{rationale(m)}</p>
+        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg">{rationale(m)}</p>
       </header>
 
       <section className="mt-8">
@@ -81,7 +81,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
           <section>
             <h2 className="display text-[30px] leading-tight">How the score is built</h2>
-            <p className="mt-1 text-sm text-slate">Methodology v{m.methodology}. Each factor scores 0 to 100 and counts by its weight.</p>
+            <p className="mt-1 text-sm text-fg-3">Methodology v{m.methodology}. Each factor scores 0 to 100 and counts by its weight.</p>
             <div className="mt-6">
               <ScoreBuild m={m} />
             </div>
@@ -89,12 +89,12 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
           <section className="mt-14">
             <h2 className="display text-[30px] leading-tight">Factor detail</h2>
-            <div className="mt-5 divide-y divide-rule rounded-xl border border-rule bg-white">
+            <div className="mt-5 divide-y divide-line card">
               {m.factors.map((f) => (
                 <div key={f.key} className="grid gap-4 px-5 py-5 sm:grid-cols-[200px_1fr]">
                   <div>
-                    <div className="font-semibold text-ink">{f.name}</div>
-                    <div className="num mt-1 text-sm text-slate">
+                    <div className="font-semibold text-fg">{f.name}</div>
+                    <div className="num mt-1 text-sm text-fg-3">
                       {f.score === null ? "Not scored yet" : `${Math.round(f.score)} of 100`}, weight {f.weight}%
                     </div>
                   </div>
@@ -102,14 +102,14 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
                     {f.lines.length > 0 && (
                       <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
                         {f.lines.map((l) => (
-                          <div key={l.label} className="flex justify-between gap-4 border-b border-rule/60 pb-1.5">
-                            <dt className="text-slate">{l.label}</dt>
-                            <dd className="num text-right text-ink">{l.value}</dd>
+                          <div key={l.label} className="flex justify-between gap-4 border-b border-line/60 pb-1.5">
+                            <dt className="text-fg-3">{l.label}</dt>
+                            <dd className="num text-right text-fg">{l.value}</dd>
                           </div>
                         ))}
                       </dl>
                     )}
-                    <p className="mt-3 text-sm leading-relaxed text-ink-2">{f.note}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-fg-2">{f.note}</p>
                   </div>
                 </div>
               ))}
@@ -119,12 +119,12 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <section className="mt-14">
             <h2 className="display text-[30px] leading-tight">Collateral behind the loans</h2>
             {col.length === 0 ? (
-              <p className="mt-4 text-ink-2">No asset in this pool can be borrowed against.</p>
+              <p className="mt-4 text-fg-2">No asset in this pool can be borrowed against.</p>
             ) : (
-              <div className="mt-5 overflow-x-auto rounded-xl border border-rule bg-white">
+              <div className="mt-5 overflow-x-auto card">
                 <table className="w-full min-w-[640px] text-[14px]">
                   <thead>
-                    <tr className="border-b border-rule text-left text-slate">
+                    <tr className="border-b border-line text-left text-fg-3">
                       <th className="px-5 py-3 font-normal">Asset</th>
                       <th className="px-3 py-3 font-normal">Kind</th>
                       <th className="px-3 py-3 text-right font-normal">Collateral factor</th>
@@ -135,9 +135,9 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
                   </thead>
                   <tbody>
                     {col.map((c) => (
-                      <tr key={c.asset} className="border-b border-rule/60 last:border-0">
+                      <tr key={c.asset} className="border-b border-line/60 last:border-0">
                         <td className="px-5 py-3 font-medium">{c.symbol}</td>
-                        <td className="px-3 py-3 text-ink-2">{CLASS_LABEL[c.cls]}</td>
+                        <td className="px-3 py-3 text-fg-2">{CLASS_LABEL[c.cls]}</td>
                         <td className="num px-3 py-3 text-right">{fmtPct(c.cFactor, 0)}</td>
                         <td className="num px-3 py-3 text-right">{fmtUsd(c.suppliedUsd)}</td>
                         <td className="num px-3 py-3 text-right">
@@ -181,9 +181,9 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <Panel title="Rating record">
             <Row k="Inputs read" v={fmtAgo(i.readAt)} />
             <Row k="Inputs hash" v={<span className="font-mono text-xs">{m.inputsHash.slice(0, 12)}…</span>} />
-            <p className="pt-1 text-xs leading-relaxed text-slate">
+            <p className="pt-1 text-xs leading-relaxed text-fg-3">
               The hash covers every input on this page. The{" "}
-              <Link className="text-indigo underline decoration-indigo/30 hover:decoration-indigo" href={`/api/markets/${i.pool}`}>
+              <Link className="text-brand-soft underline decoration-brand/30 hover:decoration-brand" href={`/api/markets/${i.pool}`}>
                 raw inputs
               </Link>{" "}
               let anyone recompute the grade.
@@ -192,8 +192,8 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <Panel title="Embed this grade">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/badge/${m.id}`} alt={`Mercury grade ${m.grade}`} height={28} className="h-7" />
-            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-rule bg-white p-2.5 font-mono text-[11px] leading-relaxed text-ink-2">{`<a href="https://mercury-ten-brown.vercel.app/markets/${m.id}"><img src="https://mercury-ten-brown.vercel.app/badge/${m.id}" alt="Mercury grade" height="28"></a>`}</pre>
-            <p className="pt-1 text-xs text-slate">The badge always shows the current grade.</p>
+            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all card p-2.5 font-mono text-[11px] leading-relaxed text-fg-2">{`<a href="https://mercury-ten-brown.vercel.app/markets/${m.id}"><img src="https://mercury-ten-brown.vercel.app/badge/${m.id}" alt="Mercury grade" height="28"></a>`}</pre>
+            <p className="pt-1 text-xs text-fg-3">The badge always shows the current grade.</p>
           </Panel>
         </aside>
       </div>
@@ -214,15 +214,15 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-slate">{k}</dt>
-      <dd className="num text-ink">{v}</dd>
+      <dt className="text-fg-3">{k}</dt>
+      <dd className="num text-fg">{v}</dd>
     </div>
   );
 }
 
 function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} className="font-mono text-xs text-indigo underline decoration-indigo/30 hover:decoration-indigo">
+    <a href={href} className="font-mono text-xs text-brand-soft underline decoration-brand/30 hover:decoration-brand">
       {children}
     </a>
   );

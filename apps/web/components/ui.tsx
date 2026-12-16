@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex rounded-full border border-rule bg-white p-[3px]" role="tablist">
+    <div className="inline-flex rounded-full bg-white/[0.08] p-[3px]" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -33,9 +33,9 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-full px-4 py-[7px] text-[14px] font-medium transition-colors ${value === o.value ? "text-white" : "text-slate hover:text-ink"}`}
+          className={`relative rounded-full px-4 py-[7px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-3 hover:text-fg"}`}
         >
-          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-indigo" transition={snappy} />}
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-white/[0.16] shadow-[0_1px_3px_rgb(0_0_0/0.35)]" transition={snappy} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -52,6 +52,8 @@ export function Ticker({ value, format }: { value: number; format: (v: number) =
   return <span className="tabular-nums">{text}</span>;
 }
 
+const TRACK = "rgba(255, 255, 255, 0.1)";
+
 /** Ten segments, filled to the score. */
 export function Meter({ score, color }: { score: number | null; color: string }) {
   const on = score === null ? 0 : Math.round(score / 10);
@@ -61,8 +63,8 @@ export function Meter({ score, color }: { score: number | null; color: string })
         <motion.i
           key={k}
           className="h-[5px] rounded-[2px]"
-          initial={{ background: "#e7e3d9" }}
-          animate={{ background: k < on ? color : "#e7e3d9" }}
+          initial={{ background: TRACK }}
+          animate={{ background: k < on ? color : TRACK }}
           transition={{ ...soft, delay: 0.15 + k * 0.03 }}
         />
       ))}

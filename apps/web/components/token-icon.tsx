@@ -11,12 +11,12 @@ const LOGOS: Record<string, string> = {
 };
 
 const PALETTE: [string, string][] = [
-  ["#E4E1FA", "#2A3190"],
-  ["#DDF0E6", "#1F5E43"],
-  ["#F6EEDA", "#6D5414"],
-  ["#FBE6DF", "#8F3A22"],
-  ["#E3EAFB", "#24407F"],
-  ["#F1E6F4", "#6E2D69"],
+  ["#26324f", "#8fb4ff"],
+  ["#1f3a37", "#7fd8cb"],
+  ["#3d3320", "#ffcc7a"],
+  ["#402a24", "#ffab8a"],
+  ["#2a2d52", "#a9b1ff"],
+  ["#3a2740", "#e0a8ee"],
 ];
 const SHAPES = [
   (c: string) => <circle cx="16" cy="16" r="14" fill={c} />,
@@ -42,7 +42,7 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
         fontSize={label.length > 3 ? 8 : label.length > 2 ? 9.5 : 11.5}
         fontWeight={700}
         fill={fg}
-        fontFamily="DM Sans Variable, DM Sans, sans-serif"
+        fontFamily="Inter Variable, Inter, sans-serif"
       >
         {label}
       </text>
@@ -63,7 +63,7 @@ export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number
       alt={symbol}
       loading="lazy"
       onError={() => setBad(true)}
-      className="block flex-none rounded-full bg-white object-contain"
+      className="block flex-none rounded-full bg-surface object-contain"
     />
   );
 }
@@ -75,7 +75,7 @@ export function PairIcon({ symbols, size = 28 }: { symbols: string[]; size?: num
       {symbols.slice(0, 3).map((s, i) => (
         <span
           key={s + i}
-          className="rounded-full ring-2 ring-white"
+          className="rounded-full ring-2 ring-surface"
           style={{ marginLeft: i ? -size * 0.32 : 0, zIndex: 3 - i }}
         >
           <TokenIcon symbol={s} size={size} />

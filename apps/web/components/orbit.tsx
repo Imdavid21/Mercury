@@ -61,8 +61,8 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-full w-full" role="img" aria-label="Rated markets in orbit by grade">
         <defs>
           <radialGradient id="core-glow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#5b65dc" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#5b65dc" stopOpacity="0" />
+            <stop offset="0" stopColor="#2973ff" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#2973ff" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -78,7 +78,7 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
                 cy={C}
                 r={r}
                 fill="none"
-                stroke={occupied ? "#3b438f" : "#20275e"}
+                stroke={occupied ? "rgb(255 255 255 / 0.22)" : "rgb(255 255 255 / 0.09)"}
                 strokeWidth={1}
                 initial={{ pathLength: 0, opacity: 0 }}
                 animate={{ pathLength: 1, opacity: 1 }}
@@ -89,9 +89,9 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
                 x={C}
                 y={C - r - 5}
                 textAnchor="middle"
-                className="serif-figure"
+                className="figure"
                 fontSize={11}
-                fill={occupied ? "#c9ccf6" : "#4a5196"}
+                fill={occupied ? "rgb(255 255 255 / 0.72)" : "rgb(255 255 255 / 0.3)"}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6 + (7 - gi) * 0.05 }}
@@ -108,7 +108,7 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
           transition={{ type: "spring", stiffness: 180, damping: 18, delay: 0.15 }}
           style={{ transformOrigin: "center" }}
         >
-          <rect x={C - 26} y={C - 26} width={52} height={52} rx={14} fill="#5b65dc" />
+          <rect x={C - 26} y={C - 26} width={52} height={52} rx={14} fill="#2973ff" />
           <path
             d="M5 18V6l7 7 7-7v12"
             transform={`translate(${C - 16} ${C - 16}) scale(${32 / 24})`}
@@ -134,7 +134,7 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
         <div
-          className={`min-w-[220px] rounded-xl border border-night-rule bg-night-2/90 px-4 py-3 text-left backdrop-blur transition-opacity duration-200 ${
+          className={`min-w-[220px] rounded-2xl bg-surface/85 px-4 py-3 text-left shadow-float backdrop-blur-xl transition-opacity duration-200 ${
             activeBody ? "opacity-100" : "opacity-0"
           }`}
           aria-live="polite"
@@ -142,12 +142,12 @@ export function Orbit({ bodies }: { bodies: OrbitBody[] }) {
           {activeBody && (
             <>
               <div className="flex items-baseline justify-between gap-6">
-                <span className="text-sm font-medium text-white">{activeBody.name}</span>
-                <span className="serif-figure text-lg" style={{ color: gradeHex(activeBody.grade, "night") }}>
+                <span className="text-sm font-medium text-fg">{activeBody.name}</span>
+                <span className="figure text-lg" style={{ color: gradeHex(activeBody.grade) }}>
                   {activeBody.grade}
                 </span>
               </div>
-              <div className="num mt-0.5 text-xs text-lilac">
+              <div className="num mt-0.5 text-xs text-fg-2">
                 {activeBody.protocol}, {fmtUsd(activeBody.supplied)} supplied, {(activeBody.apy * 100).toFixed(2)}% APY
               </div>
             </>
@@ -179,7 +179,7 @@ function Body({
   const omega = 0.16 * Math.pow(R0 / r, 1.5);
   const x = useTransform(t, (s) => C + r * Math.cos(phase + s * omega));
   const y = useTransform(t, (s) => C + r * Math.sin(phase + s * omega));
-  const color = gradeHex(body.grade, "night");
+  const color = gradeHex(body.grade);
 
   return (
     <Link

@@ -53,17 +53,17 @@ export default async function Vaults() {
 
   return (
     <>
-      <section className="night cover-sky -mt-16 pt-16">
+      <section className="glow -mt-16 pt-16">
         <div className="mx-auto max-w-[1180px] px-6 pb-14 pt-14">
           <h1 className="display max-w-3xl text-[48px] leading-[1.04] text-white sm:text-[68px]">
             Three vaults. None will lend below its floor.
           </h1>
-          <p className="mt-6 max-w-[40rem] text-[17px] leading-relaxed text-lilac">
+          <p className="mt-6 max-w-[40rem] text-[17px] leading-relaxed text-fg-2">
             Each vault holds USDC and lends it only to markets graded at or above its floor. The vault contract checks the
             onchain grade before every move, so the keeper cannot place funds below it, and anyone can pull a vault out of a
             downgraded market.
           </p>
-          <div className="mt-12 overflow-x-auto rounded-[22px] border border-night-rule bg-night-2/50 px-4 py-6 sm:px-8">
+          <div className="mt-12 overflow-x-auto card px-4 py-6 sm:px-8">
             <div className="min-w-[760px]">
               <FloorScale dots={dots} />
             </div>
@@ -75,12 +75,12 @@ export default async function Vaults() {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_440px]">
           <div className="min-w-0">
             <h2 className="display text-[36px] leading-tight">On testnet now</h2>
-            <p className="mt-1 max-w-xl text-ink-2">
+            <p className="mt-1 max-w-xl text-fg-2">
               Live figures from the testnet contracts. The vaults lend into a Blend pool that Mercury grades with the same
               methodology as mainnet.
             </p>
 
-            <div className="mt-8 divide-y divide-rule border-y border-rule">
+            <div className="mt-8 divide-y divide-line border-y border-line">
               {VAULTS.map((v, i) => {
                 const tier = TIERS.find((t) => t.name === v.name)!;
                 const s = states[i];
@@ -90,7 +90,7 @@ export default async function Vaults() {
                   <div key={v.key} className="grid gap-6 py-7 sm:grid-cols-[160px_1fr]">
                     <div>
                       <h3 className="display text-[30px] leading-none">{v.name}</h3>
-                      <p className="mt-2 text-sm text-slate">
+                      <p className="mt-2 text-sm text-fg-3">
                         Floor <GradeLetter grade={tier.floor} size={17} />
                       </p>
                     </div>
@@ -100,10 +100,10 @@ export default async function Vaults() {
                         <Figure k="In the pool" v={s ? `${money(s.inPool)} USDC` : "n/a"} />
                         <Figure k="Idle buffer" v={s ? `${money(s.idle)} USDC` : "n/a"} />
                       </dl>
-                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
-                        <div className="h-full rounded-full bg-indigo" style={{ width: `${share * 100}%` }} />
+                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${share * 100}%` }} />
                       </div>
-                      <p className="mt-3 text-sm text-ink-2">
+                      <p className="mt-3 text-sm text-fg-2">
                         Caps: {fmtPct(tier.maxMarketBps / 10_000, 0)} of the vault in one market,{" "}
                         {fmtPct(tier.maxShareBps / 10_000, 0)} of any market&apos;s supply, {fmtPct(tier.bufferBps / 10_000, 0)} kept idle.{" "}
                         {testPool &&
@@ -120,8 +120,8 @@ export default async function Vaults() {
             </div>
 
             {testPool && (
-              <p className="mt-6 text-sm text-ink-2">
-                <Link href={`/markets/${testPool.id}`} className="text-indigo underline decoration-indigo/30 hover:decoration-indigo">
+              <p className="mt-6 text-sm text-fg-2">
+                <Link href={`/markets/${testPool.id}`} className="text-brand-soft underline decoration-brand/30 hover:decoration-brand">
                   See how the testnet pool is graded
                 </Link>
               </p>
@@ -140,12 +140,12 @@ export default async function Vaults() {
             <h2 className="display text-[30px] leading-tight">Keeper log</h2>
             {run && !run.skipped && !run.error ? (
               <>
-                <p className="mt-1 text-sm text-slate">Last round {fmtAgo(Math.floor(run.at / 1000))}. The keeper runs every 30 minutes.</p>
-                <ul className="mt-5 divide-y divide-rule border-y border-rule text-sm">
+                <p className="mt-1 text-sm text-fg-3">Last round {fmtAgo(Math.floor(run.at / 1000))}. The keeper runs every 30 minutes.</p>
+                <ul className="mt-5 divide-y divide-line border-y border-line text-sm">
                   {run.actions.map((a) => (
                     <li key={a.hash} className="flex items-center justify-between gap-4 py-2.5">
-                      <span className="text-ink-2">{a.label}</span>
-                      <a href={txUrl(a.hash)} className="font-mono text-xs text-indigo hover:underline">
+                      <span className="text-fg-2">{a.label}</span>
+                      <a href={txUrl(a.hash)} className="font-mono text-xs text-brand-soft hover:underline">
                         {shortId(a.hash)}
                       </a>
                     </li>
@@ -153,7 +153,7 @@ export default async function Vaults() {
                 </ul>
               </>
             ) : (
-              <p className="mt-3 text-ink-2">
+              <p className="mt-3 text-fg-2">
                 {keeper.handedOver
                   ? "No round has run on this server yet. The next scheduled round will appear here."
                   : "The keeper starts as soon as its testnet key is set and the contracts are handed to it."}
@@ -163,12 +163,12 @@ export default async function Vaults() {
 
           <div>
             <h2 className="display text-[30px] leading-tight">Contracts</h2>
-            <p className="mt-1 text-sm text-slate">
+            <p className="mt-1 text-sm text-fg-3">
               Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.
             </p>
             <ContractList entries={Object.entries(TESTNET.contracts).filter(([n]) => !BLEND_STACK.test(n))} />
             <details className="group mt-6">
-              <summary className="cursor-pointer list-none text-sm text-indigo hover:underline">
+              <summary className="cursor-pointer list-none text-sm text-brand-soft hover:underline">
                 <span className="group-open:hidden">Show the Blend test stack the workflow deploys</span>
                 <span className="hidden group-open:inline">Hide the Blend test stack</span>
               </summary>
@@ -185,12 +185,12 @@ const BLEND_STACK = /BLND|emitter|Comet|backstop|factory|Pool oracle|^Blend pool
 
 function ContractList({ entries }: { entries: [string, string][] }) {
   return (
-    <dl className="mt-5 divide-y divide-rule border-y border-rule text-sm">
+    <dl className="mt-5 divide-y divide-line border-y border-line text-sm">
       {entries.map(([name, id]) => (
         <div key={name} className="flex items-center justify-between gap-4 py-2.5">
-          <dt className="text-ink-2">{name}</dt>
+          <dt className="text-fg-2">{name}</dt>
           <dd>
-            <a href={contractUrl(id)} className="font-mono text-xs text-indigo hover:underline">
+            <a href={contractUrl(id)} className="font-mono text-xs text-brand-soft hover:underline">
               {shortId(id)}
             </a>
           </dd>
@@ -203,8 +203,8 @@ function ContractList({ entries }: { entries: [string, string][] }) {
 function Figure({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate">{k}</dt>
-      <dd className="serif-figure mt-1 text-[22px] leading-none text-ink">{v}</dd>
+      <dt className="text-xs text-fg-3">{k}</dt>
+      <dd className="figure mt-1 text-[22px] leading-none text-fg">{v}</dd>
     </div>
   );
 }

@@ -31,18 +31,18 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
 
   return (
     <div className="mx-auto max-w-[1180px] px-6 pt-10">
-      <nav className="text-sm text-slate" aria-label="Breadcrumb">
-        <Link href="/desk" className="hover:text-ink">Collateral desk</Link>
+      <nav className="text-sm text-fg-3" aria-label="Breadcrumb">
+        <Link href="/desk" className="hover:text-fg">Collateral desk</Link>
         <span className="mx-2 text-rule">/</span>
-        <span className="text-ink-2">{p.symbol}</span>
+        <span className="text-fg-2">{p.symbol}</span>
       </nav>
       <header className="mt-8">
         <div className="flex items-center gap-4">
           <TokenIcon symbol={p.symbol} size={44} />
           <h1 className="display text-[44px] leading-[1.05] sm:text-[60px]">{p.symbol}</h1>
         </div>
-        <p className="mt-3 text-[17px] text-ink-2">{p.name}, issued by {p.issuer}.</p>
-        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-ink">{lead}</p>
+        <p className="mt-3 text-[17px] text-fg-2">{p.name}, issued by {p.issuer}.</p>
+        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg">{lead}</p>
       </header>
 
       <section className="mt-8">
@@ -64,19 +64,19 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
       <div className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0">
           <h2 className="display text-[30px] leading-tight">What each factor read</h2>
-          <div className="mt-5 divide-y divide-rule border-y border-rule">
+          <div className="mt-5 divide-y divide-line border-y border-line">
             {r.factors.map((f) => (
               <div key={f.key} className="grid gap-2 py-5 sm:grid-cols-[200px_1fr]">
                 <div>
                   <h3 className="font-semibold">{f.name}</h3>
-                  <p className="text-sm text-slate">{f.score} of 100, weight {f.weight}%</p>
+                  <p className="text-sm text-fg-3">{f.score} of 100, weight {f.weight}%</p>
                 </div>
-                <p className="text-[15px] leading-relaxed text-ink-2">{f.note}</p>
+                <p className="text-[15px] leading-relaxed text-fg-2">{f.note}</p>
               </div>
             ))}
           </div>
           {!r.eligible && (
-            <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+            <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-fg-2">
               {p.symbol} grades well, but only wallets the issuer has approved can hold it. The desk contract can lend against it only once the issuer
               approves the desk&apos;s address, so it has no test token here.
             </p>
@@ -88,18 +88,18 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
             <ul className="space-y-2 text-sm">
               {p.sources.map((s) => (
                 <li key={s.url}>
-                  <a className="text-indigo hover:underline" href={s.url}>{s.label}</a>
+                  <a className="text-brand-soft hover:underline" href={s.url}>{s.label}</a>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-slate">Profile reviewed {REVIEWED}. Methodology v{ASSET_METHODOLOGY}.</p>
+            <p className="mt-3 text-xs text-fg-3">Profile reviewed {REVIEWED}. Methodology v{ASSET_METHODOLOGY}.</p>
           </section>
           {test && (
             <section>
               <h3 className="mb-3 border-b border-ink pb-2 text-[14px] font-semibold">Testnet stand-in</h3>
-              <p className="text-sm text-ink-2">
+              <p className="text-sm text-fg-2">
                 t{p.symbol} carries this grade on testnet:{" "}
-                <a className="font-mono text-xs text-indigo hover:underline" href={contractUrl(test)}>{test.slice(0, 5)}…{test.slice(-5)}</a>
+                <a className="font-mono text-xs text-brand-soft hover:underline" href={contractUrl(test)}>{test.slice(0, 5)}…{test.slice(-5)}</a>
               </p>
             </section>
           )}

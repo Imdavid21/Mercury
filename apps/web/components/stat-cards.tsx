@@ -22,13 +22,13 @@ export function StatCards({ items }: { items: { label: string; value: number; fo
           whileInView="show"
           viewport={{ once: true }}
           custom={i}
-          className="rounded-[14px] border border-rule bg-white px-5 py-[18px]"
+          className="card px-6 py-5"
         >
-          <span className="text-[13px] text-slate">{it.label}</span>
-          <b className="serif-figure mt-1 block text-[32px] font-medium leading-tight text-ink">
+          <span className="text-[13px] text-fg-3">{it.label}</span>
+          <b className="figure mt-2 block text-[40px] leading-none text-fg">
             <Ticker value={it.value} format={fmt[it.format]} />
           </b>
-          <span className="text-[12.5px] text-slate">{it.note}</span>
+          <span className="mt-2 block text-[13px] text-fg-3">{it.note}</span>
         </motion.div>
       ))}
     </div>

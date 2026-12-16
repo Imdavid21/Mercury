@@ -33,15 +33,15 @@ export default async function Desk() {
 
   return (
     <>
-      <section className="night cover-sky -mt-16 pt-16">
+      <section className="glow -mt-16 pt-16">
         <div className="mx-auto max-w-[1180px] px-6 pb-16 pt-14">
           <h1 className="display max-w-4xl text-[46px] leading-[1.04] text-white sm:text-[68px]">Borrow against tokenized treasuries, at the size their grade allows.</h1>
-          <p className="mt-6 max-w-[42rem] text-[17px] leading-relaxed text-lilac">
+          <p className="mt-6 max-w-[42rem] text-[17px] leading-relaxed text-fg-2">
             Stellar holds over <b className="font-semibold text-white">$3B</b> of tokenized funds and bonds, and about{" "}
             <b className="font-semibold text-white">$2M</b> of it works as lending collateral. The desk grades each asset, checks its price
             against several oracles, and lends USDC up to a limit set by the grade. A downgrade lowers the limit at once.
           </p>
-          <p className="mt-4 text-[13px] text-lilac/70">
+          <p className="mt-4 text-[13px] text-fg-3">
             Figures from RedStone&apos;s July 2026 report, via{" "}
             <a className="underline decoration-white/30 hover:decoration-white" href="https://crypto.news/stellars-3b-rwa-market-faces-a-2m-defi-gap/">
               crypto.news
@@ -55,11 +55,11 @@ export default async function Desk() {
         <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="display text-[36px] leading-tight">Collateral grades</h2>
-            <p className="mt-1 max-w-xl text-ink-2">Real assets on Stellar mainnet, graded with methodology v{ASSET_METHODOLOGY}. The grade sets how much USDC each one can borrow.</p>
+            <p className="mt-1 max-w-xl text-fg-2">Real assets on Stellar mainnet, graded with methodology v{ASSET_METHODOLOGY}. The grade sets how much USDC each one can borrow.</p>
           </div>
         </div>
-        <div className="overflow-hidden rounded-[14px] border border-rule bg-white">
-          <div className="hidden h-11 grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] items-center gap-4 border-b border-rule px-5 text-[13px] text-slate md:grid">
+        <div className="overflow-hidden card">
+          <div className="hidden h-11 grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] items-center gap-4 border-b border-line px-5 text-[13px] text-fg-3 md:grid">
             <span>Asset</span>
             <span>Grade</span>
             <span className="text-right">Can borrow</span>
@@ -71,24 +71,24 @@ export default async function Desk() {
             <Link
               key={r.symbol}
               href={`/desk/${r.symbol}`}
-              className="grid min-h-[68px] grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-3 border-b border-rule px-4 py-2.5 last:border-0 hover:bg-lavender/40 md:grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] md:gap-4 md:px-5"
+              className="grid min-h-[68px] grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-3 border-b border-line px-4 py-2.5 last:border-0 hover:bg-brand/15 md:grid-cols-[minmax(0,2.2fr)_70px_96px_110px_minmax(0,1.3fr)_110px] md:gap-4 md:px-5"
             >
               <span className="flex min-w-0 items-center gap-3.5">
                 <TokenIcon symbol={r.symbol} size={30} />
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <b className="font-semibold text-ink">{r.symbol}</b>
-                  <em className="truncate text-[13px] not-italic text-slate">{r.profile.name}</em>
+                  <b className="font-semibold text-fg">{r.symbol}</b>
+                  <em className="truncate text-[13px] not-italic text-fg-3">{r.profile.name}</em>
                 </span>
               </span>
               <GradeMark grade={r.grade} />
-              <span className="text-right font-semibold tabular-nums text-ink">{Math.round(r.ltv * 100)}%</span>
-              <span className="hidden text-ink-2 md:block">{REDEEM[r.profile.redemption]}</span>
+              <span className="text-right font-semibold tabular-nums text-fg">{Math.round(r.ltv * 100)}%</span>
+              <span className="hidden text-fg-2 md:block">{REDEEM[r.profile.redemption]}</span>
               <span className={`hidden text-[13.5px] md:block ${r.eligible ? "text-good" : "text-weak"}`}>{r.eligible ? "Yes, transfers freely" : "Only with issuer approval"}</span>
-              <span className="hidden text-right tabular-nums text-ink-2 md:block">{r.profile.stellarUsd === null ? "Not published" : usd(r.profile.stellarUsd)}</span>
+              <span className="hidden text-right tabular-nums text-fg-2 md:block">{r.profile.stellarUsd === null ? "Not published" : usd(r.profile.stellarUsd)}</span>
             </Link>
           ))}
         </div>
-        <p className="mt-3 text-[13px] text-slate">
+        <p className="mt-3 text-[13px] text-fg-3">
           &quot;Can borrow&quot; is the loan-to-value at that grade: AAA 90%, AA 85%, A 75%, BBB 60%, below BBB nothing.
         </p>
       </section>
@@ -97,7 +97,7 @@ export default async function Desk() {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_440px]">
           <div className="min-w-0">
             <h2 className="display text-[36px] leading-tight">The desk on testnet</h2>
-            <p className="mt-1 max-w-xl text-ink-2">
+            <p className="mt-1 max-w-xl text-fg-2">
               Test tokens stand in for USDY, deJAAA and CETES. Each carries the grade of the real asset, published to the Mercury Ratings contract,
               and the desk reads it before every loan.
             </p>
@@ -114,14 +114,14 @@ export default async function Desk() {
               </div>
             )}
             <h3 className="mt-10 text-[17px] font-semibold">What happens on a downgrade</h3>
-            <ol className="mt-3 space-y-2 text-[15px] leading-relaxed text-ink-2">
+            <ol className="mt-3 space-y-2 text-[15px] leading-relaxed text-fg-2">
               <li>1. The rater publishes the new grade to the Mercury Ratings contract.</li>
               <li>2. Every loan against that asset gets the lower limit on its next read. No migration, no admin call.</li>
               <li>3. A loan now above its liquidation line can be repaid in part by anyone, who takes collateral at a 3% discount, up to half the debt per call.</li>
             </ol>
-            <p className="mt-4 text-[14px] text-slate">The testnet deploy runs this end to end: a tUSDY loan at the AA limit, a downgrade to BBB, then a liquidation.{" "}
+            <p className="mt-4 text-[14px] text-fg-3">The testnet deploy runs this end to end: a tUSDY loan at the AA limit, a downgrade to BBB, then a liquidation.{" "}
               {deskId() && (
-                <a className="text-indigo hover:underline" href={contractUrl(deskId())}>
+                <a className="text-brand-soft hover:underline" href={contractUrl(deskId())}>
                   See the desk contract and its history
                 </a>
               )}

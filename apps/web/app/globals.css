@@ -1,63 +1,59 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
-  /* Paper: the reading surface */
-  --color-paper: #f5f3ee;
-  --color-paper-2: #edeae2;
-  --color-rule: #dcd7cb;
-  --color-ink: #122056;
-  --color-ink-2: #3a4370;
-  --color-slate: #5e6587;
+  /* Surfaces, from the page down to a raised control */
+  --color-bg: #15181a;
+  --color-surface: #222529;
+  --color-raised: #2e3135;
+  --color-line: rgb(255 255 255 / 0.08);
 
-  /* Night: the cover and instrument panels */
-  --color-night: #0b1033;
-  --color-night-2: #141a4a;
-  --color-night-rule: #262d66;
+  /* Text */
+  --color-fg: #fafafa;
+  --color-fg-2: rgb(255 255 255 / 0.72);
+  --color-fg-3: rgb(255 255 255 / 0.56);
 
   /* Brand */
-  --color-indigo: #5b65dc;
-  --color-indigo-deep: #2a3190;
-  --color-lilac: #c9ccf6;
-  --color-lavender: #e4e1fa;
+  --color-brand: #2973ff;
+  --color-brand-soft: #5792ff;
 
-  /* Grade inks on paper */
-  --color-good: #2e7d5b;
-  --color-fair: #946a10;
-  --color-weak: #b4532a;
-  --color-bad: #a8323e;
+  /* Grade bands */
+  --color-good: #45b8aa;
+  --color-fair: #ffb13d;
+  --color-weak: #ff8a5c;
+  --color-bad: #ff7792;
 
-  /* Grade inks on night */
-  --color-good-n: #9fe0c1;
-  --color-fair-n: #f0cf84;
-  --color-weak-n: #f4ae8e;
-  --color-bad-n: #f28c98;
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
+  --shadow-float: 0 28px 70px -14px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  color-scheme: light;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.5;
+  letter-spacing: -0.011em;
+  font-optical-sizing: auto;
 }
 
 ::selection {
-  background: #5b65dc33;
+  background: rgb(41 115 255 / 0.35);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-indigo);
+  outline: 2px solid var(--color-brand-soft);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 a {
@@ -68,31 +64,90 @@ a {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Newsreader carries optical sizes: tighter and higher contrast at display sizes. */
+/* Large titles are light and tight, the way system titles are set at display sizes. */
 .display {
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  letter-spacing: -0.018em;
-  font-weight: 400;
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
 }
 
-.serif-figure {
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.01em;
+.figure {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 300;
+  letter-spacing: -0.03em;
 }
 
-.night {
-  background: var(--color-night);
-  color: #ffffff;
-  color-scheme: dark;
+/* One soft pool of brand light behind a page's first screen. */
+.glow {
+  background: radial-gradient(70% 55% at 75% -10%, rgb(41 115 255 / 0.2) 0%, rgb(41 115 255 / 0) 70%);
 }
 
-.cover-sky {
-  background:
-    radial-gradient(90% 70% at 78% 45%, #2a3190 0%, rgba(42, 49, 144, 0) 70%),
-    linear-gradient(180deg, #0b1033 0%, #0d1340 100%);
+@layer components {
+  /* A resting surface: colour for depth, a hairline for definition. */
+  .card {
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.07);
+  }
+
+  /* Translucent bar material for headers and tab bars. */
+  .material {
+    background: rgb(21 24 26 / 0.72);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0 1.25rem;
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      transform 220ms var(--ease-apple),
+      background-color 200ms var(--ease-apple),
+      opacity 200ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-soft);
+  }
+  .btn-secondary {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--color-fg);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.16);
+  }
+
+  .field {
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.07);
+    padding: 0.6rem 1rem;
+    font-size: 15px;
+    color: var(--color-fg);
+    transition: background-color 200ms var(--ease-apple);
+  }
+  .field:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .field::placeholder {
+    color: var(--color-fg-3);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

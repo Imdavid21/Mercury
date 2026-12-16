@@ -55,7 +55,7 @@ export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
       <button
         type="button"
         onClick={() => setSort({ key, dir: on ? (sort.dir === 1 ? -1 : 1) : -1 })}
-        className={`text-right transition-colors ${on ? "text-ink" : "hover:text-ink"}`}
+        className={`text-right transition-colors ${on ? "text-fg" : "hover:text-fg"}`}
         aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
       >
         {label}
@@ -81,7 +81,7 @@ export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
           value={proto}
           onChange={(e) => setProto(e.target.value)}
           aria-label="Protocol"
-          className="rounded-full border border-rule bg-white px-4 py-[9px] text-[14px] text-ink focus:outline-indigo"
+          className="field"
         >
           <option value="all">All protocols</option>
           {protocols.map((p) => (
@@ -96,14 +96,14 @@ export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search a pool or asset"
           aria-label="Search markets"
-          className="min-w-[180px] flex-1 rounded-full border border-rule bg-white px-4 py-[9px] text-[14px] text-ink placeholder:text-slate/70 focus:outline-indigo"
+          className="field min-w-[180px] flex-1"
         />
       </div>
 
-      <div className="overflow-hidden rounded-[14px] border border-rule bg-white">
-        <div className="hidden h-11 grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)] items-center gap-4 border-b border-rule px-5 text-[13px] text-slate md:grid">
+      <div className="flex flex-col gap-2">
+        <div className="hidden h-9 grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)] items-center gap-4 px-6 text-[13px] text-fg-3 md:grid">
           <span>Market</span>
-          <button type="button" onClick={() => setSort({ key: "grade", dir: sort.key === "grade" ? (sort.dir === 1 ? -1 : 1) : -1 })} className={`text-left ${sort.key === "grade" ? "text-ink" : "hover:text-ink"}`}>
+          <button type="button" onClick={() => setSort({ key: "grade", dir: sort.key === "grade" ? (sort.dir === 1 ? -1 : 1) : -1 })} className={`text-left ${sort.key === "grade" ? "text-fg" : "hover:text-fg"}`}>
             Grade{sort.key === "grade" ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
           </button>
           {th("apy", "Supply APY")}
@@ -118,39 +118,38 @@ export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...spring, delay: Math.min(i, 12) * 0.02 }}
-            whileHover={{ backgroundColor: "#f3f1fb" }}
-            className="relative border-b border-rule last:border-0"
+            className="card relative overflow-hidden transition-colors duration-200 hover:bg-raised"
           >
             <Link
               href={`/markets/${r.id}`}
-              className={`grid min-h-[68px] grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-3 px-4 py-2.5 md:gap-4 md:px-5 md:grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)]`}
+              className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_64px_72px] items-center gap-3 px-4 py-3 md:grid-cols-[minmax(0,2.3fr)_80px_96px_104px_120px_minmax(0,1.3fr)] md:gap-4 md:px-6"
             >
               <span className="flex min-w-0 items-center gap-3.5">
                 <PairIcon symbols={r.symbols} />
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <b className="truncate font-semibold text-ink">{r.name}</b>
-                  <em className="text-[13px] not-italic text-slate">{r.protocol}</em>
+                  <b className="truncate font-medium text-fg">{r.name}</b>
+                  <em className="text-[13px] not-italic text-fg-3">{r.protocol}</em>
                 </span>
               </span>
               <GradeMark grade={r.grade} />
-              <span className="text-right font-semibold tabular-nums text-ink">{pct(r.apy)}</span>
-              <span className="hidden text-right tabular-nums text-ink-2 md:block">{fmtUsd(r.supplied)}</span>
+              <span className="text-right font-medium tabular-nums text-fg">{pct(r.apy)}</span>
+              <span className="hidden text-right tabular-nums text-fg-2 md:block">{fmtUsd(r.supplied)}</span>
               <span className="hidden items-center justify-end gap-2 md:flex">
-                <span className="h-1.5 w-12 overflow-hidden rounded-full bg-paper-2">
+                <span className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
                   <motion.span
-                    className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-weak" : r.utilization > 0.8 ? "bg-fair" : "bg-indigo"}`}
+                    className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-weak" : r.utilization > 0.8 ? "bg-fair" : "bg-brand"}`}
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(100, r.utilization * 100)}%` }}
                     transition={spring}
                   />
                 </span>
-                <span className="w-12 text-right tabular-nums text-ink-2">{pct(r.utilization, 0)}</span>
+                <span className="w-12 text-right tabular-nums text-fg-2">{pct(r.utilization, 0)}</span>
               </span>
-              <span className={`hidden truncate text-[13.5px] md:block ${r.capped ? "text-weak" : "text-slate"}`}>{r.risk}</span>
+              <span className={`hidden truncate text-[13.5px] md:block ${r.capped ? "text-weak" : "text-fg-3"}`}>{r.risk}</span>
             </Link>
           </motion.div>
         ))}
-        {!shown.length && <div className="px-5 py-9 text-center text-slate">No market matches. Clear the search or pick another grade band.</div>}
+        {!shown.length && <div className="card px-5 py-10 text-center text-fg-3">No market matches. Clear the search or pick another grade band.</div>}
       </div>
     </div>
   );
