@@ -33,7 +33,7 @@ const fmtUsd = (n: number) =>
 const pct = (n: number, d = 2) => `${(n * 100).toFixed(d)}%`;
 
 export function RatingsBoard({ rows }: { rows: BoardRow[] }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "grade", dir: -1 });
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "supplied", dir: -1 });
   const [band, setBand] = useState<Band>("all");
   const [proto, setProto] = useState("all");
   const [q, setQ] = useState("");
