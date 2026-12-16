@@ -72,7 +72,7 @@ const PRICING_EASE: Record<AssetClass, number> = {
 };
 
 export const STALE_PRICE_SECONDS = 24 * 3600;
-/** Backstop cover under this caps the grade at BB. */
+/** Backstop cover under this caps the grade at BBB, and under a quarter of it at BB. */
 export const MIN_BACKSTOP_COVER = 0.01;
 /** Size gates: a market must be at least this large to be rated above the grade next to it. */
 export const SIZE_GATES: { usd: number; grade: Grade }[] = [
@@ -195,6 +195,7 @@ export function coverScore(cover: number) {
 }
 
 export function backstopFactor(i: MarketInputs): FactorResult {
+  if (i.backstopRead === false) return unread("backstop", "Backstop coverage", WEIGHTS.backstop, 40);
   if (i.hasBackstop === false) {
     return {
       key: "backstop",
@@ -349,9 +350,12 @@ export function caps(i: MarketInputs): Cap[] {
   if (unpriced.length) out.push({ grade: "B", reason: `No oracle price for ${unpriced.map((c) => c.symbol).join(", ")}` });
   const stale = col.filter((c) => c.priceAge !== null && c.priceAge > STALE_PRICE_SECONDS);
   if (stale.length) out.push({ grade: "B", reason: `Price older than 24 hours for ${stale.map((c) => c.symbol).join(", ")}` });
-  if (i.hasBackstop !== false) {
+  if (i.backstopRead === false) {
+    // counted in the partial-data cap below
+  } else if (i.hasBackstop !== false) {
     const cover = backstopCover(i);
-    if (cover < MIN_BACKSTOP_COVER) out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under the 1% minimum` });
+    if (cover < MIN_BACKSTOP_COVER / 4) out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under 0.25%` });
+    else if (cover < MIN_BACKSTOP_COVER) out.push({ grade: "BBB", reason: `Backstop covers ${pct(cover)} of borrowing, under 1%` });
   } else if (!i.supplyOnly) {
     out.push({ grade: "BB", reason: "No backstop stands in front of lenders" });
   }

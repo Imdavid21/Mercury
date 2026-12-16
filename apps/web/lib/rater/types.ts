@@ -48,6 +48,8 @@ export interface MarketInputs {
   };
   /** False for protocols with no first-loss backstop at all. */
   hasBackstop?: boolean;
+  /** False when the protocol has a backstop that Mercury cannot read yet. */
+  backstopRead?: boolean;
   /** False when Mercury cannot yet read this protocol's oracle and collateral. */
   fullData?: boolean;
   /** Borrowing switched off for this market: lenders carry no borrower credit risk. */

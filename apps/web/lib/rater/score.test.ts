@@ -76,9 +76,9 @@ describe("rate", () => {
     expect(r.caps[0].reason).toContain("USTRY");
   });
 
-  it("caps backstop cover under 1% at BB", () => {
-    const r = rate(inputs({ backstop: { valueUsd: 30_000, q4wShare: 0 } }));
-    expect(r.gradeIndex).toBeLessThanOrEqual(3);
+  it("caps backstop cover under 1% at BBB and under 0.25% at BB", () => {
+    expect(rate(inputs({ backstop: { valueUsd: 30_000, q4wShare: 0 } })).gradeIndex).toBeLessThanOrEqual(4);
+    expect(rate(inputs({ backstop: { valueUsd: 5_000, q4wShare: 0 } })).gradeIndex).toBeLessThanOrEqual(3);
   });
 
   it("caps a market with very little USDC supplied at B", () => {

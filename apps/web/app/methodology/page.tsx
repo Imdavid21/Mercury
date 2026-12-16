@@ -17,8 +17,8 @@ const CAPS: [string, string][] = [
   ["Pool frozen or in setup", "D"],
   ["Pool on ice, collateral unpriced, or a price older than 24 hours", "B"],
   ["Less than $25K of USDC supplied", "B"],
-  ["Less than $250K supplied, backstop under 1%, no backstop, no own audit, protocol incident, or partial data", "BB"],
-  ["Less than $1M supplied, or the pool itself exploited in the last twelve months", "BBB"],
+  ["Less than $250K supplied, backstop under 0.25%, no backstop, no own audit, protocol incident, or partial data", "BB"],
+  ["Less than $1M supplied, backstop under 1%, or the pool itself exploited in the last twelve months", "BBB"],
 ];
 
 const SCALE: [string, string][] = [

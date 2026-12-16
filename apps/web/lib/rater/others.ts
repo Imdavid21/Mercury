@@ -15,6 +15,10 @@ const ALULA_MARKETS = [
   { id: "CCA56KMCEEAK2SGMHNU7TYJUO7GP5KSDTTFB6ZS2NQY7VQ3SKWLMTEB4", name: "Alula main market" },
   { id: "CBP76I2FRMUKYKIYYBKN3DH7TSWMFAJF2WTDC7Q2OHQFBIVWP7CAAI5Q", name: "Alula market (retiring)" },
 ];
+const BLNT_POOLS = [
+  { id: "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7", name: "BLNT Fixed Pool V3" },
+  { id: "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D", name: "BLNT YieldBlent" },
+];
 const SLENDER_POOL = "CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2";
 const D7 = 1e7;
 const a = (id: string) => new Address(id).toScVal();
@@ -79,6 +83,18 @@ async function alula(rpcUrl: string, market: { id: string; name: string }): Prom
   return null;
 }
 
+/** BLNT V3 extends Blend's storage, so its pools are read with direct calls: supply and debt times their 12-decimal rates. */
+async function blnt(rpcUrl: string, pool: { id: string; name: string }): Promise<MarketInputs | null> {
+  const list = await viewOn<string[]>(rpcUrl, pool.id, "get_reserve_list");
+  if (!list.includes(USDC)) return null;
+  const r = await viewOn<{ data: { b_rate: bigint; b_supply: bigint; d_rate: bigint; d_supply: bigint } }>(rpcUrl, pool.id, "get_reserve", [a(USDC)]);
+  const S12 = 1_000_000_000_000n;
+  const supplied = n((BigInt(r.data.b_supply) * BigInt(r.data.b_rate)) / S12);
+  const borrowed = n((BigInt(r.data.d_supply) * BigInt(r.data.d_rate)) / S12);
+  const m = base({ pool: pool.id, poolName: pool.name, protocol: "BLNT V3", supplied, borrowed });
+  return { ...m, hasBackstop: true, backstopRead: false };
+}
+
 async function slender(rpcUrl: string): Promise<MarketInputs> {
   const reserve = await viewOn<{ reserve_type: [string, string, string] }>(rpcUrl, SLENDER_POOL, "get_reserve", [a(USDC)]);
   const [, sToken, debtToken] = reserve.reserve_type;
@@ -96,6 +112,7 @@ export async function readOtherProtocols(rpcUrl: string, hash: (i: MarketInputs)
     { label: "peridot", run: () => peridot(rpcUrl) },
     ...ALULA_MARKETS.map((m) => ({ label: `alula ${m.id.slice(0, 5)}`, run: () => alula(rpcUrl, m) })),
     { label: "slender", run: () => slender(rpcUrl) },
+    ...BLNT_POOLS.map((p) => ({ label: `blnt ${p.id.slice(0, 5)}`, run: () => blnt(rpcUrl, p) })),
   ];
   const markets: MarketRating[] = [];
   const errors: { pool: string; error: string }[] = [];
