@@ -6,7 +6,7 @@ import { TokenIcon } from "@/components/token-icon";
 import { view } from "@/lib/chain/soroban";
 import { PROFILES } from "@/lib/assets/profiles";
 import { ASSET_METHODOLOGY, rateAsset } from "@/lib/assets/score";
-import { TESTNET, deskId } from "@/lib/testnet";
+import { TESTNET, contractUrl, deskId } from "@/lib/testnet";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Collateral desk" };
@@ -119,7 +119,13 @@ export default async function Desk() {
               <li>2. Every loan against that asset gets the lower limit on its next read. No migration, no admin call.</li>
               <li>3. A loan now above its liquidation line can be repaid in part by anyone, who takes collateral at a 3% discount, up to half the debt per call.</li>
             </ol>
-            <p className="mt-4 text-[14px] text-slate">The testnet deploy runs this end to end: a tUSDY loan at the AA limit, a downgrade to BBB, then a liquidation. The transactions are listed on the vaults page.</p>
+            <p className="mt-4 text-[14px] text-slate">The testnet deploy runs this end to end: a tUSDY loan at the AA limit, a downgrade to BBB, then a liquidation.{" "}
+              {deskId() && (
+                <a className="text-indigo hover:underline" href={contractUrl(deskId())}>
+                  See the desk contract and its history
+                </a>
+              )}
+            </p>
           </div>
           <div className="lg:sticky lg:top-24 lg:self-start">
             <DeskPanel grades={grades} />
