@@ -41,8 +41,8 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
           <TokenIcon symbol={p.symbol} size={44} />
           <h1 className="display text-[44px] leading-[1.05] sm:text-[60px]">{p.symbol}</h1>
         </div>
-        <p className="mt-3 text-[17px] text-fg-2">{p.name}, issued by {p.issuer}.</p>
-        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg">{lead}</p>
+        <p className="mt-2 text-fg-3">{p.name}, issued by {p.issuer}</p>
+        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">{lead}</p>
       </header>
 
       <section className="mt-8">
@@ -57,54 +57,29 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
             { label: "price sources", value: String(p.priceSources.length) },
           ]}
           flags={[...r.caps.map((c) => `${c.reason}, capped at ${c.grade}`), ...(r.eligible ? [] : ["Only issuer-approved wallets can hold it"])]}
-          factors={r.factors.map((f) => ({ name: f.name, score: f.score, weight: f.weight, note: `${f.weight}% of the score` }))}
+          factors={r.factors.map((f) => ({ name: f.name, score: f.score, weight: f.weight, note: f.note }))}
         />
       </section>
 
-      <div className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="min-w-0">
-          <h2 className="display text-[30px] leading-tight">What each factor read</h2>
-          <div className="mt-5 divide-y divide-line border-y border-line">
-            {r.factors.map((f) => (
-              <div key={f.key} className="grid gap-2 py-5 sm:grid-cols-[200px_1fr]">
-                <div>
-                  <h3 className="font-semibold">{f.name}</h3>
-                  <p className="text-sm text-fg-3">{f.score} of 100, weight {f.weight}%</p>
-                </div>
-                <p className="text-[15px] leading-relaxed text-fg-2">{f.note}</p>
-              </div>
-            ))}
-          </div>
-          {!r.eligible && (
-            <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-fg-2">
-              {p.symbol} grades well, but only wallets the issuer has approved can hold it. The desk contract can lend against it only once the issuer
-              approves the desk&apos;s address, so it has no test token here.
-            </p>
-          )}
-        </section>
-        <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start">
-          <section>
-            <h3 className="mb-3 border-b border-line pb-3 text-[14px] font-semibold">Sources</h3>
-            <ul className="space-y-2 text-sm">
-              {p.sources.map((s) => (
-                <li key={s.url}>
-                  <a className="text-brand-soft hover:underline" href={s.url}>{s.label}</a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-fg-3">Profile reviewed {REVIEWED}. Methodology v{ASSET_METHODOLOGY}.</p>
-          </section>
-          {test && (
-            <section>
-              <h3 className="mb-3 border-b border-line pb-3 text-[14px] font-semibold">Testnet stand-in</h3>
-              <p className="text-sm text-fg-2">
-                t{p.symbol} carries this grade on testnet:{" "}
-                <a className="font-mono text-xs text-brand-soft hover:underline" href={contractUrl(test)}>{test.slice(0, 5)}…{test.slice(-5)}</a>
-              </p>
-            </section>
-          )}
-        </aside>
-      </div>
+      <section className="mt-10 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm text-fg-3">
+        <span>Sources</span>
+        {p.sources.map((src) => (
+          <a key={src.url} className="text-brand-soft hover:underline" href={src.url}>
+            {src.label}
+          </a>
+        ))}
+        {test && (
+          <a className="text-brand-soft hover:underline" href={contractUrl(test)}>
+            t{p.symbol} on testnet
+          </a>
+        )}
+        <span>Reviewed {REVIEWED}, methodology v{ASSET_METHODOLOGY}</span>
+      </section>
+      {!r.eligible && (
+        <p className="mt-6 max-w-2xl text-[15px] text-fg-2">
+          Only wallets the issuer approves can hold {p.symbol}, so the desk has no test token for it.
+        </p>
+      )}
     </div>
   );
 }

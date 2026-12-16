@@ -58,10 +58,8 @@ export default async function Vaults() {
           <h1 className="display max-w-3xl text-[48px] leading-[1.04] text-white sm:text-[68px]">
             Three vaults. None will lend below its floor.
           </h1>
-          <p className="mt-6 max-w-[40rem] text-[17px] leading-relaxed text-fg-2">
-            Each vault holds USDC and lends it only to markets graded at or above its floor. The vault contract checks the
-            onchain grade before every move, so the keeper cannot place funds below it, and anyone can pull a vault out of a
-            downgraded market.
+          <p className="mt-5 max-w-[34rem] text-[17px] text-fg-2">
+            Each vault lends USDC only to markets graded at or above its floor, checked onchain before every move.
           </p>
           <div className="mt-12 overflow-x-auto card px-4 py-6 sm:px-8">
             <div className="min-w-[760px]">
@@ -74,11 +72,7 @@ export default async function Vaults() {
       <section className="mx-auto max-w-[1180px] px-6 pt-16">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_440px]">
           <div className="min-w-0">
-            <h2 className="display text-[36px] leading-tight">On testnet now</h2>
-            <p className="mt-1 max-w-xl text-fg-2">
-              Live figures from the testnet contracts. The vaults lend into a Blend pool that Mercury grades with the same
-              methodology as mainnet.
-            </p>
+            <h2 className="display text-[36px] leading-tight">Vaults</h2>
 
             <div className="mt-8 divide-y divide-line border-y border-line">
               {VAULTS.map((v, i) => {
@@ -104,13 +98,12 @@ export default async function Vaults() {
                         <div className="h-full rounded-full bg-brand" style={{ width: `${share * 100}%` }} />
                       </div>
                       <p className="mt-3 text-sm text-fg-2">
-                        Caps: {fmtPct(tier.maxMarketBps / 10_000, 0)} of the vault in one market,{" "}
-                        {fmtPct(tier.maxShareBps / 10_000, 0)} of any market&apos;s supply, {fmtPct(tier.bufferBps / 10_000, 0)} kept idle.{" "}
+                        {fmtPct(tier.maxMarketBps / 10_000, 0)} max per market, {fmtPct(tier.bufferBps / 10_000, 0)} kept idle.{" "}
                         {testPool &&
                           (eligible ? (
-                            <span>The testnet pool is {testPool.grade}, so it qualifies.</span>
+                            <span>Testnet pool is {testPool.grade}, so it qualifies.</span>
                           ) : (
-                            <span className="text-weak">The testnet pool is {testPool.grade}, below the floor, so the vault stays out.</span>
+                            <span className="text-weak">Testnet pool is {testPool.grade}, below the floor, so the vault stays out.</span>
                           ))}
                       </p>
                     </div>

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { deskNext, type DeskStep } from "@/lib/flow";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
 import { Action, Segmented, spring } from "./ui";
@@ -60,6 +61,11 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
     void refresh();
   }, [refresh]);
 
+  const suggested = deskNext({ signedIn: !!w.session, asset: bal.asset, usdc: bal.usdc, posted: num(pos?.collateral.find((c) => c.asset === token)?.amount), debt: num(pos?.debt), limit: num(pos?.limit) });
+  useEffect(() => {
+    setAmount(suggested.amount > 0 ? String(suggested.amount) : "");
+  }, [suggested.step, suggested.amount]);
+
   const act = async (label: string, fn: () => Promise<string>) => {
     setStatus({ kind: "working" });
     try {
@@ -85,6 +91,43 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
   const posted = num(pos?.collateral.find((c) => c.asset === token)?.amount);
   const scale = Math.max(line, debt, limit, 1) * 1.1;
   const busy = status.kind === "working";
+  const next = deskNext({ signedIn: !!w.session, asset: bal.asset, usdc: bal.usdc, posted, debt, limit });
+  const LABEL: Record<DeskStep, string> = {
+    signin: "Sign in",
+    claim: `Get test t${sym}`,
+    post: `Post t${sym} as collateral`,
+    borrow: "Borrow USDC",
+    repay: "Repay",
+    withdraw: `Take back t${sym}`,
+    done: "Nothing left to do",
+  };
+  const HINT: Record<DeskStep, string> = {
+    signin: "Sign in with a passkey. Test tokens are free.",
+    claim: "Claim free test tokens to use as collateral.",
+    post: "Lock your tokens in the desk to open a borrow limit.",
+    borrow: `Your grade allows up to ${money(limit)} USDC.`,
+    repay: "Pay the loan back to free your collateral.",
+    withdraw: "Your loan is clear. Take the collateral back.",
+    done: "Claim test USDC to repay the loan.",
+  };
+  const run = () => {
+    const a = units ?? 0n;
+    switch (next.step) {
+      case "claim":
+        return act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }));
+      case "post":
+        return act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: a }));
+      case "borrow":
+        return act(`Borrowed ${amount} USDC`, () => w.call(desk, "borrow", { from: me, amount: a }));
+      case "repay":
+        return act(`Repaid ${amount} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: a }));
+      case "withdraw":
+        return act(`Took back ${amount} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: a }));
+      default:
+        return;
+    }
+  };
+  const takesAmount = ["post", "borrow", "repay", "withdraw"].includes(next.step);
 
   return (
     <div className="overflow-hidden card">
@@ -134,24 +177,15 @@ export function DeskPanel({ grades }: { grades: Record<string, { grade: string; 
               </p>
             </div>
 
-            <Amount value={amount} onChange={setAmount} unit={amount && units ? "" : ""} />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Action disabled={busy || !units || num(units ?? 0n) > bal.asset} onClick={() => act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }))}>
-                Post t{sym}
-              </Action>
-              <Action primary disabled={busy || !units || num(units ?? 0n) > limit - debt + 1e-7} onClick={() => act(`Borrowed ${amount} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }))}>
-                Borrow USDC
-              </Action>
-              <Action disabled={busy || !units || debt === 0} onClick={() => act(`Repaid ${amount} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }))}>
-                Repay
-              </Action>
-              <Action disabled={busy || !units || num(units ?? 0n) > posted} onClick={() => act(`Withdrew ${amount} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }))}>
-                Withdraw t{sym}
-              </Action>
-            </div>
-            <button type="button" disabled={busy} onClick={() => act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3">
-              Claim 1,000 test t{sym}
-            </button>
+            <p className="mt-5 text-[15px] text-fg-2">{HINT[next.step]}</p>
+            {takesAmount && <Amount value={amount} onChange={setAmount} />}
+            {next.step !== "done" && (
+              <div className="mt-3">
+                <Action primary disabled={busy || (takesAmount && !units)} onClick={run}>
+                  {LABEL[next.step]}
+                </Action>
+              </div>
+            )}
           </>
         ) : (
           <>

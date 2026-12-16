@@ -3,7 +3,9 @@
 import { motion } from "motion/react";
 import { GRADES, type Grade } from "@/lib/rater/types";
 import { gradeHex } from "./grade";
-import { Meter, Ticker, rise, spring } from "./ui";
+import CountUp from "./reactbits/CountUp";
+import SpotlightCard from "./reactbits/SpotlightCard";
+import { Meter, rise, spring } from "./ui";
 
 export interface CardFactor {
   name: string;
@@ -33,11 +35,10 @@ export function RatingCard({
   const color = gradeHex(grade);
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={spring}
-        className="card relative overflow-hidden rounded-panel p-8"
+      <SpotlightCard
+        className="relative"
+        intensity={0.1}
+        style={{ "--spotlight-card-surface": "var(--color-surface)", "--spotlight-card-shadow": "inset 0 0 0 0.5px rgb(255 255 255 / 0.07)" } as React.CSSProperties}
       >
         <div
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-[0.22] blur-3xl"
@@ -55,7 +56,7 @@ export function RatingCard({
           </div>
           <div className="text-right">
             <b className="figure block text-[52px] leading-none text-fg">
-              <Ticker value={score} format={(v) => Math.round(v).toString()} />
+              <CountUp to={score} duration={1.2} trigger="load" />
               <span className="text-[22px] text-fg-3"> / 100</span>
             </b>
             <span className="text-[14px] text-fg-2">methodology score</span>
@@ -95,7 +96,7 @@ export function RatingCard({
             ))}
           </div>
         )}
-      </motion.div>
+      </SpotlightCard>
 
       <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-3">
         {factors.map((f, i) => (

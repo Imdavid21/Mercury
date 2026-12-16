@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { vaultNext } from "@/lib/flow";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
@@ -66,6 +67,11 @@ export function VaultDesk() {
       setStatus({ kind: "error", message: msg.length > 180 ? `${msg.slice(0, 180)}…` : msg });
     }
   };
+
+  const step = vaultNext({ signedIn: !!w.session, usdc: pos?.usdc ?? 0, deposited: pos?.value ?? 0 });
+  useEffect(() => {
+    setAmount(step.amount > 0 ? String(step.amount) : "");
+  }, [step.step, step.amount]);
 
   const units = toUnits(amount);
   const canDeposit = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.usdc;
@@ -138,48 +144,36 @@ export function VaultDesk() {
               <Stat k="Faucet" v={pos ? (pos.wait > 0 ? `in ${Math.ceil(pos.wait / 60)} min` : "ready") : "…"} />
             </dl>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <label className="flex flex-1 items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
-                <span className="sr-only">Amount in USDC</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="Amount"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                  className="num h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
-                />
-                <span className="text-sm text-fg-3">USDC</span>
-              </label>
-              <div className="flex gap-2">
-                <Action disabled={!canDeposit || status.kind === "working"} onClick={deposit} primary>
-                  Deposit
-                </Action>
-                <Action disabled={!canWithdraw || status.kind === "working"} onClick={withdraw}>
-                  Withdraw
+            {step.step === "claim" ? (
+              <div className="mt-6">
+                <p className="mb-3 text-[15px] text-fg-2">Claim free test USDC to deposit.</p>
+                <Action primary disabled={status.kind === "working" || (pos?.wait ?? 0) > 0} onClick={claim}>
+                  Get test USDC
                 </Action>
               </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              <button
-                type="button"
-                onClick={claim}
-                disabled={status.kind === "working" || (pos?.wait ?? 0) > 0}
-                className="text-brand-soft underline decoration-brand/30 hover:decoration-brand disabled:text-fg-3 disabled:no-underline"
-              >
-                Claim 1,000 test USDC
-              </button>
-              {pos && pos.usdc > 0 && (
-                <button type="button" className="text-fg-3 hover:text-fg" onClick={() => setAmount(String(pos.usdc))}>
-                  Use all {money(pos.usdc)}
-                </button>
-              )}
-              {pos && pos.value > 0 && (
-                <button type="button" className="text-fg-3 hover:text-fg" onClick={() => setAmount(pos.value.toFixed(7))}>
-                  Withdraw everything
-                </button>
-              )}
-            </div>
+            ) : (
+              <div className="mt-6">
+                <label className="flex items-center rounded-2xl bg-white/[0.06] px-4 transition-colors focus-within:bg-white/10 focus-within:ring-2 focus-within:ring-brand/60">
+                  <span className="sr-only">Amount in USDC</span>
+                  <input
+                    inputMode="decimal"
+                    placeholder="Amount"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                    className="num h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
+                  />
+                  <span className="text-sm text-fg-3">USDC</span>
+                </label>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Action primary={step.step === "deposit"} disabled={!canDeposit || status.kind === "working"} onClick={deposit}>
+                    Deposit
+                  </Action>
+                  <Action primary={step.step === "withdraw"} disabled={!canWithdraw || status.kind === "working"} onClick={withdraw}>
+                    Withdraw
+                  </Action>
+                </div>
+              </div>
+            )}
 
             <AnimatePresence mode="wait">
               {status.kind !== "idle" && (
