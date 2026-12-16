@@ -35,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <span className="font-semibold text-ink">Product</span>
                   <a className="text-slate hover:text-ink" href="/">Ratings</a>
                   <a className="text-slate hover:text-ink" href="/vaults">Vaults</a>
+                  <a className="text-slate hover:text-ink" href="/desk">Collateral desk</a>
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className="font-semibold text-ink">Method</span>

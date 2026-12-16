@@ -1,10 +1,14 @@
 # Mercury
 
-Credit ratings for Stellar lending markets, and USDC vaults that only lend to markets that hold their grade.
+Credit ratings for Stellar lending, used in two places: USDC vaults that only lend to markets that hold their grade, and a collateral desk that lends USDC against tokenized treasuries up to a limit their grade sets.
 
 Mercury reads every USDC supply market in Blend's v2 and v2.1 reward zones on mainnet, plus the pools in Blend's official deployment list and the Templar Precept registry, scores each one from onchain data, and publishes a letter grade. Three vaults (Prime, Core, Yield) lend USDC through those markets. Each vault has a grade floor that its contract enforces: the keeper proposes allocations, and the vault rejects any market below the floor. When a held market is downgraded, anyone can pull the vault out of it.
 
 Built for Stellar Hacks: Full Orbit.
+
+## The collateral desk
+
+Stellar holds over $3B of tokenized funds and bonds, and about $2M of it is used as lending collateral (RedStone, July 2026). The desk grades each asset (USDY, deJAAA, CETES, BENJI) with methodology v0.2: underlying credit, price integrity, redemption, and wrapper. `mercury_desk` lends USDC against posted collateral up to its guarded price times a loan-to-value read from the asset's onchain grade (AAA 90%, AA 85%, A 75%, BBB 60%, below BBB nothing). A downgrade lowers every limit at once, and anyone can liquidate a loan above its line at a 3% discount, half the debt per call. On testnet, faucet tokens stand in for the real assets and carry their grades. BENJI only moves between issuer-approved wallets, so it is graded but not accepted.
 
 ## What is finished and what is not
 
@@ -15,6 +19,7 @@ Built for Stellar Hacks: Full Orbit.
 | `mercury_vault`, `mercury_ratings`, `price_guard`, `blend_adapter`, `mock_feed`, `test_usdc` contracts | Written and tested, including a full round trip through a real Blend v2 pool in tests. |
 | Testnet deployment | Run by the `Deploy testnet` workflow. Contract IDs and transaction hashes land in `apps/web/lib/deployments.testnet.json` and on the Vaults page. |
 | Keeper and onchain rating publication | Built. `/api/keeper/run` refreshes the testnet feeds, publishes every grade to `mercury_ratings` in one `publish_batch`, rebalances each vault within its caps and exits markets below the floor. A GitHub Actions schedule calls it every 30 minutes. It runs once `KEEPER_SECRET` is set in the Vercel project and the contracts are handed to that key (see below). |
+| Collateral desk | Working on testnet. Contract with 9 tests, deployed by the workflow with three graded test assets and a full borrow, downgrade and liquidation run. `/desk` lets anyone claim test assets, post, borrow, repay and lend. |
 | Wallet and passkey sign-in | Working on testnet. Passkeys create a smart account through the Stellar smart account kit; Freighter, xBull, Lobstr and others connect through Stellar Wallets Kit. The Vaults page lets a signed-in account claim test USDC, deposit and withdraw. |
 
 Testnet uses `test_usdc`, a faucet token that pays any address 1,000 test USDC once an hour, a Blend pool deployed by the workflow from Blend's published WASMs, and `mock_feed` contracts as price feeds. None of that touches mainnet.
@@ -58,7 +63,8 @@ contracts/
   price_guard            median of SEP-40 feeds with freshness and spread checks
   blend_adapter          supplies vault USDC to Blend v2 pools and forks
   mock_feed              admin-set SEP-40 feed for tests and testnet only
-  test_usdc              testnet faucet token
+  test_usdc              testnet faucet token, also used for test asset stand-ins
+  mercury_desk           USDC loans against tokenized assets, sized by grade
 apps/web/scripts/deploy-testnet.ts  deploys the full testnet stack and runs the demo flow
 ```
 
@@ -69,6 +75,7 @@ apps/web/scripts/deploy-testnet.ts  deploys the full testnet stack and runs the 
 | `mercury_vault` | `deposit`, `withdraw`, `rebalance(targets)`, `exit_market(market)`, `total_assets`, `allocations`, SEP-41 token functions |
 | `mercury_ratings` | `publish`, `publish_batch`, `get`, `grade_of(market, max_age)`, `markets` |
 | `price_guard` | `price(token)`, `feeds(token)`, `set_config(token, config)` |
+| `mercury_desk` | `lend`, `redeem`, `post`, `unpost`, `borrow`, `repay`, `liquidate`, `position`, `ltv_of` |
 | `blend_adapter` | `supply`, `withdraw`, `balance`, `market_supply` |
 
 Grades are stored as numbers: 0 D, 1 CCC, 2 B, 3 BB, 4 BBB, 5 A, 6 AA, 7 AAA.

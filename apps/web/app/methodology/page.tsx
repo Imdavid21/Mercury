@@ -137,6 +137,16 @@ export default function Methodology() {
       </div>
 
       <section className="mt-16 max-w-[44rem]">
+        <h2 className="display text-[30px] leading-tight">Grading collateral for the desk</h2>
+        <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
+          Tokenized assets use a separate methodology, v0.2, with four factors: underlying credit (35%), price integrity (25%), redemption (20%),
+          and wrapper and issuer (20%). An asset priced in another currency is capped at A, one with a single price source at BBB, and one with
+          under $1M tokenized on Stellar at BB. The grade sets the desk&apos;s loan-to-value: AAA 90%, AA 85%, A 75%, BBB 60%, below BBB nothing.
+          Each asset&apos;s report on the desk lists the sources behind its inputs.
+        </p>
+      </section>
+
+      <section className="mt-16 max-w-[44rem]">
         <h2 className="display text-[30px] leading-tight">Why oracle integrity carries the most weight</h2>
         <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
           In February 2026 about $10M was drained from a Blend lending pool. Its collateral token was priced from a DEX

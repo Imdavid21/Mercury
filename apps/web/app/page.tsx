@@ -104,6 +104,20 @@ export default async function Home() {
         </section>
       )}
 
+      <section className="mx-auto max-w-[1180px] px-6 pt-14">
+        <Link href="/desk" className="group grid items-center gap-6 overflow-hidden rounded-[18px] border border-rule bg-white p-7 transition-colors hover:border-indigo sm:grid-cols-[1fr_auto]">
+          <div>
+            <h2 className="display text-[30px] leading-tight text-ink">$3B of tokenized treasuries sit on Stellar. About $2M works as collateral.</h2>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+              The collateral desk grades USDY, deJAAA, CETES and BENJI, and lends USDC against them up to a limit their grade sets.
+            </p>
+          </div>
+          <span className="justify-self-start rounded-full bg-indigo px-5 py-2.5 text-[14px] font-semibold text-white group-hover:bg-indigo-deep sm:justify-self-end">
+            Open the desk
+          </span>
+        </Link>
+      </section>
+
       <section id="board" className="mx-auto max-w-[1180px] scroll-mt-24 px-6 pt-16">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>

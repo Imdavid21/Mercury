@@ -10,12 +10,13 @@ import { SignInButton } from "./wallet/sign-in";
 const NAV = [
   { href: "/", label: "Ratings" },
   { href: "/vaults", label: "Vaults" },
+  { href: "/desk", label: "Desk" },
   { href: "/methodology", label: "Methodology" },
 ];
 
 export function SiteHeader() {
   const path = usePathname();
-  const onNight = path === "/" || path === "/vaults";
+  const onNight = path === "/" || path === "/vaults" || path === "/desk";
   const { scrollY } = useScroll();
   const [edge, setEdge] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => setEdge(y > 24));
