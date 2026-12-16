@@ -32,6 +32,7 @@ export interface History {
 
 const EMPTY: History = { series: {}, actions: [], since: null };
 let cached: { at: number; h: History } | null = null;
+export let lastHistoryError: string | null = null;
 let inflight: Promise<History> | null = null;
 
 async function read(): Promise<History> {
@@ -100,9 +101,13 @@ export async function getHistory(): Promise<History> {
   inflight ??= read()
     .then((h) => {
       cached = { at: Date.now(), h };
+      lastHistoryError = null;
       return h;
     })
-    .catch(() => cached?.h ?? EMPTY)
+    .catch((e) => {
+      lastHistoryError = (e as Error)?.message ?? String(e);
+      return cached?.h ?? EMPTY;
+    })
     .finally(() => {
       inflight = null;
     });
