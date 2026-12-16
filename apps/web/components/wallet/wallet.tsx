@@ -182,6 +182,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       if (!session) throw new Error("Sign in first.");
       if (session.kind === "passkey") {
         const kit = await loadPasskeyKit();
+        // The kit can drop its connection (expired or re-verified session) while the app still shows the account.
+        // Reconnect to the same account before signing; this asks for the passkey once.
+        if (!kit.isConnected || kit.contractId !== session.address) {
+          const r = await kit.connectWallet({ contractId: session.address });
+          if (!r?.contractId) throw new Error("Your passkey session ended. Sign in again.");
+        }
         const client = await clientFor(contractId, kit.deployerPublicKey);
         const tx = await client[method](args);
         const r = await kit.signAndSubmit(tx);
