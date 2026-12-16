@@ -1,6 +1,6 @@
 import type { BoardRow } from "@/components/ratings-board";
 import type { OrbitBody } from "@/components/orbit";
-import { backstopCover, statusLabel } from "@/lib/rater/score";
+import { activeCollateral, backstopCover, statusLabel } from "@/lib/rater/score";
 import { GRADES, type MarketRating } from "@/lib/rater/types";
 
 export function toRow(m: MarketRating): BoardRow {
@@ -18,7 +18,30 @@ export function toRow(m: MarketRating): BoardRow {
     cover: cover === Infinity ? null : cover,
     status: statusLabel(m.inputs.status),
     capped: m.caps.length > 0,
+    symbols: ["USDC", ...topCollateral(m).filter((s) => s.toUpperCase() !== "USDC")].slice(0, 3),
+    risk: mainRisk(m),
   };
+}
+
+function topCollateral(m: MarketRating) {
+  return activeCollateral(m.inputs.collateral)
+    .sort((a, b) => b.suppliedUsd * b.cFactor - a.suppliedUsd * a.cFactor)
+    .map((c) => c.symbol);
+}
+
+/** A few words on what holds the grade down: the binding cap, or the weakest factor. */
+export function mainRisk(m: MarketRating) {
+  if (m.caps.length) {
+    const r = m.caps.slice().sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade))[0].reason;
+    if (/on ice/i.test(r)) return "Borrowing paused";
+    if (/frozen|setup/i.test(r)) return "Pool not live";
+    if (/backstop/i.test(r)) return "Thin backstop";
+    if (/supplied/i.test(r)) return "Small market";
+    if (/price/i.test(r)) return "Stale or missing price";
+    return r;
+  }
+  const weakest = m.factors.filter((f) => f.measured && f.score !== null).sort((a, b) => (a.score as number) - (b.score as number))[0];
+  return weakest ? `Weakest: ${weakest.name.toLowerCase()}` : "n/a";
 }
 
 export function toBody(m: MarketRating): OrbitBody {

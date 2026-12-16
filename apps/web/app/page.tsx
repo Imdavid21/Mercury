@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Orbit } from "@/components/orbit";
 import { RatingsBoard } from "@/components/ratings-board";
 import { toBody, toRow } from "@/lib/board";
+import { findings } from "@/lib/findings";
+import { StatCards } from "@/components/stat-cards";
 import { fmtAgo, fmtUsd } from "@/lib/format";
 import { status } from "@/lib/keeper/run";
 import { getSnapshot, type Snapshot } from "@/lib/rater/blend";
@@ -25,6 +27,11 @@ export default async function Home() {
   }
   const markets = snap?.markets ?? [];
   const supplied = markets.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
+  const ig = markets.filter((m) => m.gradeIndex >= 4).length;
+  const igUsd = markets.filter((m) => m.gradeIndex >= 4).reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
+  const apys = markets.map((m) => m.inputs.market.supplyApy).sort((a, b) => a - b);
+  const median = apys.length ? apys[Math.floor(apys.length / 2)] : 0;
+  const notes = findings(markets);
   const keeper = status();
   const last = keeper.lastRun;
 
@@ -52,22 +59,57 @@ export default async function Home() {
                 Open a vault
               </Link>
             </div>
-            <p className="num mt-10 text-sm text-lilac/80">
-              {snap
-                ? `${markets.length} mainnet markets rated, ${fmtUsd(supplied)} of USDC supplied. Last read ${fmtAgo(snap.readAt)}.`
-                : "Mainnet data is loading."}
-            </p>
+            {snap ? (
+              <p className="mt-10 max-w-[34rem] text-[15px] leading-relaxed text-lilac">
+                <b className="font-semibold text-white">{markets.length}</b> mainnet markets rated, holding{" "}
+                <b className="font-semibold text-white">{fmtUsd(supplied)}</b> of USDC.{" "}
+                <b className="font-semibold text-white">{ig}</b> grade BBB or above. Read {fmtAgo(snap.readAt)}.
+              </p>
+            ) : (
+              <p className="mt-10 text-sm text-lilac/80">Mainnet data is loading.</p>
+            )}
           </div>
           <Orbit bodies={markets.map(toBody)} />
         </div>
       </section>
 
-      <section id="board" className="mx-auto max-w-[1180px] scroll-mt-24 px-6 pt-20">
+      {snap && (
+        <section className="mx-auto max-w-[1180px] px-6 pt-14">
+          <StatCards
+            items={[
+              { label: "Markets rated", value: markets.length, format: "int", note: "Blend v2, v2.1, Templar Precept" },
+              { label: "USDC supplied", value: supplied, format: "usd", note: "Across every rated market" },
+              { label: "Rated BBB or above", value: supplied ? igUsd / supplied : 0, format: "pct", note: `${ig} of ${markets.length} markets` },
+              { label: "Median supply APY", value: median, format: "pct2", note: "Before any vault fee" },
+            ]}
+          />
+          {notes.length > 0 && (
+            <div className="mt-14">
+              <h2 className="display text-[32px] leading-tight">What the board shows today</h2>
+              <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+                {notes.map((n) => (
+                  <div key={n.headline} className="rounded-[14px] border border-rule bg-white p-5">
+                    <h3 className="text-[17px] font-semibold leading-snug text-ink">{n.headline}</h3>
+                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-2">{n.body}</p>
+                    {n.href && (
+                      <Link href={n.href} className="mt-3 inline-block text-[14px] font-semibold text-indigo hover:underline">
+                        Open the market
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section id="board" className="mx-auto max-w-[1180px] scroll-mt-24 px-6 pt-16">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="display text-[40px] leading-tight">Rating board</h2>
             <p className="mt-1 max-w-xl text-ink-2">
-              USDC supply markets on Blend v2, Blend v2.1 and Templar Precept. Select a grade to filter, or a column to sort.
+              Every USDC supply market on Blend v2, Blend v2.1 and Templar Precept. Sort by any column, or open a market for its full report.
             </p>
           </div>
           {snap && <p className="num text-sm text-slate">Read from mainnet {fmtAgo(snap.readAt)}</p>}

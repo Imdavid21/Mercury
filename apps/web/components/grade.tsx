@@ -47,3 +47,13 @@ export function GradeLetter({
     </span>
   );
 }
+
+/** A grade as plain type with one small tier dot, for tables and lists. */
+export function GradeMark({ grade, surface = "paper", className = "" }: { grade: Grade; surface?: Surface; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-[7px] text-[14px] font-semibold tabular-nums ${surface === "night" ? "text-white" : "text-ink"} ${className}`}>
+      <i className="h-[7px] w-[7px] flex-none rounded-full" style={{ background: gradeHex(grade, surface) }} aria-hidden />
+      {grade}
+    </span>
+  );
+}

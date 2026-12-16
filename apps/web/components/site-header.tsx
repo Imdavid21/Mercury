@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useMotionValueEvent, useScroll } from "motion/react";
+import { useState } from "react";
 import { Mark } from "./mark";
 import { SignInButton } from "./wallet/sign-in";
 
@@ -15,10 +16,21 @@ const NAV = [
 export function SiteHeader() {
   const path = usePathname();
   const onNight = path === "/" || path === "/vaults";
+  const { scrollY } = useScroll();
+  const [edge, setEdge] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => setEdge(y > 24));
+  const isOn = (href: string) => (href === "/" ? path === "/" || path.startsWith("/markets") : path.startsWith(href));
   return (
+    <>
     <header
-      className={`sticky top-0 z-30 border-b backdrop-blur-md ${
-        onNight ? "border-night-rule bg-night/85 text-white" : "border-rule bg-paper/85 text-ink"
+      className={`sticky top-0 z-30 border-b transition-[background-color,border-color,backdrop-filter] duration-300 ${
+        onNight
+          ? edge
+            ? "border-night-rule bg-night/80 text-white backdrop-blur-md"
+            : "border-transparent bg-transparent text-white"
+          : edge
+            ? "border-rule bg-paper/85 text-ink backdrop-blur-md"
+            : "border-transparent bg-paper text-ink"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-6 px-6">
@@ -30,7 +42,7 @@ export function SiteHeader() {
         </Link>
         <nav className="hidden items-center gap-1 text-[14px] md:flex">
           {NAV.map((n) => {
-            const on = n.href === "/" ? path === "/" || path.startsWith("/markets") : path.startsWith(n.href);
+            const on = isOn(n.href);
             return (
               <Link
                 key={n.href}
@@ -53,13 +65,18 @@ export function SiteHeader() {
         </nav>
         <SignInButton tone={onNight ? "night" : "paper"} />
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-4 pb-2 text-[14px] md:hidden">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`rounded-full px-3 py-1.5 ${onNight ? "text-lilac" : "text-slate"}`}>
-            {n.label}
-          </Link>
-        ))}
-      </nav>
     </header>
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-rule bg-paper/90 px-2 pt-2.5 backdrop-blur-md md:hidden"
+      style={{ paddingBottom: "calc(10px + env(safe-area-inset-bottom))" }}
+      aria-label="Sections"
+    >
+      {NAV.map((n) => (
+        <Link key={n.href} href={n.href} className={`px-3 py-1.5 text-[13px] font-semibold ${isOn(n.href) ? "text-indigo" : "text-slate"}`}>
+          {n.label}
+        </Link>
+      ))}
+    </nav>
+    </>
   );
 }

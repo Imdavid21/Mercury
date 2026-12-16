@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScoreBuild } from "@/components/score-build";
-import { Seal } from "@/components/seal";
-import { rationale } from "@/lib/board";
+import { RatingCard } from "@/components/rating-card";
+import { PairIcon } from "@/components/token-icon";
+import { rationale, toRow } from "@/lib/board";
 import { explorer, fmtAgo, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { getMarket } from "@/lib/rater/blend";
 import { CLASS_LABEL } from "@/lib/rater/classify";
-import { activeCollateral, statusLabel } from "@/lib/rater/score";
+import { activeCollateral, backstopCover, statusLabel } from "@/lib/rater/score";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const i = m.inputs;
   const net = i.network ?? "mainnet";
   const col = activeCollateral(i.collateral).sort((a, b) => b.suppliedUsd * b.cFactor - a.suppliedUsd * a.cFactor);
+  const cover = backstopCover(i);
   const totalPower = col.reduce((a, c) => a + c.suppliedUsd * c.cFactor, 0);
   const explorerFor = (cid: string) =>
     net === "testnet" ? `https://stellar.expert/explorer/testnet/contract/${cid}` : explorer(cid);
@@ -42,42 +44,40 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <span className="text-ink-2">{i.poolName}</span>
       </nav>
 
-      <header className="mt-8 grid items-center gap-10 border-b border-rule pb-12 lg:grid-cols-[1fr_auto]">
-        <div>
-          <h1 className="display text-[48px] leading-[1.05] sm:text-[64px]">{i.poolName}</h1>
-          <p className="mt-3 text-[17px] text-ink-2">
-            USDC supply on {i.protocol}, {net}. Pool {statusLabel(i.status).toLowerCase()}.
-          </p>
-          <p className="mt-6 max-w-[38rem] text-[17px] leading-relaxed text-ink">{rationale(m)}</p>
-          <dl className="num mt-8 grid max-w-xl grid-cols-3 gap-6">
-            <Fact k="Supply APY" v={fmtPct(i.market.supplyApy)} />
-            <Fact k="USDC supplied" v={fmtUsd(i.market.suppliedUsd)} />
-            <Fact k="Utilization" v={fmtPct(i.market.utilization, 1)} />
-          </dl>
+      <header className="mt-8">
+        <div className="flex items-center gap-4">
+          <PairIcon symbols={toRow(m).symbols} size={40} />
+          <h1 className="display text-[44px] leading-[1.05] sm:text-[60px]">{i.poolName}</h1>
         </div>
-        <div className="justify-self-center lg:justify-self-end">
-          <Seal
-            grade={m.grade}
-            score={m.score}
-            factors={m.factors.map((f) => ({ name: f.name, weight: f.weight, score: f.score }))}
-          />
-        </div>
+        <p className="mt-3 text-[17px] text-ink-2">
+          USDC supply on {i.protocol}, {net}. Pool {statusLabel(i.status).toLowerCase()}.
+        </p>
+        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-ink">{rationale(m)}</p>
       </header>
+
+      <section className="mt-8">
+        <RatingCard
+          grade={m.grade}
+          score={m.score}
+          rawScore={m.rawScore}
+          stats={[
+            { label: "supply APY", value: fmtPct(i.market.supplyApy) },
+            { label: "USDC supplied", value: fmtUsd(i.market.suppliedUsd) },
+            { label: "utilization", value: fmtPct(i.market.utilization, 1) },
+            { label: "backstop cover", value: cover === Infinity ? "no borrowing" : fmtPct(cover, 1) },
+          ]}
+          flags={m.caps.map((c) => `${c.reason}, capped at ${c.grade}`)}
+          factors={m.factors.map((f) => ({
+            name: f.name,
+            score: f.score,
+            weight: f.weight,
+            note: f.lines[0] ? `${f.lines[0].label}: ${f.lines[0].value}` : f.measured ? "" : "Not scored yet",
+          }))}
+        />
+      </section>
 
       <div className="mt-12 grid gap-14 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          {m.caps.length > 1 && (
-            <section className="mb-12 rounded-xl border border-weak/30 bg-weak/[0.05] px-5 py-4">
-              <h2 className="text-[15px] font-semibold text-weak">Every cap that applies</h2>
-              <ul className="mt-2 space-y-1 text-[14px] text-ink-2">
-                {m.caps.map((c) => (
-                  <li key={c.reason}>
-                    {c.reason}. The highest grade this allows is <span className="serif-figure text-ink">{c.grade}</span>.
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           <section>
             <h2 className="display text-[30px] leading-tight">How the score is built</h2>
@@ -189,20 +189,18 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
               let anyone recompute the grade.
             </p>
           </Panel>
+          <Panel title="Embed this grade">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/badge/${m.id}`} alt={`Mercury grade ${m.grade}`} height={28} className="h-7" />
+            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-rule bg-white p-2.5 font-mono text-[11px] leading-relaxed text-ink-2">{`<a href="https://mercury-ten-brown.vercel.app/markets/${m.id}"><img src="https://mercury-ten-brown.vercel.app/badge/${m.id}" alt="Mercury grade" height="28"></a>`}</pre>
+            <p className="pt-1 text-xs text-slate">The badge always shows the current grade.</p>
+          </Panel>
         </aside>
       </div>
     </div>
   );
 }
 
-function Fact({ k, v }: { k: string; v: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-slate">{k}</dt>
-      <dd className="serif-figure mt-1 text-[28px] leading-none text-ink">{v}</dd>
-    </div>
-  );
-}
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
