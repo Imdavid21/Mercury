@@ -63,7 +63,8 @@ async function read(): Promise<History> {
       throw e;
     }
     events.push(...res.events);
-    if (res.events.length < 200) break;
+    // RPC scans a bounded ledger window per request, so a short or empty page can still have more after it.
+    if (!res.cursor || res.cursor === cursor) break;
     cursor = res.cursor;
   }
 
