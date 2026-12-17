@@ -9,6 +9,7 @@ import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
 import { Action, spring } from "./ui";
 import { useWallet } from "./wallet/wallet";
+import { ExtLink } from "@/components/ext-link";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -211,15 +212,15 @@ export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string,
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
+              className={`mt-4 rounded-lg px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
             >
               {status.kind === "working" && (next.step === "claim" ? "Sending test funds. This takes about 20 seconds." : "Confirm on your device, then wait a few seconds for the ledger to close.")}
               {status.kind === "done" && (
                 <>
                   {status.label}.{" "}
-                  <a className="underline" href={txUrl(status.hash)}>
+                  <ExtLink className="underline" href={txUrl(status.hash)}>
                     View transaction
-                  </a>
+                  </ExtLink>
                 </>
               )}
               {status.kind === "error" && status.message}
@@ -233,7 +234,7 @@ export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string,
 
 function Amount({ value, onChange }: { value: string; onChange: (v: string) => void; unit?: string }) {
   return (
-    <label className="mt-3 flex items-center rounded-[10px] bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
+    <label className="mt-3 flex items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
       <span className="sr-only">Amount</span>
       <input
         inputMode="decimal"

@@ -6,6 +6,7 @@ import { getTestFunds } from "@/lib/test-funds";
 import { deskId, txUrl, usdcId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
+import { ExtLink } from "@/components/ext-link";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -80,7 +81,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
             Lent: {money(bal.lent)} USDC. In your account: {money(bal.usdc)} USDC.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <label className="flex flex-1 items-center rounded-[10px] bg-surface px-4 ring-1 ring-line-2 focus-within:ring-2 focus-within:ring-brand">
+            <label className="flex flex-1 items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 focus-within:ring-2 focus-within:ring-brand">
               <span className="sr-only">Amount in USDC</span>
               <input
                 inputMode="decimal"
@@ -112,9 +113,9 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
         <p role="status" className={`mt-3 text-[13px] ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}.{" "}
           {msg.hash && (
-            <a className="underline" href={txUrl(msg.hash)}>
+            <ExtLink className="underline" href={txUrl(msg.hash)}>
               View transaction
-            </a>
+            </ExtLink>
           )}
         </p>
       )}

@@ -11,8 +11,10 @@ import { getSnapshot } from "@/lib/rater/blend";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 import { TESTNET, contractUrl } from "@/lib/testnet";
 import "./globals.css";
+import { ExtLink } from "@/components/ext-link";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mercury-ten-brown.vercel.app"),
   title: { default: "Mercury · Credit ratings for Stellar lending", template: "%s · Mercury" },
   description:
     "Independent credit ratings for every USDC lending market on Stellar, published onchain, with vaults and a borrowing desk that act on them.",
@@ -53,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
                 <div className="max-w-xs">
                   <div className="flex items-center gap-2.5 text-[17px] font-semibold text-white">
-                    <span className="grid h-7 w-7 place-items-center rounded-[6px] bg-white text-navy">
+                    <span className="grid h-7 w-7 place-items-center rounded-sm bg-white text-navy">
                       <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
                     </span>
                     Mercury
@@ -63,11 +65,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {FOOT.map((col) => (
                   <div key={col.title} className="flex flex-col gap-2.5">
                     <span className="font-medium text-white">{col.title}</span>
-                    {col.links.map(([label, href]) => (
-                      <Link key={label} href={href} className="hover:text-white">
-                        {label}
-                      </Link>
-                    ))}
+                    {col.links.map(([label, href]) =>
+                      href.startsWith("http") ? (
+                        <ExtLink key={label} href={href} className="hover:text-white">
+                          {label}
+                        </ExtLink>
+                      ) : (
+                        <Link key={label} href={href} className="hover:text-white">
+                          {label}
+                        </Link>
+                      ),
+                    )}
                   </div>
                 ))}
               </div>

@@ -8,6 +8,7 @@ import { TokenIcon } from "@/components/token-icon";
 import { getTestFunds } from "@/lib/test-funds";
 import { useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
+import { ExtLink } from "@/components/ext-link";
 
 
 interface State {
@@ -88,6 +89,13 @@ export function AccountView() {
 
   useEffect(() => {
     void load();
+    const again = () => document.visibilityState === "visible" && void load();
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
   }, [load]);
 
   if (!w.session) {
@@ -166,9 +174,9 @@ export function AccountView() {
         <p className={`mt-2 px-4 text-[13px] ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}{" "}
           {msg.hash && (
-            <a href={txUrl(msg.hash)} className="underline">
+            <ExtLink href={txUrl(msg.hash)} className="underline">
               View transaction
-            </a>
+            </ExtLink>
           )}
         </p>
       )}

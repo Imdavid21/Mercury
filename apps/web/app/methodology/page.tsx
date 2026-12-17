@@ -2,7 +2,7 @@ import { PROTOCOLS } from "@/lib/rater/protocols";
 import { WEIGHTS } from "@/lib/rater/score";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 
-export const metadata = { title: "Methodology", description: "How Mercury grades Stellar lending markets: six weighted factors, hard caps, and a public record for every protocol." };
+export const metadata = { title: "Methodology", description: "How Mercury grades Stellar lending markets: six weighted factors, hard caps, and a public record for every protocol.", alternates: { canonical: "/methodology" } };
 
 const FACTORS = [
   { name: "Oracle integrity", weight: WEIGHTS.oracle, measured: "How fresh the pool oracle's price is for each collateral asset, weighted by borrowing power, with a discount for assets that are hard to price from deep markets." },
@@ -45,7 +45,7 @@ export default function Methodology() {
       </p>
 
       <div className="card mt-10 overflow-x-auto">
-        <table className="table w-full min-w-[640px] text-[14px]">
+        <table className="table w-full min-w-[640px] text-[14px]" aria-label="Scoring factors and weights">
           <thead>
             <tr>
               <th className="!pl-6">Factor</th>
@@ -97,7 +97,7 @@ export default function Methodology() {
           <h2 className="text-[17px] font-semibold">Protocol records</h2>
           <p className="mt-1 text-[13px] text-fg-3">The security factor&apos;s inputs, reviewed 16 Dec 2026. Onchain data cannot show these, so each one links to its source.</p>
         </div>
-        <table className="table mt-3 w-full min-w-[760px] text-[14px]">
+        <table className="table mt-3 w-full min-w-[760px] text-[14px]" aria-label="Protocol records">
           <thead>
             <tr>
               <th className="!pl-6">Protocol</th>
@@ -114,7 +114,7 @@ export default function Methodology() {
                   <td className="!pl-6">
                     <span className="flex items-center gap-2 font-medium">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.logo} alt="" width={18} height={18} className="rounded-[6px]" />
+                      <img src={p.logo} alt="" width={18} height={18} className="rounded-sm" />
                       {p.name}
                     </span>
                   </td>

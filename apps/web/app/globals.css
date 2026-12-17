@@ -34,6 +34,12 @@
   --color-weak-tint: #fbf1e2;
   --color-bad-tint: #fbe9e6;
 
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 20px;
   --radius-card: 14px;
   --radius-panel: 18px;
   --shadow-card: 0 1px 2px rgb(11 19 36 / 0.04), 0 0 0 1px rgb(11 19 36 / 0.06);

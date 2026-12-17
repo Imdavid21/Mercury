@@ -9,12 +9,14 @@ import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
 import { TESTNET, VAULTS, contractUrl, deskId, txUrl } from "@/lib/testnet";
+import { ExtLink } from "@/components/ext-link";
+import { soft } from "@/lib/soft";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
 /** Room for a background keeper round started by nudgeKeeper. */
 export const maxDuration = 300;
-export const metadata = { title: "Earn", description: "USDC vaults that only lend to Stellar markets graded at or above their floor." };
+export const metadata = { title: "Earn", description: "USDC vaults that only lend to Stellar markets graded at or above their floor.", alternates: { canonical: "/earn" } };
 
 async function vaultState(id: string, source: string, pool: string) {
   try {
@@ -32,7 +34,7 @@ async function vaultState(id: string, source: string, pool: string) {
 const BLEND_STACK = /BLND|emitter|Comet|backstop|factory|Pool oracle|^Blend pool$/;
 
 export default async function Earn() {
-  const [main, test, history] = await Promise.all([getSnapshot().catch(() => null), getTestnetSnapshot().catch(() => null), getHistory()]);
+  const [main, test, history] = await Promise.all([getSnapshot().catch(soft("mainnet snapshot")), getTestnetSnapshot().catch(soft("testnet snapshot")), getHistory()]);
   const pool = TESTNET.contracts["Blend pool"];
   nudgeKeeper(history.latest);
   const testPool = test?.markets.find((m) => m.id === pool) ?? null;
@@ -43,8 +45,8 @@ export default async function Earn() {
   const desk = deskId();
   const [deskCfg, deskUtil] = desk && source
     ? await Promise.all([
-        view<{ rate_bps: number }>(desk, "config", [], source).catch(() => null),
-        view<number>(desk, "utilization_bps", [], source).catch(() => null),
+        view<{ rate_bps: number }>(desk, "config", [], source).catch(soft("desk config")),
+        view<number>(desk, "utilization_bps", [], source).catch(soft("desk utilization")),
       ])
     : [null, null];
 
@@ -109,9 +111,9 @@ export default async function Earn() {
                   <span className="text-fg-2">
                     {names.get(a.pool) ?? shortId(a.pool)} {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}
                   </span>
-                  <a href={txUrl(a.tx)} className="text-[13px] text-brand hover:underline">
+                  <ExtLink href={txUrl(a.tx)} className="text-[13px] text-brand hover:underline">
                     View transaction
-                  </a>
+                  </ExtLink>
                 </li>
               ))}
             </ul>
@@ -132,9 +134,9 @@ export default async function Earn() {
                   <div key={name} className="flex items-center justify-between gap-4 py-2">
                     <dt className="text-fg-2">{name}</dt>
                     <dd>
-                      <a href={contractUrl(id)} className="num text-[13px] text-brand hover:underline">
+                      <ExtLink href={contractUrl(id)} className="num text-[13px] text-brand hover:underline">
                         {shortId(id)}
-                      </a>
+                      </ExtLink>
                     </dd>
                   </div>
                 ))}

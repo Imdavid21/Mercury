@@ -5,6 +5,8 @@ import { TokenIcon } from "@/components/token-icon";
 import { PROFILES, REVIEWED } from "@/lib/assets/profiles";
 import { ASSET_METHODOLOGY, rateAsset } from "@/lib/assets/score";
 import { contractUrl, deskAssets } from "@/lib/testnet";
+import { ExtLink } from "@/components/ext-link";
+import { fmtUsd } from "@/lib/format";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
@@ -13,13 +15,18 @@ export function generateStaticParams() {
   return [];
 }
 
-const usd = (n: number) => (n >= 999.5e6 ? `$${(n / 1e9).toFixed(2)}B` : n >= 999.5e3 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}K`);
 const REDEEM = { instant: "instant", "same-day": "same day", daily: "daily", t2: "T+2", weekly: "weekly" } as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
   const p = PROFILES.find((x) => x.symbol.toLowerCase() === symbol.toLowerCase());
-  return { title: p ? `${p.symbol}, rated ${rateAsset(p).grade}` : "Asset" };
+  if (!p) return { title: "Asset" };
+  const g = rateAsset(p).grade;
+  return {
+    title: `${p.symbol}, rated ${g}`,
+    description: `${p.symbol} is rated ${g} as collateral by Mercury. See its factor scores, issuer and how much you can borrow against it on Stellar.`,
+    alternates: { canonical: `/assets/${p.symbol}` },
+  };
 }
 
 export default async function AssetPage({ params }: { params: Promise<{ symbol: string }> }) {
@@ -57,7 +64,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
           rawScore={r.rawScore}
           stats={[
             { label: "loan-to-value at this grade", value: `${Math.round(r.ltv * 100)}%` },
-            { label: "tokenized on Stellar", value: p.stellarUsd === null ? "not published" : usd(p.stellarUsd) },
+            { label: "tokenized on Stellar", value: p.stellarUsd === null ? "not published" : fmtUsd(p.stellarUsd) },
             { label: "redemption", value: REDEEM[p.redemption] },
             { label: "price sources", value: String(p.priceSources.length) },
           ]}
@@ -74,9 +81,9 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
           </a>
         ))}
         {test && (
-          <a className="text-brand hover:underline" href={contractUrl(test)}>
+          <ExtLink className="text-brand hover:underline" href={contractUrl(test)}>
             t{p.symbol} on testnet
-          </a>
+          </ExtLink>
         )}
         <span>Reviewed {REVIEWED}, methodology v{ASSET_METHODOLOGY}</span>
       </section>

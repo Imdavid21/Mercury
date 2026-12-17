@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex rounded-[10px] bg-fill p-[3px]" role="tablist">
+    <div className="inline-flex rounded-lg bg-fill p-[3px]" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -33,9 +33,9 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-[8px] px-3.5 py-[6px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-2 hover:text-fg"}`}
+          className={`relative rounded-md px-3.5 py-[6px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-2 hover:text-fg"}`}
         >
-          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_1px_2px_rgb(11_19_36/0.08),0_0_0_1px_rgb(11_19_36/0.05)]" transition={snappy} />}
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-md bg-surface shadow-[0_1px_2px_rgb(11_19_36/0.08),0_0_0_1px_rgb(11_19_36/0.05)]" transition={snappy} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -62,7 +62,7 @@ export function Meter({ score, color }: { score: number | null; color: string })
       {Array.from({ length: 10 }, (_, k) => (
         <motion.i
           key={k}
-          className="h-[5px] rounded-[2px]"
+          className="h-[5px] rounded-xs"
           initial={{ background: TRACK }}
           animate={{ background: k < on ? color : TRACK }}
           transition={{ ...soft, delay: 0.15 + k * 0.03 }}

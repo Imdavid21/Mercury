@@ -12,6 +12,7 @@ import { explorer, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { getMarket } from "@/lib/rater/blend";
 import { CLASS_LABEL } from "@/lib/rater/classify";
 import { activeCollateral, backstopCover } from "@/lib/rater/score";
+import { ExtLink } from "@/components/ext-link";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
@@ -24,7 +25,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   try {
     const { market } = await getMarket(id);
-    return { title: market ? `${market.inputs.poolName}, rated ${market.grade}` : "Market" };
+    if (!market) return { title: "Market" };
+    const name = displayName(market.inputs.poolName);
+    return {
+      title: `${name}, rated ${market.grade}`,
+      description: `${name} on ${market.inputs.protocol } scores ${market.score} of 100 and is rated ${market.grade}. See the six factors, caps and every published rating.`,
+      alternates: { canonical: `/markets/${id}` },
+    };
   } catch {
     return { title: "Market" };
   }
@@ -115,7 +122,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             )}
           </div>
           {series.length > 1 && (
-            <div className="num mt-1 flex justify-between text-[12px] text-fg-3">
+            <div className="num mt-1 flex justify-between text-[13px] text-fg-3">
               <span>{new Date(series[0].at * 1000).toUTCString().slice(5, 22)}</span>
               <span>{new Date(series[series.length - 1].at * 1000).toUTCString().slice(5, 22)} UTC</span>
             </div>
@@ -175,7 +182,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <p className="mt-4 text-fg-2">No asset in this pool can be borrowed against.</p>
         ) : (
           <div className="mt-4 overflow-x-auto card">
-            <table className="table w-full min-w-[560px] text-[14px]">
+            <table className="table w-full min-w-[560px] text-[14px]" aria-label="Collateral in this pool">
               <thead>
                 <tr>
                   <th className="px-5 py-3 font-normal">Asset</th>
@@ -244,8 +251,8 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 
 function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} className="num text-[13px] text-brand hover:underline">
+    <ExtLink href={href} className="num text-[13px] text-brand hover:underline">
       {children}
-    </a>
+    </ExtLink>
   );
 }

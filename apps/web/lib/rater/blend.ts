@@ -19,6 +19,7 @@ import { readOtherProtocols } from "./others";
 import { rate } from "./score";
 import { METHODOLOGY_VERSION } from "./types";
 import type { CollateralInput, MarketInputs, MarketRating } from "./types";
+import { soft } from "@/lib/soft";
 
 // ---------- where markets come from ----------
 
@@ -424,7 +425,7 @@ export const getSnapshot = cacheFor(() => sharedMainnet());
 export const getTestnetSnapshot = cacheFor(readTestnet);
 
 export async function getMarket(id: string) {
-  const [main, test] = await Promise.all([getSnapshot(), getTestnetSnapshot().catch(() => null)]);
+  const [main, test] = await Promise.all([getSnapshot(), getTestnetSnapshot().catch(soft("testnet snapshot"))]);
   const market = main.markets.find((m) => m.id === id) ?? test?.markets.find((m) => m.id === id) ?? null;
   return { market, snap: main };
 }

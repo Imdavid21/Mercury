@@ -1,3 +1,4 @@
+import { fmtUsd as usd } from "../format";
 import { monthsLive, profileFor, recentIncidents } from "./protocols";
 import {
   GRADES,
@@ -84,8 +85,6 @@ export const MIN_MARKET_USD = 1_000_000;
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`;
-export const usd = (n: number) =>
-  n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
 const age = (s: number | null) =>
   s === null ? "unpriced" : s < 120 ? `${Math.round(s)}s` : s < 7200 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`;
 

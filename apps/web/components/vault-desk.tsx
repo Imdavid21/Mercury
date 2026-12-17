@@ -8,6 +8,7 @@ import { getTestFunds } from "@/lib/test-funds";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
+import { ExtLink } from "@/components/ext-link";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -60,6 +61,13 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
 
   useEffect(() => {
     void refresh();
+    const again = () => document.visibilityState === "visible" && void refresh();
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
   }, [refresh]);
 
   const act = async (label: string, fn: () => Promise<string>) => {
@@ -149,7 +157,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
               <Stat k={`Your ${vault.name} position`} v={pos ? money(pos.value) : "…"} />
             </dl>
             {here && !here.lending && (
-              <p role="note" className="mt-5 rounded-[10px] bg-weak-tint px-4 py-3 text-[14px] text-fg">
+              <p role="note" className="mt-5 rounded-lg bg-weak-tint px-4 py-3 text-[14px] text-fg">
                 {vault.name} is holding cash: no market meets its {vault.floor} floor right now, so a deposit earns nothing until one does.
               </p>
             )}
@@ -163,7 +171,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
               </div>
             ) : (
               <div className="mt-6">
-                <label className="flex items-center rounded-[10px] bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
+                <label className="flex items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
                   <span className="sr-only">Amount in USDC</span>
                   <input
                     inputMode="decimal"
@@ -176,6 +184,13 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                     Max
                   </button>
                 </label>
+                {units && units > 0n && pos && (
+                  <p className="num mt-2 text-[13px] text-fg-3" aria-live="polite">
+                    {fromUnits(units) <= pos.value + 1e-7
+                      ? `Withdraw returns ${money(fromUnits(units))} USDC, no fee. ${vault.name} position after: ${money(Math.max(0, pos.value - fromUnits(units)))}.`
+                      : `Deposit moves ${money(fromUnits(units))} USDC in. ${vault.name} position after: ${money(pos.value + fromUnits(units))}.`}
+                  </p>
+                )}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Action primary={step.step === "deposit"} disabled={!canDeposit || status.kind === "working"} onClick={deposit}>
                     Deposit
@@ -195,7 +210,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className={`mt-5 rounded-[10px] px-4 py-3 text-sm ${
+                  className={`mt-5 rounded-lg px-4 py-3 text-sm ${
                     status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"
                   }`}
                   role="status"
@@ -205,9 +220,9 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                     <>
                       {status.label}.{" "}
                       {status.hash && (
-                        <a className="underline" href={txUrl(status.hash)}>
+                        <ExtLink className="underline" href={txUrl(status.hash)}>
                           View transaction
-                        </a>
+                        </ExtLink>
                       )}
                     </>
                   )}

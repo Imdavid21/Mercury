@@ -1,4 +1,5 @@
 import { getSnapshot } from "@/lib/rater/blend";
+import { soft } from "@/lib/soft";
 
 /**
  * Issuer icons, served from our origin and cached for a day, so pages do not hotlink third-party hosts.
@@ -6,7 +7,7 @@ import { getSnapshot } from "@/lib/rater/blend";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
-  const icons = (await getSnapshot().catch(() => null))?.icons ?? {};
+  const icons = (await getSnapshot().catch(soft("icon snapshot")))?.icons ?? {};
   const url = icons[symbol.toUpperCase()];
   if (!url || !url.startsWith("https://")) return new Response("Not found", { status: 404 });
   const ctrl = new AbortController();

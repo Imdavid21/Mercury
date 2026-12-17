@@ -13,8 +13,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const grade = m?.grade ?? "NR";
   const tone = m ? GRADE_HEX[gradeBand(m.grade)] : "#fafafa";
   const apy = m ? `${(m.inputs.market.supplyApy * 100).toFixed(2)}%` : "";
-  const usd = m ? m.inputs.market.suppliedUsd : 0;
-  const supplied = usd >= 1e6 ? `$${(usd / 1e6).toFixed(1)}M` : `$${Math.round(usd / 1e3)}K`;
+  const suppliedUsd = m ? m.inputs.market.suppliedUsd : 0;
+  const supplied = suppliedUsd >= 1e6 ? `$${(suppliedUsd / 1e6).toFixed(1)}M` : `$${Math.round(suppliedUsd / 1e3)}K`;
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 64, background: "radial-gradient(70% 60% at 85% 0%, rgba(42,75,242,0.3) 0%, rgba(42,75,242,0) 70%), #0f1b3d", color: "#fff", fontFamily: "sans-serif" }}>

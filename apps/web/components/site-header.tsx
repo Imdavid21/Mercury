@@ -52,22 +52,22 @@ function AccountButton() {
         <span className="num">{short(a)}</span>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[12px] bg-surface p-1.5 text-[14px] shadow-float">
+        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-xl bg-surface p-1.5 text-[14px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
             <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
             <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item asChild>
-            <Link href="/account" className="block rounded-[8px] px-3 py-2 outline-none data-[highlighted]:bg-fill">
+            <Link href="/account" className="block rounded-md px-3 py-2 outline-none data-[highlighted]:bg-fill">
               Account
             </Link>
           </Menu.Item>
-          <Menu.Item className="cursor-default rounded-[8px] px-3 py-2 outline-none data-[highlighted]:bg-fill" onSelect={() => void navigator.clipboard?.writeText(a)}>
+          <Menu.Item className="cursor-default rounded-md px-3 py-2 outline-none data-[highlighted]:bg-fill" onSelect={() => void navigator.clipboard?.writeText(a)}>
             Copy address
           </Menu.Item>
           <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item className="cursor-default rounded-[8px] px-3 py-2 text-bad outline-none data-[highlighted]:bg-fill" onSelect={() => void w.signOut()}>
+          <Menu.Item className="cursor-default rounded-md px-3 py-2 text-bad outline-none data-[highlighted]:bg-fill" onSelect={() => void w.signOut()}>
             Sign out
           </Menu.Item>
         </Menu.Content>
@@ -87,7 +87,7 @@ export function SiteHeader() {
       <header className="material sticky top-0 z-40 border-b border-line">
         <div className="mx-auto flex h-[60px] max-w-[1240px] items-center gap-8 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-fg">
-            <span className="grid h-7 w-7 place-items-center rounded-[6px] bg-navy text-white">
+            <span className="grid h-7 w-7 place-items-center rounded-sm bg-navy text-white">
               <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
             </span>
             Mercury
@@ -98,7 +98,7 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 aria-current={n.match(path) ? "page" : undefined}
-                className={`rounded-[8px] px-3 py-1.5 text-[14px] font-medium transition-colors ${n.match(path) ? "bg-fill text-fg" : "text-fg-2 hover:text-fg"}`}
+                className={`rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors ${n.match(path) ? "bg-fill text-fg" : "text-fg-2 hover:text-fg"}`}
               >
                 {n.label}
               </Link>

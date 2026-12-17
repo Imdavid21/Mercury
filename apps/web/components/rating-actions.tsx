@@ -3,6 +3,7 @@ import type { Action } from "@/lib/history";
 import type { Grade } from "@/lib/rater/types";
 import { GradeMark } from "./grade";
 import { ProtocolLogo } from "./ratings-board";
+import { ExtLink } from "@/components/ext-link";
 
 export interface ActionRow extends Action {
   name: string;
@@ -48,9 +49,9 @@ export function RatingActions({ rows, txUrl }: { rows: ActionRow[]; txUrl: (h: s
                 <span className="flex items-center gap-1.5 text-[13px] text-fg-3">
                   <ProtocolLogo src={r.logo} name={r.protocol} size={12} />
                   {VERB[r.kind]} {ago(r.at)},{" "}
-                  <a href={txUrl(r.tx)} className="hover:text-fg hover:underline">
+                  <ExtLink href={txUrl(r.tx)} className="hover:text-fg hover:underline">
                     view transaction
-                  </a>
+                  </ExtLink>
                 </span>
               </div>
               <span className="flex items-center gap-1.5">

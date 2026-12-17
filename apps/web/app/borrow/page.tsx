@@ -6,9 +6,11 @@ import { PROFILES } from "@/lib/assets/profiles";
 import { rateAsset } from "@/lib/assets/score";
 import { view } from "@/lib/chain/soroban";
 import { TESTNET, contractUrl, deskId } from "@/lib/testnet";
+import { ExtLink } from "@/components/ext-link";
+import { soft } from "@/lib/soft";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Borrow", description: "Borrow USDC against tokenized treasuries, with a limit set by each asset\u2019s Mercury grade." };
+export const metadata = { title: "Borrow", description: "Borrow USDC against tokenized treasuries, with a limit set by each asset\u2019s Mercury grade.", alternates: { canonical: "/borrow" } };
 
 export default async function Borrow({ searchParams }: { searchParams: Promise<{ asset?: string }> }) {
   const { asset } = await searchParams;
@@ -19,7 +21,7 @@ export default async function Borrow({ searchParams }: { searchParams: Promise<{
   const grades = Object.fromEntries(ratings.map((r) => [r.symbol, { grade: r.grade, ltv: r.ltv }]));
   const desk = deskId();
   const source = TESTNET.keeper ?? TESTNET.accounts?.deployer ?? "";
-  const rateBps = desk && source ? await view<{ rate_bps: number }>(desk, "config", [], source).then((c) => Number(c.rate_bps)).catch(() => null) : null;
+  const rateBps = desk && source ? await view<{ rate_bps: number }>(desk, "config", [], source).then((c) => Number(c.rate_bps)).catch(soft("desk rate")) : null;
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8">
@@ -66,9 +68,9 @@ export default async function Borrow({ searchParams }: { searchParams: Promise<{
           <DeskPanel grades={grades} initial={asset} rateBps={rateBps} />
           {desk && (
             <p className="mt-3 text-center text-[13px] text-fg-3">
-              <a className="hover:text-fg hover:underline" href={contractUrl(desk)}>
+              <ExtLink className="hover:text-fg hover:underline" href={contractUrl(desk)}>
                 Desk contract and history
-              </a>
+              </ExtLink>
             </p>
           )}
         </div>

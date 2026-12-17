@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { run } from "./run";
+import { soft } from "@/lib/soft";
 
 const STALE_SECONDS = 35 * 60;
 
@@ -13,6 +14,6 @@ export function nudgeKeeper(latest: number | null) {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
   if (latest !== null && Date.now() / 1000 - latest < STALE_SECONDS) return;
   after(async () => {
-    await run().catch(() => null);
+    await run().catch(soft("keeper nudge"));
   });
 }

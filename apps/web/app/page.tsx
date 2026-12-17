@@ -15,6 +15,7 @@ import { txUrl } from "@/lib/testnet";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
+export const metadata = { alternates: { canonical: "/" } };
 /** Room for a background keeper round started by nudgeKeeper. */
 export const maxDuration = 300;
 

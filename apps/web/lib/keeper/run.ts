@@ -9,6 +9,7 @@ import { GRADES, type MarketRating } from "@/lib/rater/types";
 import { DESK_ASSETS, price14 } from "@/lib/assets/desk";
 import { PROFILES } from "@/lib/assets/profiles";
 import { rateAsset } from "@/lib/assets/score";
+import { soft } from "@/lib/soft";
 
 type Deployments = {
   deployed: boolean;
@@ -125,7 +126,7 @@ async function doRun(): Promise<KeeperRun> {
   // 2. Grade every market with the live methodology and publish the grades onchain.
   const [testSnap, mainSnap] = await Promise.all([
     getTestnetSnapshot(true),
-    getSnapshot().catch(() => null),
+    getSnapshot().catch(soft("keeper snapshot")),
   ]);
   const toPublish = [...testSnap.markets, ...(mainSnap?.markets ?? [])];
   const assetInputs = DESK_ASSETS.flatMap((a) => {

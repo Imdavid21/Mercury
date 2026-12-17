@@ -47,7 +47,7 @@ export function RatingCard({
             {GRADES.map((g, k) => (
               <div key={g} className="flex flex-col items-center gap-1.5">
                 <i className="h-1.5 w-full rounded-full" style={{ background: k <= at ? gradeHex(grade) : "#e4e8ef", opacity: k === at ? 1 : k < at ? 0.35 : 1 }} />
-                <span className={`text-[11px] ${k === at ? "font-semibold text-fg" : "text-fg-3"}`}>{g}</span>
+                <span className={`text-[12px] ${k === at ? "font-semibold text-fg" : "text-fg-3"}`}>{g}</span>
               </div>
             ))}
           </div>
@@ -76,7 +76,7 @@ export function RatingCard({
       )}
 
       <div className="border-t border-line">
-        <table className="table w-full text-[14px]">
+        <table className="table w-full text-[14px]" aria-label="Factor scores">
           <thead>
             <tr>
               <th className="!pl-6 sm:!pl-8">Factor</th>
