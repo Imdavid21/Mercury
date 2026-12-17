@@ -44,7 +44,7 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="flex items-center gap-3">
-                  <span className="text-[21px] font-semibold tracking-[-0.02em]">{c.name}</span>
+                  <span className="text-[22px] font-semibold tracking-[-0.02em]">{c.name}</span>
                   <span className="flex items-center gap-1.5 text-[13px] text-fg-2">
                     Floor <GradeMark grade={c.floor} />
                   </span>

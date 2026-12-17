@@ -37,7 +37,7 @@ export function GradeLetter({ grade, size = 22, className = "" }: { grade: Grade
 export function GradeMark({ grade, className = "" }: { grade: Grade; className?: string }) {
   return (
     <span
-      className={`inline-flex h-[26px] min-w-[46px] items-center justify-center rounded-[7px] px-2 text-[13px] font-semibold tabular-nums tracking-[0.01em] ${TINT[gradeBand(grade)]} ${className}`}
+      className={`inline-flex h-[26px] min-w-[46px] items-center justify-center rounded-[6px] px-2 text-[13px] font-semibold tabular-nums tracking-[0.01em] ${TINT[gradeBand(grade)]} ${className}`}
       aria-label={`Grade ${grade}`}
     >
       {grade}

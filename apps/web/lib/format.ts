@@ -18,3 +18,8 @@ export const fmtAgo = (unix: number) => {
 export const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 5)}…${id.slice(-5)}` : id);
 
 export const explorer = (id: string) => `https://stellar.expert/explorer/public/contract/${id}`;
+
+/** Two-decimal amount for balances and positions: 1,234.50 */
+export const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Token amounts onchain have 7 decimals. */
+export const fromUnits7 = (v: bigint | number | undefined | null) => (v === undefined || v === null ? 0 : Number(v) / 1e7);

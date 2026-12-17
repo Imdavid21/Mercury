@@ -69,7 +69,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       import("@creit.tech/stellar-wallets-kit/modules/utils"),
     ]);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    StellarWalletsKit.init({ modules: defaultModules(), network: TESTNET_PASSPHRASE as any });
+    StellarWalletsKit.init({ modules: defaultModules(), network: TESTNET_PASSPHRASE as Parameters<typeof StellarWalletsKit.init>[0]["network"] });
     return StellarWalletsKit;
   }, []);
 
@@ -140,7 +140,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const kit = await loadWalletsKit();
       const { address } = await kit.authModal();
       // New testnet accounts need XLM for fees; the testnet faucet provides it.
-      const res = await fetch(`https://friendbot.stellar.org/?addr=${address}`).catch(() => null);
+      const res = await fetch(`https://friendbot.stellar.org/?addr=${address}`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
       void res;
       remember({ kind: "wallet", address });
     });

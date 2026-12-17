@@ -1,5 +1,6 @@
 "use client";
 
+import { fromUnits7 as num, money } from "@/lib/format";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar, short } from "@/components/site-header";
@@ -8,8 +9,6 @@ import { getTestFunds } from "@/lib/test-funds";
 import { useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
 
-const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const num = (v: unknown) => Number(v ?? 0) / 1e7;
 
 interface State {
   usdc: number;

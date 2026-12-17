@@ -53,7 +53,7 @@ const pct = (n: number, d = 2) => `${(n * 100).toFixed(d)}%`;
 export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; name: string; size?: number }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={name} width={size} height={size} className="flex-none rounded-[5px] object-cover" loading="lazy" />;
+  return <img src={src} alt={name} width={size} height={size} className="flex-none rounded-[6px] object-cover" loading="lazy" />;
 }
 
 /** Score history as a small line, coloured by the current grade. Flat when there is one point. */

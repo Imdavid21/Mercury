@@ -6,7 +6,8 @@ import { PROFILES, REVIEWED } from "@/lib/assets/profiles";
 import { ASSET_METHODOLOGY, rateAsset } from "@/lib/assets/score";
 import { contractUrl, deskAssets } from "@/lib/testnet";
 
-export const dynamic = "force-dynamic";
+/** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
+export const revalidate = 60;
 
 const usd = (n: number) => (n >= 999.5e6 ? `$${(n / 1e9).toFixed(2)}B` : n >= 999.5e3 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1e3)}K`);
 const REDEEM = { instant: "instant", "same-day": "same day", daily: "daily", t2: "T+2", weekly: "weekly" } as const;

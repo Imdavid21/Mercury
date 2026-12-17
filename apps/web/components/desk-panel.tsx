@@ -1,5 +1,6 @@
 "use client";
 
+import { fromUnits7 as num, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { deskNext, type DeskStep } from "@/lib/flow";
@@ -15,8 +16,6 @@ const toUnits = (s: string) => {
   if (!/^\d*$/.test(w) || !/^\d*$/.test(f) || (!w && !f)) return null;
   return BigInt(w || "0") * UNIT + BigInt((f + "0000000").slice(0, 7));
 };
-const num = (v: bigint | number | undefined) => (v === undefined ? 0 : Number(v) / 1e7);
-const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 interface Pos {
   debt: bigint;
@@ -132,12 +131,12 @@ export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string,
     <div className="overflow-hidden card">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-4">
         <div>
-          <div className="text-[16px] font-semibold">Borrow USDC</div>
+          <div className="text-[17px] font-semibold">Borrow USDC</div>
           <div className="text-[13px] text-fg-3">On testnet, with test tokens</div>
         </div>
         {rate && (
           <div className="text-right">
-            <div className="figure text-[20px] leading-none">{rate}</div>
+            <div className="figure text-[22px] leading-none">{rate}</div>
             <div className="mt-1 text-[13px] text-fg-3">Fixed rate a year</div>
           </div>
         )}

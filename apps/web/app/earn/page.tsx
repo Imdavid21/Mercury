@@ -9,7 +9,8 @@ import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
 import { TESTNET, VAULTS, contractUrl, deskId, txUrl } from "@/lib/testnet";
 
-export const dynamic = "force-dynamic";
+/** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
+export const revalidate = 60;
 export const metadata = { title: "Earn", description: "USDC vaults that only lend to Stellar markets graded at or above their floor." };
 
 async function vaultState(id: string, source: string, pool: string) {

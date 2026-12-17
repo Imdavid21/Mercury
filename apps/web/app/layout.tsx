@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
                 <div className="max-w-xs">
                   <div className="flex items-center gap-2.5 text-[17px] font-semibold text-white">
-                    <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-white text-navy">
+                    <span className="grid h-7 w-7 place-items-center rounded-[6px] bg-white text-navy">
                       <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
                     </span>
                     Mercury

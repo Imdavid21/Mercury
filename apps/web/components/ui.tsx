@@ -52,7 +52,7 @@ export function Ticker({ value, format }: { value: number; format: (v: number) =
   return <span className="tabular-nums">{text}</span>;
 }
 
-const TRACK = "#e4e8ef";
+const TRACK = "var(--color-fill-2)";
 
 /** Ten segments, filled to the score. */
 export function Meter({ score, color }: { score: number | null; color: string }) {

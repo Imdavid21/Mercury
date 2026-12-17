@@ -84,7 +84,7 @@ export default function Methodology() {
           <dl className="mt-4 divide-y divide-line">
             {SCALE.map(([g, range]) => (
               <div key={g} className="flex items-center justify-between gap-6 py-2.5">
-                <dt className="figure text-[16px]">{g}</dt>
+                <dt className="figure text-[17px]">{g}</dt>
                 <dd className="num text-[14px] text-fg-2">{range}</dd>
               </div>
             ))}
@@ -114,7 +114,7 @@ export default function Methodology() {
                   <td className="!pl-6">
                     <span className="flex items-center gap-2 font-medium">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.logo} alt="" width={18} height={18} className="rounded-[5px]" />
+                      <img src={p.logo} alt="" width={18} height={18} className="rounded-[6px]" />
                       {p.name}
                     </span>
                   </td>

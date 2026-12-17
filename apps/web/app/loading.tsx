@@ -10,7 +10,7 @@ export default function Loading() {
           <div key={i} className="flex items-center gap-4 border-b border-line px-5 py-4 last:border-0">
             <div className="h-7 w-7 rounded-full bg-fill-2" />
             <div className="h-4 w-48 rounded-[6px] bg-fill" />
-            <div className="ml-auto h-6 w-12 rounded-[7px] bg-fill-2" />
+            <div className="ml-auto h-6 w-12 rounded-[6px] bg-fill-2" />
             <div className="h-4 w-20 rounded-[6px] bg-fill" />
           </div>
         ))}

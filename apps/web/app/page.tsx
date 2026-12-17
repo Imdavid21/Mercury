@@ -12,7 +12,8 @@ import { profileFor } from "@/lib/rater/protocols";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 import { txUrl } from "@/lib/testnet";
 
-export const dynamic = "force-dynamic";
+/** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
+export const revalidate = 60;
 
 export default async function Home() {
   let snap: Snapshot | null = null;
@@ -46,7 +47,7 @@ export default async function Home() {
       <section className="border-b border-line bg-surface">
         <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_480px] lg:pb-20 lg:pt-20">
           <div>
-            <h1 className="display max-w-[14ch] text-[44px] text-fg sm:text-[64px]">Credit ratings for Stellar lending.</h1>
+            <h1 className="display max-w-[14ch] text-[40px] text-fg sm:text-[64px]">Credit ratings for Stellar lending.</h1>
             <p className="mt-6 max-w-[36rem] text-[17px] leading-relaxed text-fg-2">
               Mercury grades the USDC lending markets on Stellar from onchain data, publishes each grade to a contract, and runs vaults and
               a borrowing desk that act on it.
@@ -82,7 +83,7 @@ export default async function Home() {
 
       <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-20 px-5 pt-12 sm:px-8">
         <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="display text-[32px]">Ratings</h2>
+          <h2 className="display text-[28px]">Ratings</h2>
           {snap && (
             <p className="num text-[13px] text-fg-3">
               Methodology v{METHODOLOGY_VERSION}, read from mainnet {fmtAgo(snap.readAt)}

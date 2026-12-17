@@ -1,5 +1,6 @@
 "use client";
 
+import { fromUnits7 as num, money } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import { getTestFunds } from "@/lib/test-funds";
 import { deskId, txUrl, usdcId } from "@/lib/testnet";
@@ -12,8 +13,6 @@ const toUnits = (s: string) => {
   if (!/^\d*$/.test(w) || !/^\d*$/.test(f) || (!w && !f)) return null;
   return BigInt(w || "0") * UNIT + BigInt((f + "0000000").slice(0, 7));
 };
-const num = (v: bigint | undefined) => (v === undefined ? 0 : Number(v) / 1e7);
-const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Lend USDC to the borrowing desk: it earns the fixed borrow rate on whatever is lent out. */
 export function DeskLend({ rateBps, utilization }: { rateBps: number | null; utilization: number | null }) {
@@ -62,7 +61,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
         <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Lend to the borrowing desk</h2>
         {apy !== null && (
           <span className="text-right">
-            <span className="figure text-[20px]">{(apy * 100).toFixed(2)}%</span>
+            <span className="figure text-[22px]">{(apy * 100).toFixed(2)}%</span>
             <span className="ml-1.5 text-[13px] text-fg-3">APY now</span>
           </span>
         )}
@@ -88,7 +87,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
                 placeholder="Amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                className="h-11 w-full bg-transparent text-[16px] tabular-nums outline-none placeholder:text-fg-3"
+                className="h-11 w-full bg-transparent text-[17px] tabular-nums outline-none placeholder:text-fg-3"
               />
               <button type="button" className="text-[13px] font-medium text-brand" onClick={() => setAmount(String(bal.usdc))}>
                 Max

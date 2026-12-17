@@ -13,7 +13,8 @@ import { getMarket } from "@/lib/rater/blend";
 import { CLASS_LABEL } from "@/lib/rater/classify";
 import { activeCollateral, backstopCover } from "@/lib/rater/score";
 
-export const dynamic = "force-dynamic";
+/** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -100,7 +101,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
       <section className="mt-10 grid gap-4 lg:grid-cols-2">
         <div className="card p-6">
-          <h2 className="text-[16px] font-semibold">Score history</h2>
+          <h2 className="text-[17px] font-semibold">Score history</h2>
           <p className="mt-1 text-[13px] text-fg-3">Every grade the keeper published to the ratings contract, from the chain&apos;s event log.</p>
           <div className="mt-5">
             {series.length > 1 ? (
@@ -122,7 +123,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           )}
         </div>
         <div className="card p-6">
-          <h2 className="text-[16px] font-semibold">Protocol record</h2>
+          <h2 className="text-[17px] font-semibold">Protocol record</h2>
           {profile ? (
             <dl className="mt-3 divide-y divide-line text-[14px]">
               <div className="flex justify-between gap-4 py-2">
@@ -165,7 +166,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       </section>
 
       <section className="mt-10">
-        <h2 className="text-[20px] font-semibold tracking-[-0.01em]">Collateral</h2>
+        <h2 className="text-[22px] font-semibold tracking-[-0.01em]">Collateral</h2>
         {col.length === 0 ? (
           <p className="mt-4 text-fg-2">No asset in this pool can be borrowed against.</p>
         ) : (
@@ -222,7 +223,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="card p-6">
-      <h3 className="mb-3 text-[16px] font-semibold">{title}</h3>
+      <h3 className="mb-3 text-[17px] font-semibold">{title}</h3>
       <dl className="space-y-2 text-[14px]">{children}</dl>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { vaultNext } from "@/lib/flow";
@@ -14,8 +15,6 @@ const toUnits = (s: string) => {
   if (!/^\d*$/.test(w) || !/^\d*$/.test(f)) return null;
   return BigInt(w || "0") * UNIT + BigInt((f + "0000000").slice(0, 7));
 };
-const fromUnits = (v: bigint | number | undefined) => (v === undefined ? 0 : Number(v) / 1e7);
-const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 interface Position {
   usdc: number;
@@ -227,7 +226,7 @@ function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
       <dt className="text-xs text-fg-3">{k}</dt>
-      <dd className="figure mt-1 text-[20px] leading-none text-fg">{v}</dd>
+      <dd className="figure mt-1 text-[22px] leading-none text-fg">{v}</dd>
     </div>
   );
 }
