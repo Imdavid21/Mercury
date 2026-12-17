@@ -7,6 +7,7 @@ import { rateAsset } from "@/lib/assets/score";
 import { displayName, toAssetRow, toRow } from "@/lib/board";
 import { fmtAgo } from "@/lib/format";
 import { getHistory } from "@/lib/history";
+import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, type Snapshot } from "@/lib/rater/blend";
 import { profileFor } from "@/lib/rater/protocols";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
@@ -14,6 +15,8 @@ import { txUrl } from "@/lib/testnet";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
+/** Room for a background keeper round started by nudgeKeeper. */
+export const maxDuration = 300;
 
 export default async function Home() {
   let snap: Snapshot | null = null;
@@ -25,6 +28,7 @@ export default async function Home() {
     failure = (e as Error).message;
   }
   const history = await historyP;
+  nudgeKeeper(history.latest);
   const markets = snap?.markets ?? [];
   const byId = new Map(markets.map((m) => [m.id, m]));
   const supplied = markets.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);

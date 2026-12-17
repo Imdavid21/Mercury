@@ -5,12 +5,15 @@ import { TIERS } from "@/lib/allocate";
 import { view } from "@/lib/chain/soroban";
 import { fmtAgo, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { getHistory } from "@/lib/history";
+import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
 import { TESTNET, VAULTS, contractUrl, deskId, txUrl } from "@/lib/testnet";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
+/** Room for a background keeper round started by nudgeKeeper. */
+export const maxDuration = 300;
 export const metadata = { title: "Earn", description: "USDC vaults that only lend to Stellar markets graded at or above their floor." };
 
 async function vaultState(id: string, source: string, pool: string) {
@@ -31,6 +34,7 @@ const BLEND_STACK = /BLND|emitter|Comet|backstop|factory|Pool oracle|^Blend pool
 export default async function Earn() {
   const [main, test, history] = await Promise.all([getSnapshot().catch(() => null), getTestnetSnapshot().catch(() => null), getHistory()]);
   const pool = TESTNET.contracts["Blend pool"];
+  nudgeKeeper(history.latest);
   const testPool = test?.markets.find((m) => m.id === pool) ?? null;
   const poolApy = testPool?.inputs.market.supplyApy ?? 0;
   const source = TESTNET.keeper ?? TESTNET.accounts?.deployer ?? "";
