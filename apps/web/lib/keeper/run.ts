@@ -40,7 +40,7 @@ export interface KeeperRun {
 let lastRun: KeeperRun | null = null;
 let running: Promise<KeeperRun> | null = null;
 
-function keypair(): Keypair | null {
+export function keypair(): Keypair | null {
   const s = process.env.KEEPER_SECRET;
   if (!s) return null;
   try {

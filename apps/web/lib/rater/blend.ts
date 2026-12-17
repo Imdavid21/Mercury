@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createHash } from "node:crypto";
 import {
   Backstop,
@@ -16,6 +17,7 @@ import { classify } from "./classify";
 import { iconsFor } from "./icons";
 import { readOtherProtocols } from "./others";
 import { rate } from "./score";
+import { METHODOLOGY_VERSION } from "./types";
 import type { CollateralInput, MarketInputs, MarketRating } from "./types";
 
 // ---------- where markets come from ----------
@@ -370,6 +372,21 @@ const TTL_MS = 10 * 60 * 1000;
 /** A read with failed pools is retried sooner. */
 const RETRY_MS = 60 * 1000;
 
+/** Keep markets whose reader failed this round, from the last good read, marked stale, for up to a day. */
+function carryOver(fresh: Snapshot, previous: Snapshot | null): Snapshot {
+  if (!previous || fresh.errors.length === 0) return fresh;
+  const have = new Set(fresh.markets.map((m) => m.id));
+  const day = Math.floor(Date.now() / 1000) - 86_400;
+  const kept = previous.markets
+    .filter((m) => !have.has(m.id) && m.inputs.readAt > day)
+    .map((m) => ({ ...m, stale: true as const }));
+  if (!kept.length) return fresh;
+  const markets = [...fresh.markets, ...kept].sort(
+    (x, y) => y.gradeIndex - x.gradeIndex || y.score - x.score || y.inputs.market.suppliedUsd - x.inputs.market.suppliedUsd,
+  );
+  return { ...fresh, markets };
+}
+
 function cacheFor(read: (previous: Snapshot | null) => Promise<Snapshot>) {
   let cached: { at: number; snap: Snapshot } | null = null;
   let inflight: Promise<Snapshot> | null = null;
@@ -378,7 +395,8 @@ function cacheFor(read: (previous: Snapshot | null) => Promise<Snapshot>) {
     if (!inflight) {
       inflight = read(cached?.snap ?? null)
         .then((snap) => {
-          if (snap.markets.length || !cached) cached = { at: Date.now(), snap };
+          const merged = carryOver(snap, cached?.snap ?? null);
+          if (merged.markets.length || !cached) cached = { at: Date.now(), snap: merged };
           return cached.snap;
         })
         .catch((e) => {
@@ -393,8 +411,14 @@ function cacheFor(read: (previous: Snapshot | null) => Promise<Snapshot>) {
   };
 }
 
+/**
+ * The mainnet read is shared across server instances through the Next data cache, so every page and every
+ * visitor sees the same snapshot. Each instance still keeps its last good markets to cover a failed reader.
+ */
+const sharedMainnet = unstable_cache(() => readMainnet(null), ["mainnet-snapshot", METHODOLOGY_VERSION], { revalidate: 300 });
+
 /** Ratings for every mainnet USDC market Mercury tracks, refreshed every 10 minutes. */
-export const getSnapshot = cacheFor(readMainnet);
+export const getSnapshot = cacheFor(() => sharedMainnet());
 
 /** Ratings for the testnet pool the vaults lend into. */
 export const getTestnetSnapshot = cacheFor(readTestnet);

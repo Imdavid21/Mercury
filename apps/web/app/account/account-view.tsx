@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar, short } from "@/components/site-header";
 import { TokenIcon } from "@/components/token-icon";
+import { getTestFunds } from "@/lib/test-funds";
 import { useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
 
@@ -107,11 +108,8 @@ export function AccountView() {
     setBusy(true);
     setMsg(null);
     try {
-      let last = "";
-      const usdc = usdcId();
-      if (usdc) last = await w.call(usdc, "faucet", { to: me });
-      for (const [, id] of Object.entries(deskAssets())) last = await w.call(id, "faucet", { to: me });
-      setMsg({ ok: true, text: "Test tokens added.", hash: last });
+      const last = await getTestFunds(me);
+      setMsg({ ok: true, text: "Test funds added: 1,000 USDC and 1,000 of each collateral token.", hash: last });
       await load();
     } catch (e) {
       const m = (e as Error)?.message ?? String(e);
@@ -162,11 +160,11 @@ export function AccountView() {
 
       <Group title="Test funds">
         <button type="button" disabled={busy} onClick={() => void claimAll()} className="block w-full px-4 py-3.5 text-left font-medium text-brand transition-colors hover:bg-raised disabled:text-fg-3">
-          {busy ? "Adding test tokens…" : "Get test USDC and collateral"}
+          {busy ? "Sending test funds, about 20 seconds…" : "Get test funds, no signature needed"}
         </button>
       </Group>
       {msg && (
-        <p className={`mt-2 px-4 text-[13.5px] ${msg.ok ? "text-good" : "text-bad"}`}>
+        <p className={`mt-2 px-4 text-[13px] ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}{" "}
           {msg.hash && (
             <a href={txUrl(msg.hash)} className="underline">

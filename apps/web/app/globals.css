@@ -16,7 +16,7 @@
   /* Ink */
   --color-fg: #0b1324;
   --color-fg-2: #46536a;
-  --color-fg-3: #7a859a;
+  --color-fg-3: #626d82;
 
   /* Brand: cobalt for actions, navy for weight */
   --color-brand: #2a4bf2;
@@ -25,10 +25,14 @@
   --color-navy: #0f1b3d;
 
   /* Grade bands, after agency convention: investment grade green and teal, speculative amber, distressed red */
-  --color-good: #0f8a5f;
-  --color-fair: #17788c;
-  --color-weak: #b26b12;
-  --color-bad: #c2412d;
+  --color-good: #0b7a54;
+  --color-fair: #146e80;
+  --color-weak: #9a5c0e;
+  --color-bad: #b03a28;
+  --color-good-tint: #e6f4ee;
+  --color-fair-tint: #e5f1f4;
+  --color-weak-tint: #fbf1e2;
+  --color-bad-tint: #fbe9e6;
 
   --radius-card: 14px;
   --radius-panel: 18px;
@@ -136,8 +140,8 @@ a {
     background: var(--color-raised);
   }
   .btn-sm {
-    min-height: 34px;
-    padding: 0 0.8rem;
+    min-height: 40px;
+    padding: 0 0.9rem;
     font-size: 14px;
     border-radius: 8px;
   }
@@ -215,4 +219,20 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Visible only when focused from the keyboard: jumps past the header. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 60;
+  border-radius: 8px;
+  background: var(--color-fg);
+  color: #fff;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.skip-link:focus {
+  top: 10px;
 }

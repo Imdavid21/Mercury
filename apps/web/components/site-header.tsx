@@ -52,10 +52,10 @@ function AccountButton() {
         <span className="num">{short(a)}</span>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[12px] bg-surface p-1.5 text-[14.5px] shadow-float">
+        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-[12px] bg-surface p-1.5 text-[14px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
             <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
-            <div className="num text-[13px] text-fg-3">{short(a)} · Testnet</div>
+            <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item asChild>
@@ -81,6 +81,9 @@ export function SiteHeader() {
   const w = useWallet();
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <header className="material sticky top-0 z-40 border-b border-line">
         <div className="mx-auto flex h-[60px] max-w-[1240px] items-center gap-8 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-fg">
@@ -95,7 +98,7 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 aria-current={n.match(path) ? "page" : undefined}
-                className={`rounded-[8px] px-3 py-1.5 text-[14.5px] font-medium transition-colors ${n.match(path) ? "bg-fill text-fg" : "text-fg-2 hover:text-fg"}`}
+                className={`rounded-[8px] px-3 py-1.5 text-[14px] font-medium transition-colors ${n.match(path) ? "bg-fill text-fg" : "text-fg-2 hover:text-fg"}`}
               >
                 {n.label}
               </Link>
@@ -104,14 +107,14 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden items-center gap-1.5 text-[13px] text-fg-3 lg:flex">
               <i className="live-dot h-[7px] w-[7px] rounded-full bg-good" />
-              Mainnet ratings · Testnet actions
+              Live ratings, test money
             </span>
             <AccountButton />
           </div>
         </div>
       </header>
 
-      <nav className="material fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
+      <nav className="material fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main, mobile">
         <div className="grid grid-cols-4">
           {NAV.filter((n) => n.glyph).map((n) => (
             <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-medium ${n.match(path) ? "text-brand" : "text-fg-3"}`}>

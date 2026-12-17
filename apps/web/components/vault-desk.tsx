@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { vaultNext } from "@/lib/flow";
+import { getTestFunds } from "@/lib/test-funds";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
@@ -25,9 +26,20 @@ interface Position {
 
 type Status = { kind: "idle" } | { kind: "working"; label: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
-export function VaultDesk() {
+export interface VaultInfo {
+  /** Yield the vault earns now, as a fraction. */
+  apy: number;
+  /** False when no market meets the floor and the vault holds cash. */
+  lending: boolean;
+}
+
+type Key = (typeof VAULTS)[number]["key"];
+
+export function VaultDesk({ info, selected, onSelect }: { info: Record<string, VaultInfo>; selected?: Key; onSelect?: (k: Key) => void }) {
   const w = useWallet();
-  const [tab, setTab] = useState<(typeof VAULTS)[number]["key"]>("core");
+  const [own, setOwn] = useState<Key>("core");
+  const tab = selected ?? own;
+  const setTab = onSelect ?? setOwn;
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Position | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -39,13 +51,9 @@ export function VaultDesk() {
     if (!w.session || !vid || !usdc) return setPos(null);
     const me = w.session.address;
     try {
-      const [bal, shares, wait] = await Promise.all([
-        w.read<bigint>(usdc, "balance", { id: me }),
-        w.read<bigint>(vid, "balance", { id: me }),
-        w.read<bigint | number>(usdc, "faucet_wait", { who: me }),
-      ]);
+      const [bal, shares] = await Promise.all([w.read<bigint>(usdc, "balance", { id: me }), w.read<bigint>(vid, "balance", { id: me })]);
       const value = shares > 0n ? await w.read<bigint>(vid, "preview_redeem", { shares }) : 0n;
-      setPos({ usdc: fromUnits(bal), shares, value: fromUnits(value), wait: Number(wait) });
+      setPos({ usdc: fromUnits(bal), shares, value: fromUnits(value), wait: 0 });
     } catch {
       setPos({ usdc: 0, shares: 0n, value: 0, wait: 0 });
     }
@@ -91,8 +99,8 @@ export function VaultDesk() {
       return w.call(vid, "withdraw", { from: w.session!.address, shares });
     });
 
-  const claim = () =>
-    act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: w.session!.address }));
+  const claim = () => act("Test funds added", () => getTestFunds(w.session!.address));
+  const here = info[vault.key];
 
   if (!vid) {
     return (
@@ -108,13 +116,16 @@ export function VaultDesk() {
         {VAULTS.map((v) => (
           <button
             key={v.key}
+            type="button"
             role="tab"
             aria-selected={tab === v.key}
             onClick={() => setTab(v.key)}
             className="relative flex-1 px-4 py-3.5 text-left"
           >
             <span className={`block text-[15px] font-semibold ${tab === v.key ? "text-fg" : "text-fg-3"}`}>{v.name}</span>
-            <span className="block text-xs text-fg-3">Floor {v.floor}</span>
+            <span className="block text-xs text-fg-3">
+              {info[v.key] ? (info[v.key].lending ? `${(info[v.key].apy * 100).toFixed(2)}% APY` : "Holding cash") : `Floor ${v.floor}`}
+            </span>
             {tab === v.key && (
               <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-brand" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
             )}
@@ -126,29 +137,29 @@ export function VaultDesk() {
         {!w.session ? (
           <div>
             <p className="text-[15px] text-fg-2">
-              Sign in with a passkey or a Stellar wallet to claim test USDC and deposit. Nothing here uses real money.
+              Deposit test USDC into a vault. Nothing here uses real money.
             </p>
-            <button
-              type="button"
-              onClick={w.openDialog}
-              className="btn btn-primary mt-5"
-            >
-              Sign in
+            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
+              Sign in to deposit
             </button>
           </div>
         ) : (
           <>
-            <dl className="num grid grid-cols-3 gap-4">
-              <Stat k="Test USDC in your account" v={pos ? money(pos.usdc) : "…"} />
+            <dl className="num grid grid-cols-2 gap-4">
+              <Stat k="USDC in your account" v={pos ? money(pos.usdc) : "…"} />
               <Stat k={`Your ${vault.name} position`} v={pos ? money(pos.value) : "…"} />
-              <Stat k="Faucet" v={pos ? (pos.wait > 0 ? `in ${Math.ceil(pos.wait / 60)} min` : "ready") : "…"} />
             </dl>
+            {here && !here.lending && (
+              <p role="note" className="mt-5 rounded-[10px] bg-weak-tint px-4 py-3 text-[14px] text-fg">
+                {vault.name} is holding cash: no market meets its {vault.floor} floor right now, so a deposit earns nothing until one does.
+              </p>
+            )}
 
             {step.step === "claim" ? (
               <div className="mt-6">
-                <p className="mb-3 text-[15px] text-fg-2">Claim free test USDC to deposit.</p>
-                <Action primary disabled={status.kind === "working" || (pos?.wait ?? 0) > 0} onClick={claim}>
-                  Get test USDC
+                <p className="mb-3 text-[15px] text-fg-2">Get 1,000 test USDC to deposit. No signature needed.</p>
+                <Action primary disabled={status.kind === "working"} onClick={claim}>
+                  Get test funds
                 </Action>
               </div>
             ) : (
@@ -162,7 +173,9 @@ export function VaultDesk() {
                     onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
                     className="num h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
                   />
-                  <span className="text-sm text-fg-3">USDC</span>
+                  <button type="button" className="text-[13px] font-medium text-brand" onClick={() => setAmount(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
+                    Max
+                  </button>
                 </label>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Action primary={step.step === "deposit"} disabled={!canDeposit || status.kind === "working"} onClick={deposit}>
@@ -184,11 +197,11 @@ export function VaultDesk() {
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                   className={`mt-5 rounded-[10px] px-4 py-3 text-sm ${
-                    status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"
+                    status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"
                   }`}
                   role="status"
                 >
-                  {status.kind === "working" && "Confirm on your device, then wait a few seconds for Stellar to close the ledger."}
+                  {status.kind === "working" && (status.label === "Test funds added" ? "Sending test funds. This takes about 20 seconds." : "Confirm on your device, then wait a few seconds for Stellar to close the ledger.")}
                   {status.kind === "done" && (
                     <>
                       {status.label}.{" "}

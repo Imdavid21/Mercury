@@ -82,7 +82,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
       )}
       {!r.eligible && (
         <p className="mt-6 max-w-2xl text-[15px] text-fg-2">
-          Only wallets the issuer approves can hold {p.symbol}, so the desk has no test token for it.
+          Only wallets the issuer approves can hold {p.symbol}, so Mercury has no test token for it yet.
         </p>
       )}
     </div>

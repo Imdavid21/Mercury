@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { GradeMark } from "@/components/grade";
-import { VaultDesk } from "@/components/vault-desk";
+import { DeskLend } from "@/components/desk-lend";
+import { EarnVaults, type VaultCard } from "@/components/earn-vaults";
 import { TIERS } from "@/lib/allocate";
 import { view } from "@/lib/chain/soroban";
 import { fmtAgo, fmtPct, fmtUsd, shortId } from "@/lib/format";
-import { status } from "@/lib/keeper/run";
+import { getHistory } from "@/lib/history";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
-import { TESTNET, VAULTS, contractUrl, txUrl } from "@/lib/testnet";
+import { TESTNET, VAULTS, contractUrl, deskId, txUrl } from "@/lib/testnet";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Earn" };
+export const metadata = { title: "Earn", description: "USDC vaults that only lend to Stellar markets graded at or above their floor." };
 
 async function vaultState(id: string, source: string, pool: string) {
   try {
@@ -25,101 +25,96 @@ async function vaultState(id: string, source: string, pool: string) {
   }
 }
 
-const money = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const BLEND_STACK = /BLND|emitter|Comet|backstop|factory|Pool oracle|^Blend pool$/;
 
 export default async function Earn() {
-  const [main, test] = await Promise.all([getSnapshot().catch(() => null), getTestnetSnapshot().catch(() => null)]);
+  const [main, test, history] = await Promise.all([getSnapshot().catch(() => null), getTestnetSnapshot().catch(() => null), getHistory()]);
   const pool = TESTNET.contracts["Blend pool"];
   const testPool = test?.markets.find((m) => m.id === pool) ?? null;
+  const poolApy = testPool?.inputs.market.supplyApy ?? 0;
   const source = TESTNET.keeper ?? TESTNET.accounts?.deployer ?? "";
   const states = TESTNET.deployed && source ? await Promise.all(VAULTS.map((v) => vaultState(TESTNET.contracts[v.label], source, pool))) : VAULTS.map(() => null);
-  const keeper = status();
-  const run = keeper.lastRun;
   const mainnet = main?.markets ?? [];
+  const desk = deskId();
+  const [deskCfg, deskUtil] = desk && source
+    ? await Promise.all([
+        view<{ rate_bps: number }>(desk, "config", [], source).catch(() => null),
+        view<number>(desk, "utilization_bps", [], source).catch(() => null),
+      ])
+    : [null, null];
+
+  const cards: VaultCard[] = VAULTS.map((v, i) => {
+    const tier = TIERS.find((t) => t.name === v.name)!;
+    const floor = GRADES.indexOf(tier.floor);
+    const admitted = mainnet.filter((m) => m.gradeIndex >= floor);
+    const s = states[i];
+    const lending = testPool ? testPool.gradeIndex >= floor : false;
+    const lentShare = s && s.total > 0 ? s.inPool / s.total : lending ? 1 - tier.bufferBps / 10_000 : 0;
+    return {
+      key: v.key,
+      name: v.name,
+      floor: tier.floor,
+      apy: lending ? poolApy * lentShare : 0,
+      lending,
+      total: s ? s.total : null,
+      lentShare,
+      admits: admitted.length,
+      of: mainnet.length,
+      admitsUsd: fmtUsd(admitted.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0)),
+      caps: `At most ${fmtPct(tier.maxMarketBps / 10_000, 0)} in one market, ${fmtPct(tier.bufferBps / 10_000, 0)} kept liquid.`,
+    };
+  });
+
+  const rounds = history.latest;
+  const recent = history.actions.slice(0, 6);
+  const names = new Map([...(main?.markets ?? []), ...(test?.markets ?? [])].map((m) => [m.id, m.inputs.poolName]));
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8">
       <h1 className="display text-[40px] sm:text-[52px]">Earn</h1>
-      <p className="mt-3 max-w-[40rem] text-[17px] text-fg-2">
-        Three USDC vaults, each with a grade floor. The vault contract reads the onchain grade before every allocation, so funds cannot go
-        below the floor, and anyone can pull a vault out of a market that is downgraded.
-      </p>
+      <p className="mt-3 max-w-[40rem] text-[17px] text-fg-2">USDC vaults that only lend to markets graded at or above their floor, checked onchain before every move.</p>
 
-      <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="flex flex-col gap-4">
-          {VAULTS.map((v, i) => {
-            const tier = TIERS.find((t) => t.name === v.name)!;
-            const floor = GRADES.indexOf(tier.floor);
-            const eligible = mainnet.filter((m) => m.gradeIndex >= floor);
-            const eligibleUsd = eligible.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
-            const s = states[i];
-            const inTest = testPool ? testPool.gradeIndex >= floor : false;
-            return (
-              <section key={v.key} className="card p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{v.name}</h2>
-                    <span className="flex items-center gap-1.5 text-[13.5px] text-fg-2">
-                      Floor <GradeMark grade={tier.floor} />
-                    </span>
-                  </div>
-                  <span className={`chip ${inTest ? "!bg-[#e6f4ee] !text-good" : ""}`}>{inTest ? "Lending on testnet" : "Holding cash on testnet"}</span>
-                </div>
-                <dl className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-4">
-                  <Fig k="Mainnet markets it admits" v={`${eligible.length} of ${mainnet.length}`} />
-                  <Fig k="Their USDC supply" v={fmtUsd(eligibleUsd)} />
-                  <Fig k="Vault assets, testnet" v={s ? `${money(s.total)} USDC` : "n/a"} />
-                  <Fig k="Lent out" v={s && s.total > 0 ? fmtPct(s.inPool / s.total, 0) : "0%"} />
-                </dl>
-                <p className="mt-4 text-[13.5px] text-fg-3">
-                  At most {fmtPct(tier.maxMarketBps / 10_000, 0)} in one market and {fmtPct(tier.maxShareBps / 10_000, 0)} of any market&apos;s
-                  supply; {fmtPct(tier.bufferBps / 10_000, 0)} kept liquid.
-                </p>
-              </section>
-            );
-          })}
-          {testPool && (
-            <p className="text-[14px] text-fg-2">
-              On testnet the vaults lend into one Blend pool, graded{" "}
-              <Link href={`/markets/${testPool.id}`} className="font-medium text-brand hover:underline">
-                {testPool.grade} with the same methodology
-              </Link>
-              .
-            </p>
-          )}
-        </div>
-        <div className="lg:sticky lg:top-24">
-          <VaultDesk />
-        </div>
+      <div className="mt-10">
+        <EarnVaults cards={cards} />
+      </div>
+      {testPool && (
+        <p className="mt-4 text-[14px] text-fg-2">
+          On testnet the vaults lend into one Blend pool, graded{" "}
+          <Link href={`/markets/${testPool.id}`} className="font-medium text-brand hover:underline">
+            {testPool.grade} by the same methodology
+          </Link>{" "}
+          and paying {fmtPct(poolApy)} to suppliers.
+        </p>
+      )}
+
+      <div className="mt-10">
+        <DeskLend rateBps={deskCfg ? Number(deskCfg.rate_bps) : null} utilization={deskUtil === null ? null : Number(deskUtil) / 10_000} />
       </div>
 
       <div className="mt-14 grid gap-8 lg:grid-cols-2">
         <section>
-          <h2 className="text-[18px] font-semibold">Keeper log</h2>
-          {run && !run.skipped && !run.error ? (
-            <>
-              <p className="mt-1 text-[13.5px] text-fg-3">Last round {fmtAgo(Math.floor(run.at / 1000))}. Runs every 30 minutes.</p>
-              <ul className="card mt-4 divide-y divide-line text-[14px]">
-                {run.actions.slice(0, 8).map((a) => (
-                  <li key={a.hash} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                    <span className="text-fg-2">{a.label}</span>
-                    <a href={txUrl(a.hash)} className="num text-[13px] text-brand hover:underline">
-                      {shortId(a.hash)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="mt-2 text-[14px] text-fg-2">
-              {keeper.handedOver ? "The keeper runs every 30 minutes; the next round appears here." : "The keeper starts once the contracts are handed to it."}
-            </p>
+          <h2 className="text-[17px] font-semibold">Keeper activity</h2>
+          <p className="mt-1 text-[13px] text-fg-3">
+            {rounds ? `Last round ${fmtAgo(rounds)}, read from the ratings contract. Runs every 30 minutes.` : "Runs every 30 minutes."}
+          </p>
+          {recent.length > 0 && (
+            <ul className="card mt-4 divide-y divide-line text-[14px]">
+              {recent.map((a) => (
+                <li key={`${a.pool}-${a.at}`} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                  <span className="text-fg-2">
+                    {names.get(a.pool) ?? shortId(a.pool)} {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}
+                  </span>
+                  <a href={txUrl(a.tx)} className="text-[13px] text-brand hover:underline">
+                    View transaction
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
         <section>
-          <h2 className="text-[18px] font-semibold">Contracts</h2>
-          <p className="mt-1 text-[13.5px] text-fg-3">Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.</p>
+          <h2 className="text-[17px] font-semibold">Contracts</h2>
+          <p className="mt-1 text-[13px] text-fg-3">Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.</p>
           <details className="card group mt-4 px-4 py-3">
             <summary className="cursor-pointer list-none text-[14px] font-medium text-brand">
               <span className="group-open:hidden">Show {Object.keys(TESTNET.contracts).length} contract addresses</span>
@@ -142,15 +137,6 @@ export default async function Earn() {
           </details>
         </section>
       </div>
-    </div>
-  );
-}
-
-function Fig({ k, v }: { k: string; v: string }) {
-  return (
-    <div>
-      <dt className="text-[12.5px] text-fg-3">{k}</dt>
-      <dd className="figure mt-1 text-[19px] leading-tight text-fg">{v}</dd>
     </div>
   );
 }

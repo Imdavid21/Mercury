@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const metadata = { title: "Not found" };
+
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-24 sm:px-8">

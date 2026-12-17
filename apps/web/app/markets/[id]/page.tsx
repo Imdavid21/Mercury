@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { TIERS } from "@/lib/allocate";
 import { notFound } from "next/navigation";
 import { RatingCard } from "@/components/rating-card";
 import { ProtocolLogo, Spark } from "@/components/ratings-board";
 import { PairIcon } from "@/components/token-icon";
 import { getHistory } from "@/lib/history";
+import { GRADES } from "@/lib/rater/types";
 import { monthsLive, profileFor, recentIncidents } from "@/lib/rater/protocols";
-import { rationale, toRow } from "@/lib/board";
+import { displayName, rationale, toRow } from "@/lib/board";
 import { explorer, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { getMarket } from "@/lib/rater/blend";
 import { CLASS_LABEL } from "@/lib/rater/classify";
@@ -45,19 +47,34 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           Markets
         </Link>
         <span className="mx-2 text-fg-3">/</span>
-        <span className="text-fg-2">{i.poolName}</span>
+        <span className="text-fg-2">{displayName(i.poolName)}</span>
       </nav>
 
       <header className="mt-8">
         <div className="flex items-center gap-4">
           <PairIcon symbols={toRow(m).symbols} size={40} />
-          <h1 className="display text-[36px] sm:text-[48px]">{i.poolName}</h1>
+          <h1 className="display text-[36px] sm:text-[48px]">{displayName(i.poolName)}</h1>
         </div>
         <p className="mt-2 flex items-center gap-2 text-fg-2">
           <ProtocolLogo src={profile?.logo ?? null} name={i.protocol} size={18} />
-          {i.protocol} · USDC supply · Stellar {net}
+          USDC supply market on {i.protocol}, Stellar {net}
         </p>
         <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">{rationale(m)}</p>
+        <p className="mt-3 text-[14px] text-fg-2">
+          {(() => {
+            const ok = TIERS.filter((t) => m.gradeIndex >= GRADES.indexOf(t.floor)).map((t) => t.name);
+            return ok.length ? (
+              <>
+                The {ok.join(" and ")} {ok.length > 1 ? "vaults" : "vault"} may lend here.{" "}
+                <Link href="/earn" className="font-medium text-brand hover:underline">
+                  Open Earn
+                </Link>
+              </>
+            ) : (
+              "No Mercury vault may lend here at this grade."
+            );
+          })()}
+        </p>
       </header>
 
       <section className="mt-8">
@@ -76,7 +93,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             name: f.name,
             score: f.score,
             weight: f.weight,
-            note: f.lines.slice(0, 2).map((l) => `${l.label}: ${l.value}`).join(" · ") || (f.measured ? "" : "Not scored in this version"),
+            note: f.lines.slice(0, 2).map((l) => `${l.label}: ${l.value}`).join("; ") || (f.measured ? "" : "Not scored in this version"),
           }))}
         />
       </section>
@@ -92,6 +109,12 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
               <p className="text-[14px] text-fg-2">{series.length ? "One published grade so far." : "Published on the keeper's next round."}</p>
             )}
           </div>
+          {series.length > 1 && (
+            <div className="num mt-1 flex justify-between text-[12px] text-fg-3">
+              <span>{new Date(series[0].at * 1000).toUTCString().slice(5, 22)}</span>
+              <span>{new Date(series[series.length - 1].at * 1000).toUTCString().slice(5, 22)} UTC</span>
+            </div>
+          )}
           {series.length > 0 && (
             <p className="num mt-3 text-[13px] text-fg-3">
               {series.length} publications since {new Date(series[0].at * 1000).toUTCString().slice(5, 22)} UTC
@@ -189,7 +212,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           <Row k="Pool" v={<Ext href={explorerFor(i.pool)}>{shortId(i.pool)}</Ext>} />
           {i.oracle && <Row k="Oracle" v={<Ext href={explorerFor(i.oracle)}>{shortId(i.oracle)}</Ext>} />}
           <Row k="Inputs hash" v={<span className="num text-[13px]">{m.inputsHash.slice(0, 12)}…</span>} />
-          <Row k="Raw inputs" v={<Ext href={`/api/markets/${i.pool}`}>JSON</Ext>} />
+          <Row k="Raw inputs" v={<Ext href={`/api/markets/${i.pool}`}>Download inputs</Ext>} />
         </Panel>
       </section>
     </div>

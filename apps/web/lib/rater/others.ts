@@ -116,7 +116,11 @@ export async function readOtherProtocols(rpcUrl: string, hash: (i: MarketInputs)
   ];
   const markets: MarketRating[] = [];
   const errors: { pool: string; error: string }[] = [];
-  const settled = await Promise.allSettled(jobs.map((j) => j.run()));
+  const once = (fn: () => Promise<MarketInputs | null>) => fn().catch(async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    return fn();
+  });
+  const settled = await Promise.allSettled(jobs.map((j) => once(j.run)));
   settled.forEach((r, i) => {
     if (r.status === "fulfilled") {
       if (r.value && r.value.market.suppliedUsd > 0) markets.push(rate(r.value, hash(r.value)));

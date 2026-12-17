@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { Grade } from "@/lib/rater/types";
 import { GradeMark, gradeHex } from "./grade";
@@ -25,6 +26,8 @@ export interface BoardRow {
   risk: string;
   /** Published scores, oldest first, from the ratings contract's events. */
   spark: number[];
+  /** Set when this row comes from the last good read because its source did not answer. */
+  stale?: string;
 }
 
 export interface AssetRow {
@@ -55,14 +58,15 @@ export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; nam
 
 /** Score history as a small line, coloured by the current grade. Flat when there is one point. */
 export function Spark({ points, grade, width = 72, height = 24 }: { points: number[]; grade: Grade; width?: number; height?: number }) {
-  if (points.length < 2) return <span className="text-[12.5px] text-fg-3">New</span>;
+  if (points.length < 2) return <span className="text-[13px] text-fg-3" title="Fewer than two published scores so far">New</span>;
   const lo = Math.min(...points) - 2;
   const hi = Math.max(...points) + 2;
   const xy = points.map((p, i) => [(i / (points.length - 1)) * width, height - ((p - lo) / (hi - lo || 1)) * height] as const);
   const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   const last = xy[xy.length - 1];
   return (
-    <svg width={width} height={height} viewBox={`-2 -2 ${width + 4} ${height + 4}`} aria-label={`Score from ${points[0]} to ${points[points.length - 1]}`}>
+    <svg width={width} height={height} viewBox={`-2 -2 ${width + 4} ${height + 4}`} role="img" aria-label={`Score moved from ${points[0]} to ${points[points.length - 1]}`}>
+      <title>{`Published score, ${points.length} rounds: ${points[0]} to ${points[points.length - 1]}`}</title>
       <path d={d} fill="none" stroke={gradeHex(grade)} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={last[0]} cy={last[1]} r={2.4} fill={gradeHex(grade)} />
     </svg>
@@ -70,6 +74,7 @@ export function Spark({ points, grade, width = 72, height = 24 }: { points: numb
 }
 
 export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: AssetRow[] }) {
+  const router = useRouter();
   const [tab, setTab] = useState<"markets" | "assets">("markets");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "grade", dir: -1 });
   const [band, setBand] = useState<Band>("all");
@@ -131,7 +136,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
       {tab === "markets" ? (
         <div className="overflow-x-auto">
-          <table className="table w-full min-w-[920px] text-[14.5px]">
+          <table className="table w-full min-w-[920px] text-[14px]" aria-label="Lending market ratings">
             <thead>
               <tr>
                 <th className="!pl-5">Market</th>
@@ -145,13 +150,13 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => (window.location.href = `/markets/${r.id}`)}>
+                <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
                   <td className="!pl-5">
                     <Link href={`/markets/${r.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                       <PairIcon symbols={r.symbols} size={26} />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <b className="truncate font-medium text-fg group-hover:text-brand">{r.name}</b>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-fg-3">
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-3">
                           <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
                           {r.protocol}
                         </span>
@@ -161,7 +166,8 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                   <td>
                     <span className="flex items-center gap-2">
                       <GradeMark grade={r.grade} />
-                      <span className="num text-[12.5px] text-fg-3">{r.score}</span>
+                      <span className="num text-[13px] text-fg-3">{r.score}</span>
+                      {r.stale && <span className="chip !text-[12px]" title={`Source did not answer; ${r.stale}`}>Stale</span>}
                     </span>
                   </td>
                   <td>
@@ -177,7 +183,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                       {pct(r.utilization, 0)}
                     </span>
                   </td>
-                  <td className="!pr-5 text-[13.5px] text-fg-2">{r.risk}</td>
+                  <td className="!pr-5 text-[13px] text-fg-2">{r.risk}</td>
                 </tr>
               ))}
             </tbody>
@@ -186,7 +192,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full min-w-[820px] text-[14.5px]">
+          <table className="table w-full min-w-[820px] text-[14px]" aria-label="Collateral asset ratings">
             <thead>
               <tr>
                 <th className="!pl-5">Asset</th>
@@ -205,14 +211,14 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                       <TokenIcon symbol={a.symbol} size={28} />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <b className="font-medium group-hover:text-brand">{a.symbol}</b>
-                        <span className="mt-0.5 truncate text-[12.5px] text-fg-3">{a.issuer}</span>
+                        <span className="mt-0.5 truncate text-[13px] text-fg-3">{a.issuer}</span>
                       </span>
                     </Link>
                   </td>
                   <td>
                     <span className="flex items-center gap-2">
                       <GradeMark grade={a.grade} />
-                      <span className="num text-[12.5px] text-fg-3">{a.score}</span>
+                      <span className="num text-[13px] text-fg-3">{a.score}</span>
                     </span>
                   </td>
                   <td className="num text-right font-medium">{Math.round(a.ltv * 100)}% of value</td>

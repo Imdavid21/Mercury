@@ -3,9 +3,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { deskNext, type DeskStep } from "@/lib/flow";
+import { getTestFunds } from "@/lib/test-funds";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
-import { Action, Segmented, spring } from "./ui";
+import { Action, spring } from "./ui";
 import { useWallet } from "./wallet/wallet";
 
 const UNIT = 10_000_000n;
@@ -25,17 +26,16 @@ interface Pos {
 }
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
-export function DeskPanel({ grades, initial }: { grades: Record<string, { grade: string; ltv: number }>; initial?: string }) {
+export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string, { grade: string; ltv: number }>; initial?: string; rateBps: number | null }) {
   const w = useWallet();
   const assets = deskAssets();
   const symbols = Object.keys(assets);
   const desk = deskId();
   const usdc = usdcId();
-  const [mode, setMode] = useState<"borrow" | "lend">("borrow");
   const [sym, setSym] = useState(initial && symbols.includes(initial) ? initial : (symbols[0] ?? "USDY"));
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
-  const [bal, setBal] = useState<{ usdc: number; asset: number; shares: bigint; lent: number }>({ usdc: 0, asset: 0, shares: 0n, lent: 0 });
+  const [bal, setBal] = useState<{ usdc: number; asset: number }>({ usdc: 0, asset: 0 });
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const token = assets[sym];
 
@@ -43,15 +43,13 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
     if (!w.session || !desk || !token) return;
     const me = w.session.address;
     try {
-      const [p, u, a, sh] = await Promise.all([
+      const [p, u, a] = await Promise.all([
         w.read<Pos>(desk, "position", { who: me }),
         w.read<bigint>(usdc, "balance", { id: me }),
         w.read<bigint>(token, "balance", { id: me }),
-        w.read<bigint>(desk, "shares_of", { who: me }),
       ]);
-      const lent = sh > 0n ? await w.read<bigint>(desk, "preview_redeem", { shares: sh }) : 0n;
       setPos(p);
-      setBal({ usdc: num(u), asset: num(a), shares: sh, lent: num(lent) });
+      setBal({ usdc: num(u), asset: num(a) });
     } catch {
       setPos(null);
     }
@@ -94,18 +92,19 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
   const next = deskNext({ signedIn: !!w.session, asset: bal.asset, usdc: bal.usdc, posted, debt, limit });
   const LABEL: Record<DeskStep, string> = {
     signin: "Sign in",
-    claim: `Get test t${sym}`,
+    claim: "Get test funds",
     post: `Post t${sym} as collateral`,
     borrow: "Borrow USDC",
     repay: "Repay",
     withdraw: `Take back t${sym}`,
     done: "Nothing left to do",
   };
+  const rate = rateBps === null ? null : `${(rateBps / 100).toFixed(2)}%`;
   const HINT: Record<DeskStep, string> = {
     signin: "Sign in with a passkey. Test tokens are free.",
-    claim: "Claim free test tokens to use as collateral.",
-    post: "Lock your tokens in the desk to open a borrow limit.",
-    borrow: `Your grade allows up to ${money(limit)} USDC.`,
+    claim: `Get 1,000 test USDC and 1,000 of each collateral token. No signature needed.`,
+    post: "Post your tokens as collateral to open a borrow limit.",
+    borrow: `t${sym}'s grade lets you borrow up to ${money(limit)} USDC${rate ? `, at ${rate} a year` : ""}.`,
     repay: "Pay the loan back to free your collateral.",
     withdraw: "Your loan is clear. Take the collateral back.",
     done: "Claim test USDC to repay the loan.",
@@ -114,7 +113,7 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
     const a = units ?? 0n;
     switch (next.step) {
       case "claim":
-        return act(`Claimed 1,000 t${sym}`, () => w.call(token, "faucet", { to: me }));
+        return act("Test funds added", () => getTestFunds(me));
       case "post":
         return act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: a }));
       case "borrow":
@@ -131,9 +130,17 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
 
   return (
     <div className="overflow-hidden card">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <Segmented id="desk-mode" value={mode} onChange={setMode} options={[{ value: "borrow", label: "Borrow" }, { value: "lend", label: "Lend" }]} />
-        <span className="text-[12.5px] text-fg-3">Testnet, test tokens</span>
+      <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-4">
+        <div>
+          <div className="text-[16px] font-semibold">Borrow USDC</div>
+          <div className="text-[13px] text-fg-3">On testnet, with test tokens</div>
+        </div>
+        {rate && (
+          <div className="text-right">
+            <div className="figure text-[20px] leading-none">{rate}</div>
+            <div className="mt-1 text-[13px] text-fg-3">Fixed rate a year</div>
+          </div>
+        )}
       </div>
 
       <div className="p-5">
@@ -141,10 +148,10 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
           <div>
             <p className="text-[15px] text-fg-2">Sign in with a passkey or a Stellar wallet. Test tokens come from a faucet, so nothing here uses real money.</p>
             <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
-              Sign in
+              Sign in to borrow
             </button>
           </div>
-        ) : mode === "borrow" ? (
+        ) : (
           <>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Collateral">
               {symbols.map((s) => (
@@ -157,7 +164,7 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
                   className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium transition-colors ${sym === s ? "bg-brand-tint text-fg ring-1 ring-brand" : "bg-fill text-fg-2 hover:bg-fill-2"}`}
                 >
                   <TokenIcon symbol={s} size={24} />t{s}
-                  <span className="text-[12.5px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
+                  <span className="text-[13px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
                 </button>
               ))}
             </div>
@@ -175,6 +182,13 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
               <p className="mt-2 text-[13px] text-fg-3">
                 {posted > 0 ? `${money(posted)} t${sym} posted. ` : ""}In your account: {money(bal.asset)} t{sym}, {money(bal.usdc)} USDC.
               </p>
+              {debt > 0 && line > 0 && (
+                <p className={`mt-2 text-[13px] ${debt >= line ? "text-bad" : "text-fg-2"}`}>
+                  {debt >= line
+                    ? "This loan can be liquidated now. Repay part of it or post more collateral."
+                    : `Safe unless your collateral loses ${Math.max(0, (1 - debt / line) * 100).toFixed(0)}% of its value, or its grade is cut.`}
+                </p>
+              )}
             </div>
 
             <p className="mt-5 text-[15px] text-fg-2">{HINT[next.step]}</p>
@@ -187,30 +201,6 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
               </div>
             )}
           </>
-        ) : (
-          <>
-            <p className="text-[15px] text-fg-2">
-              Lend USDC to the desk. It earns the borrow rate on whatever is lent out, and only collateral graded BBB or better can borrow it.
-            </p>
-            <p className="mt-3 text-[13px] text-fg-3">
-              Lent: {money(bal.lent)} USDC. In your account: {money(bal.usdc)} USDC.
-            </p>
-            <Amount value={amount} onChange={setAmount} />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Action primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act(`Lent ${amount} USDC`, () => w.call(desk, "lend", { from: me, amount: units! }))}>
-                Lend
-              </Action>
-              <Action
-                disabled={busy || bal.shares === 0n}
-                onClick={() => act("Withdrew your USDC", () => w.call(desk, "redeem", { from: me, shares: bal.shares }))}
-              >
-                Withdraw all
-              </Action>
-            </div>
-            <button type="button" disabled={busy} onClick={() => act("Claimed 1,000 test USDC", () => w.call(usdc, "faucet", { to: me }))} className="mt-3 text-[14px] text-brand hover:underline disabled:text-fg-3">
-              Claim 1,000 test USDC
-            </button>
-          </>
         )}
 
         <AnimatePresence mode="wait">
@@ -222,9 +212,9 @@ export function DeskPanel({ grades, initial }: { grades: Record<string, { grade:
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-[#fbe9e6] text-bad" : status.kind === "done" ? "bg-[#e6f4ee] text-good" : "bg-fill text-fg-2"}`}
+              className={`mt-4 rounded-[10px] px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
             >
-              {status.kind === "working" && "Confirm on your device, then wait a few seconds for the ledger to close."}
+              {status.kind === "working" && (next.step === "claim" ? "Sending test funds. This takes about 20 seconds." : "Confirm on your device, then wait a few seconds for the ledger to close.")}
               {status.kind === "done" && (
                 <>
                   {status.label}.{" "}
@@ -251,7 +241,7 @@ function Amount({ value, onChange }: { value: string; onChange: (v: string) => v
         placeholder="Amount"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
-        className="h-12 w-full bg-transparent text-[18px] font-semibold tabular-nums text-fg outline-none placeholder:font-normal placeholder:text-fg-3"
+        className="h-12 w-full bg-transparent text-[17px] font-semibold tabular-nums text-fg outline-none placeholder:font-normal placeholder:text-fg-3"
       />
     </label>
   );

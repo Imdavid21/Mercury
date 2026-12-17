@@ -2,7 +2,7 @@ import { PROTOCOLS } from "@/lib/rater/protocols";
 import { WEIGHTS } from "@/lib/rater/score";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 
-export const metadata = { title: "Methodology" };
+export const metadata = { title: "Methodology", description: "How Mercury grades Stellar lending markets: six weighted factors, hard caps, and a public record for every protocol." };
 
 const FACTORS = [
   { name: "Oracle integrity", weight: WEIGHTS.oracle, measured: "How fresh the pool oracle's price is for each collateral asset, weighted by borrowing power, with a discount for assets that are hard to price from deep markets." },
@@ -37,13 +37,15 @@ export default function Methodology() {
     <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8">
       <h1 className="display text-[40px] sm:text-[52px]">Methodology v{METHODOLOGY_VERSION}</h1>
       <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">
-        Each USDC lending market scores 0 to 100 on six weighted factors, then hard caps apply so one serious flaw cannot be averaged away. Every
-        grade is published onchain with a hash of its inputs, and the inputs are served at <code className="text-[15px]">/api/markets</code> so
-        anyone can recompute it.
+        Each USDC lending market scores 0 to 100 on six weighted factors, then hard caps apply so one serious flaw cannot be averaged away.
+      </p>
+      <p className="mt-3 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">
+        Every grade is published onchain with a hash of its inputs. The inputs are public at <code className="text-[15px]">/api/markets</code>, so
+        anyone can recompute a grade.
       </p>
 
       <div className="card mt-10 overflow-x-auto">
-        <table className="table w-full min-w-[640px] text-[14.5px]">
+        <table className="table w-full min-w-[640px] text-[14px]">
           <thead>
             <tr>
               <th className="!pl-6">Factor</th>
@@ -65,25 +67,25 @@ export default function Methodology() {
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="card p-6">
-          <h2 className="text-[18px] font-semibold">Hard caps</h2>
-          <p className="mt-1 text-[13.5px] text-fg-3">The lowest cap that applies is the highest grade a market can reach. Testnet pools are not size-gated.</p>
+          <h2 className="text-[17px] font-semibold">Hard caps</h2>
+          <p className="mt-1 text-[13px] text-fg-3">The lowest cap that applies is the highest grade a market can reach. Testnet pools are not size-gated.</p>
           <dl className="mt-4 divide-y divide-line">
             {CAPS.map(([reason, cap]) => (
               <div key={reason} className="flex items-center justify-between gap-6 py-3">
-                <dt className="text-[14.5px] text-fg-2">{reason}</dt>
-                <dd className="figure text-[18px]">{cap}</dd>
+                <dt className="text-[14px] text-fg-2">{reason}</dt>
+                <dd className="figure text-[17px]">{cap}</dd>
               </div>
             ))}
           </dl>
         </section>
         <section className="card p-6">
-          <h2 className="text-[18px] font-semibold">Grade scale</h2>
-          <p className="mt-1 text-[13.5px] text-fg-3">BBB and above is investment grade.</p>
+          <h2 className="text-[17px] font-semibold">Grade scale</h2>
+          <p className="mt-1 text-[13px] text-fg-3">BBB and above is investment grade.</p>
           <dl className="mt-4 divide-y divide-line">
             {SCALE.map(([g, range]) => (
               <div key={g} className="flex items-center justify-between gap-6 py-2.5">
                 <dt className="figure text-[16px]">{g}</dt>
-                <dd className="num text-[14.5px] text-fg-2">{range}</dd>
+                <dd className="num text-[14px] text-fg-2">{range}</dd>
               </div>
             ))}
           </dl>
@@ -92,8 +94,8 @@ export default function Methodology() {
 
       <section className="card mt-8 overflow-x-auto">
         <div className="px-6 pt-6">
-          <h2 className="text-[18px] font-semibold">Protocol records</h2>
-          <p className="mt-1 text-[13.5px] text-fg-3">The security factor&apos;s inputs, reviewed 16 Dec 2026. Onchain data cannot show these, so each one links to its source.</p>
+          <h2 className="text-[17px] font-semibold">Protocol records</h2>
+          <p className="mt-1 text-[13px] text-fg-3">The security factor&apos;s inputs, reviewed 16 Dec 2026. Onchain data cannot show these, so each one links to its source.</p>
         </div>
         <table className="table mt-3 w-full min-w-[760px] text-[14px]">
           <thead>
@@ -147,7 +149,7 @@ export default function Methodology() {
       </section>
 
       <section className="mt-8 max-w-[44rem]">
-        <h2 className="text-[18px] font-semibold">Collateral assets</h2>
+        <h2 className="text-[17px] font-semibold">Collateral assets</h2>
         <p className="mt-2 leading-relaxed text-fg-2">
           Tokenized assets use their own methodology with four factors: underlying credit (35%), price integrity (25%), redemption (20%), and
           wrapper and issuer (20%). The grade sets the borrowing limit: AAA 90%, AA 85%, A 75%, BBB 60%, nothing below BBB.

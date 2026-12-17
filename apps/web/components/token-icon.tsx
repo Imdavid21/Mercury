@@ -19,7 +19,11 @@ export function IconsProvider({ icons, children }: { icons: Record<string, strin
 /** Test tokens borrow the icon of what they stand in for: tUSDY shows USDY. */
 function lookup(icons: Record<string, string>, symbol: string) {
   const s = symbol.toUpperCase();
-  return LOCAL[s] ?? icons[s] ?? (s.startsWith("T") ? (LOCAL[s.slice(1)] ?? icons[s.slice(1)]) : undefined);
+  const local = LOCAL[s] ?? (s.startsWith("T") ? LOCAL[s.slice(1)] : undefined);
+  if (local) return local;
+  // Issuer icons go through our own cached route rather than the issuer's host.
+  const key = icons[s] ? s : s.startsWith("T") && icons[s.slice(1)] ? s.slice(1) : null;
+  return key ? `/api/icon/${key}` : undefined;
 }
 
 const PALETTE: [string, string][] = [

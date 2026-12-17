@@ -5,14 +5,24 @@ import { profileFor } from "@/lib/rater/protocols";
 import { activeCollateral, backstopCover, statusLabel } from "@/lib/rater/score";
 import { GRADES, type MarketRating } from "@/lib/rater/types";
 
+/** Onchain pool names keep a " - " separator ("Precept - XLM/USDC"); show the pair, with the curator where there is one. */
+export function displayName(name: string) {
+  return name
+    .replace(/^Precept\s*-\s*/i, "")
+    .replace(/\s+Pool\s*-\s*/i, " ")
+    .replace(/\s+-\s+/g, " ")
+    .trim();
+}
+
 export function toRow(m: MarketRating, history?: History): BoardRow {
   const cover = backstopCover(m.inputs);
   return {
     id: m.id,
-    name: m.inputs.poolName,
+    name: displayName(m.inputs.poolName),
     protocol: `${m.inputs.protocol}${m.inputs.network === "testnet" ? " testnet" : ""}`,
     logo: profileFor(m.inputs.protocol)?.logo ?? null,
     spark: (history?.series[m.id] ?? []).slice(-48).map((p) => p.score),
+    stale: m.stale ? `last read ${Math.max(1, Math.round((Date.now() / 1000 - m.inputs.readAt) / 60))} min ago` : undefined,
     grade: m.grade,
     gradeIndex: m.gradeIndex,
     score: m.score,

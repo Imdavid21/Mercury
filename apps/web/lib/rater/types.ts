@@ -84,6 +84,8 @@ export interface Cap {
 }
 
 export interface MarketRating {
+  /** Carried over from the last good read because its reader failed this round. */
+  stale?: true;
   id: string;
   inputs: MarketInputs;
   factors: FactorResult[];

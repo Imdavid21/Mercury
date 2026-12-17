@@ -4,7 +4,7 @@ import { RatingActions, type ActionRow } from "@/components/rating-actions";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
 import { rateAsset } from "@/lib/assets/score";
-import { toAssetRow, toRow } from "@/lib/board";
+import { displayName, toAssetRow, toRow } from "@/lib/board";
 import { fmtAgo } from "@/lib/format";
 import { getHistory } from "@/lib/history";
 import { getSnapshot, type Snapshot } from "@/lib/rater/blend";
@@ -29,6 +29,7 @@ export default async function Home() {
   const supplied = markets.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
   const igUsd = markets.filter((m) => m.gradeIndex >= 4).reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
   const protocols = new Set(markets.map((m) => m.inputs.protocol)).size;
+  const igCount = markets.filter((m) => m.gradeIndex >= 4).length;
   const assets = PROFILES.map(rateAsset).sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score);
 
   // Keep actions for markets on the board, and show the latest grade first; if the ledger is empty, show current grades.
@@ -37,7 +38,7 @@ export default async function Home() {
     .slice(0, 6)
     .map((a) => {
       const m = byId.get(a.pool)!;
-      return { ...a, name: m.inputs.poolName, protocol: m.inputs.protocol, logo: profileFor(m.inputs.protocol)?.logo ?? null };
+      return { ...a, name: displayName(m.inputs.poolName), protocol: m.inputs.protocol, logo: profileFor(m.inputs.protocol)?.logo ?? null };
     });
 
   return (
@@ -46,9 +47,9 @@ export default async function Home() {
         <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_480px] lg:pb-20 lg:pt-20">
           <div>
             <h1 className="display max-w-[14ch] text-[44px] text-fg sm:text-[64px]">Credit ratings for Stellar lending.</h1>
-            <p className="mt-6 max-w-[36rem] text-[18px] leading-relaxed text-fg-2">
-              Mercury grades every USDC lending market on Stellar from onchain data, publishes each grade to a contract, and runs vaults and a
-              borrowing desk that act on it.
+            <p className="mt-6 max-w-[36rem] text-[17px] leading-relaxed text-fg-2">
+              Mercury grades the USDC lending markets on Stellar from onchain data, publishes each grade to a contract, and runs vaults and
+              a borrowing desk that act on it.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#markets" className="btn btn-primary">
@@ -84,19 +85,20 @@ export default async function Home() {
           <h2 className="display text-[32px]">Ratings</h2>
           {snap && (
             <p className="num text-[13px] text-fg-3">
-              Methodology v{METHODOLOGY_VERSION} · read from mainnet {fmtAgo(snap.readAt)}
+              Methodology v{METHODOLOGY_VERSION}, read from mainnet {fmtAgo(snap.readAt)}
             </p>
           )}
         </div>
         {failure ? (
           <div className="card p-6 text-fg-2">Mainnet could not be read just now ({failure}). The board fills on the next request.</div>
         ) : (
-          <RatingsBoard rows={markets.map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
+          <RatingsBoard rows={markets.filter((m) => m.inputs.market.suppliedUsd >= 100).map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
         )}
         {snap && snap.errors.length > 0 && (
           <p className="mt-3 text-[13px] text-fg-3">
-            {snap.errors.length} source{snap.errors.length > 1 ? "s" : ""} did not answer this round; their last good grades are shown where
-            available.
+            {markets.some((m) => m.stale)
+              ? `${snap.errors.length} source${snap.errors.length > 1 ? "s" : ""} did not answer this read. Their markets show the last good read, marked Stale.`
+              : `${snap.errors.length} source${snap.errors.length > 1 ? "s" : ""} did not answer this read, so ${snap.errors.length > 1 ? "their markets are" : "its markets are"} missing until the next one.`}
           </p>
         )}
       </section>
@@ -105,12 +107,20 @@ export default async function Home() {
         <Link href="/earn" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
           <span className="text-[13px] font-medium text-brand">Earn</span>
           <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Vaults that only lend above a grade floor</h3>
-          <p className="mt-2 text-fg-2">The vault contract checks the onchain grade before every allocation and exits a market that falls below it.</p>
+          <p className="mt-2 text-fg-2">
+            Prime, Core and Yield lend at A, BBB and BB floors. {igCount} of {markets.length} rated markets clear the BBB floor today.
+          </p>
         </Link>
         <Link href="/borrow" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
           <span className="text-[13px] font-medium text-brand">Borrow</span>
           <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Credit against tokenized treasuries, sized by grade</h3>
-          <p className="mt-2 text-fg-2">Post USDY, deJAAA or CETES and borrow USDC up to the limit its grade sets. A downgrade lowers the limit at once.</p>
+          <p className="mt-2 text-fg-2">
+            {assets
+              .filter((a) => a.eligible)
+              .map((a) => `${a.symbol} borrows up to ${Math.round(a.ltv * 100)}%`)
+              .join(", ")}
+            . A downgrade lowers the limit at once.
+          </p>
         </Link>
       </section>
     </>

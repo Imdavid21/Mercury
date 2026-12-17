@@ -1,5 +1,3 @@
-"use client";
-
 import { GRADES, type Grade } from "@/lib/rater/types";
 import { GradeLetter, gradeHex, isInvestmentGrade } from "./grade";
 import CountUp from "./reactbits/CountUp";
@@ -12,7 +10,7 @@ export interface CardFactor {
   note: string;
 }
 
-const toneFor = (s: number | null) => (s === null ? "#cfd5df" : s >= 75 ? "#0f8a5f" : s >= 55 ? "#17788c" : s >= 35 ? "#b26b12" : "#c2412d");
+const toneFor = (s: number | null) => (s === null ? "#cfd5df" : s >= 75 ? "#0b7a54" : s >= 55 ? "#146e80" : s >= 35 ? "#9a5c0e" : "#b03a28");
 
 /** The grade as the report's centrepiece, then the factors that built it. */
 export function RatingCard({
@@ -60,14 +58,14 @@ export function RatingCard({
           {stats.map((s) => (
             <div key={s.label}>
               <dd className="figure text-[22px] leading-tight text-fg">{s.value}</dd>
-              <dt className="mt-1 text-[12.5px] text-fg-3">{s.label}</dt>
+              <dt className="mt-1 text-[13px] text-fg-3">{s.label}</dt>
             </div>
           ))}
         </dl>
       </div>
 
       {flags.length > 0 && (
-        <ul className="flex flex-col gap-1.5 border-t border-line bg-[#fdf8f0] px-6 py-4 text-[14px] sm:px-8">
+        <ul className="flex flex-col gap-1.5 border-t border-line bg-weak-tint/60 px-6 py-4 text-[14px] sm:px-8">
           {flags.map((f) => (
             <li key={f} className="flex gap-2.5 text-fg">
               <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-weak" aria-hidden />

@@ -31,8 +31,8 @@ const FOOT = [
   {
     title: "Onchain",
     links: [
-      ["Ratings contract", TESTNET.contracts["Mercury Ratings"] ? contractUrl(TESTNET.contracts["Mercury Ratings"]) : "#"],
-      ["Borrowing desk", TESTNET.contracts["Collateral desk"] ? contractUrl(TESTNET.contracts["Collateral desk"]) : "#"],
+      ["Ratings contract", TESTNET.contracts["Mercury Ratings"] ? contractUrl(TESTNET.contracts["Mercury Ratings"]) : "https://github.com/Imdavid21/Mercury"],
+      ["Borrowing contract", TESTNET.contracts["Collateral desk"] ? contractUrl(TESTNET.contracts["Collateral desk"]) : "https://github.com/Imdavid21/Mercury"],
       ["Source code", "https://github.com/Imdavid21/Mercury"],
     ],
   },
@@ -46,7 +46,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <WalletProvider>
           <IconsProvider icons={map}>
             <SiteHeader />
-            <main>{children}</main>
+            <main id="main" tabIndex={-1} className="outline-none">
+              {children}
+            </main>
             <footer className="mt-24 bg-navy pb-24 text-[14px] text-white/70 md:pb-0">
               <div className="mx-auto grid max-w-[1240px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
                 <div className="max-w-xs">
@@ -70,7 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 ))}
               </div>
               <div className="border-t border-white/10">
-                <p className="mx-auto max-w-[1240px] px-5 py-6 text-[12.5px] leading-relaxed text-white/50 sm:px-8">
+                <p className="mx-auto max-w-[1240px] px-5 py-6 text-[13px] leading-relaxed text-white/50 sm:px-8">
                   Ratings are Mercury&apos;s opinion of credit risk under methodology v{METHODOLOGY_VERSION}, not investment advice or a
                   recommendation to lend. Market data is read from Stellar mainnet. Deposits, loans and vaults run on Stellar testnet with test
                   tokens.

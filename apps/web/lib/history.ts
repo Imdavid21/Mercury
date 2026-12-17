@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { GRADES, type Grade } from "@/lib/rater/types";
 import { TESTNET, TESTNET_RPC } from "@/lib/testnet";
@@ -28,10 +29,14 @@ export interface History {
   series: Record<string, Point[]>;
   actions: Action[];
   since: number | null;
+  /** Time of the newest publication: when the keeper last ran a round. */
+  latest: number | null;
 }
 
-const EMPTY: History = { series: {}, actions: [], since: null };
+const EMPTY: History = { series: {}, actions: [], since: null, latest: null };
 let cached: { at: number; h: History } | null = null;
+/** Shared across server instances, so the event pages are read once per five minutes, not per request. */
+const shared = unstable_cache(() => read(), ["ratings-history"], { revalidate: 300 });
 export let lastHistoryError: string | null = null;
 let inflight: Promise<History> | null = null;
 
@@ -39,9 +44,9 @@ async function read(): Promise<History> {
   const contract = TESTNET.contracts["Mercury Ratings"];
   if (!contract) return EMPTY;
   const s = new rpc.Server(TESTNET_RPC);
-  const latest = (await s.getLatestLedger()).sequence;
+  const tip = (await s.getLatestLedger()).sequence;
   // About 3.5 days at 5 seconds a ledger; retried from the oldest ledger the node still holds.
-  let start = Math.max(1, latest - 60_000);
+  let start = Math.max(1, tip - 60_000);
   const topic = [xdr.ScVal.scvSymbol("rating").toXDR("base64"), "*", "*"];
   const events: rpc.Api.EventResponse[] = [];
   let cursor: string | undefined;
@@ -93,13 +98,14 @@ async function read(): Promise<History> {
   }
   actions.sort((a, b) => b.at - a.at);
   const since = events.length ? Math.floor(Date.parse(events[0].ledgerClosedAt) / 1000) : null;
-  return { series, actions, since };
+  const latest = events.length ? Math.floor(Date.parse(events[events.length - 1].ledgerClosedAt) / 1000) : null;
+  return { series, actions, since, latest };
 }
 
 /** Cached for five minutes; an RPC failure returns the last good history, or none. */
 export async function getHistory(): Promise<History> {
   if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.h;
-  inflight ??= read()
+  inflight ??= shared()
     .then((h) => {
       cached = { at: Date.now(), h };
       lastHistoryError = null;
