@@ -117,18 +117,18 @@ export function SiteHeader() {
       <nav className="material fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main, mobile">
         <div className="grid grid-cols-4">
           {NAV.filter((n) => n.glyph).map((n) => (
-            <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-medium ${n.match(path) ? "text-brand" : "text-fg-3"}`}>
+            <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${n.match(path) ? "text-brand" : "text-fg-3"}`}>
               {n.glyph}
               {n.label}
             </Link>
           ))}
           {w.session ? (
-            <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-medium ${path.startsWith("/account") ? "text-brand" : "text-fg-3"}`}>
+            <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${path.startsWith("/account") ? "text-brand" : "text-fg-3"}`}>
               <Avatar address={w.session.address} size={22} />
               Account
             </Link>
           ) : (
-            <button type="button" onClick={w.openDialog} className="flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-medium text-fg-3">
+            <button type="button" onClick={w.openDialog} className="flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium text-fg-3">
               {icon(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5" /></>)}
               Sign in
             </button>
