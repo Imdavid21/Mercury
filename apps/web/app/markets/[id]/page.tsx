@@ -15,6 +15,10 @@ import { activeCollateral, backstopCover } from "@/lib/rater/score";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
 export const revalidate = 60;
+/** No pages are built ahead; each is built on first visit, then cached like the rest. */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

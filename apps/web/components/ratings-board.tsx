@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { fmtPct as pct, fmtUsd } from "@/lib/format";
 import type { Grade } from "@/lib/rater/types";
 import { GradeMark, gradeHex } from "./grade";
 import { PairIcon, TokenIcon } from "./token-icon";
@@ -46,9 +47,6 @@ export interface AssetRow {
 type SortKey = "grade" | "apy" | "supplied" | "utilization";
 type Band = "all" | "ig" | "sub";
 
-export const fmtUsd = (n: number) =>
-  n >= 999.5e6 ? `$${(n / 1e9).toFixed(2)}B` : n >= 999.5e3 ? `$${(n / 1e6).toFixed(1)}M` : n >= 999.5 ? `$${Math.round(n / 1e3)}K` : `$${n.toFixed(0)}`;
-const pct = (n: number, d = 2) => `${(n * 100).toFixed(d)}%`;
 
 export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; name: string; size?: number }) {
   if (!src) return null;
@@ -222,7 +220,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                     </span>
                   </td>
                   <td className="num text-right font-medium">{Math.round(a.ltv * 100)}% of value</td>
-                  <td className="num text-right">{a.onStellar === null ? "n/a" : fmtUsd(a.onStellar)}</td>
+                  <td className="num text-right">{a.onStellar === null ? "Not tracked" : fmtUsd(a.onStellar)}</td>
                   <td className="text-fg-2">{a.redemption}</td>
                   <td className="!pr-5 text-right">
                     {a.eligible ? (
