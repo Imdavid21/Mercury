@@ -33,3 +33,5 @@ pnpm --filter web exec playwright test   # end-to-end against the live site (E2E
 - Keeper round: `apps/web/lib/keeper/run.ts`, exposed at `/api/keeper/run`, which only starts a round when one is due.
 - Numbers and grades are rendered on the server. Do not animate a figure up from zero; a rating must be right before any script runs.
 - No small labels above headings (eyebrows) anywhere in the UI.
+- `apps/web/components/reactbits` holds components copied from React Bits (LiquidChrome, Counter) with their licence. Do not restyle them in place; wrap them.
+- Token logos that an issuer does not publish in a stellar.toml live in `apps/web/public/tokens` and are listed in `lib/token-icons.ts`.

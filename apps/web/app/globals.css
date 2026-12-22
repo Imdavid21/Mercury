@@ -249,3 +249,34 @@ a {
 .skip-link:focus {
   top: 10px;
 }
+
+/* The hero gauge: a soft glow around the glass, and one rise of the level when the page loads. */
+.gauge-glow {
+  background: rgb(255 255 255 / 0.03);
+}
+.gauge-glow::before {
+  content: "";
+  position: absolute;
+  inset: -90px -110px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(182 242 187 / 0.2), rgb(182 242 187 / 0.06) 55%, transparent);
+}
+@keyframes gauge-rise {
+  from {
+    clip-path: inset(92% 0 0 0);
+  }
+}
+@keyframes gauge-line {
+  from {
+    bottom: 8%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-rise {
+    animation: gauge-rise 1100ms var(--ease-out) 150ms backwards;
+  }
+  .gauge-line {
+    animation: gauge-line 1100ms var(--ease-out) 150ms backwards;
+  }
+}

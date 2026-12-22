@@ -25,6 +25,18 @@ test.describe("Markets", () => {
     expect(await table.locator("tbody tr").count()).toBeGreaterThanOrEqual(3);
   });
 
+  test("grade gauge answers a change of floor", async ({ page }) => {
+    await page.goto("/");
+    const group = page.getByRole("radiogroup", { name: "Set a grade floor" });
+    await expect(group.getByRole("radio", { name: "BBB", exact: true })).toBeChecked();
+    await expect(async () => {
+      await group.getByRole("radio", { name: "AAA", exact: true }).click();
+      await expect(group.getByRole("radio", { name: "AAA", exact: true })).toBeChecked({ timeout: 1000 });
+    }).toPass();
+    await expect(page.getByText(/markets clear AAA/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Markets by score" }).getByRole("link").first()).toHaveAttribute("href", /^\/markets\//);
+  });
+
   test("issuer icons load through our own route", async ({ page }) => {
     await page.goto("/");
     const icon = page.locator('img[src^="/api/icon/"]').first();

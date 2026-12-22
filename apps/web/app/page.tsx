@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { RatingActions, type ActionRow } from "@/components/rating-actions";
+import { ExtLink } from "@/components/ext-link";
+import { GradeGauge } from "@/components/grade-gauge";
+import { GradeMark } from "@/components/grade";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
-import { rateAsset } from "@/lib/assets/score";
+import { LTV_BPS, rateAsset } from "@/lib/assets/score";
 import { displayName, toAssetRow, toRow } from "@/lib/board";
 import { fmtAgo, fmtPct, fmtUsd } from "@/lib/format";
 import { getHistory } from "@/lib/history";
+import { TIERS } from "@/lib/allocate";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, type Snapshot } from "@/lib/rater/blend";
-import { profileFor } from "@/lib/rater/protocols";
+import { GRADE_FLOOR } from "@/lib/rater/score";
+import { GRADES } from "@/lib/rater/types";
 import { txUrl } from "@/lib/testnet";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
@@ -36,21 +40,19 @@ export default async function Home() {
   const igApy = igUsd > 0 ? markets.filter((m) => m.gradeIndex >= 4).reduce((a, m) => a + m.inputs.market.supplyApy * m.inputs.market.suppliedUsd, 0) / igUsd : null;
   const assets = PROFILES.map(rateAsset).sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score);
 
-  // Keep actions for markets on the board, and show the latest grade first; if the ledger is empty, show current grades.
-  const actions: ActionRow[] = history.actions
-    .filter((a) => byId.has(a.pool))
-    .slice(0, 6)
-    .map((a) => {
-      const m = byId.get(a.pool)!;
-      return { ...a, name: displayName(m.inputs.poolName), protocol: m.inputs.protocol, logo: profileFor(m.inputs.protocol)?.logo ?? null };
-    });
+  // The board hides markets holding under $100 until asked, and the explorer draws the same set.
+  const drawn = markets
+    .filter((m) => m.inputs.market.suppliedUsd >= 100)
+    .sort((a, b) => b.score - a.score)
+    .map((m) => ({ id: m.id, name: displayName(m.inputs.poolName), grade: m.grade, gradeIndex: m.gradeIndex, score: m.score, apy: m.inputs.market.supplyApy, supplied: m.inputs.market.suppliedUsd }));
+  const last = history.actions.find((a) => byId.has(a.pool));
 
   const best = assets.filter((a) => a.eligible)[0];
 
   return (
     <>
       <section className="mx-auto max-w-[1240px] px-5 pb-6 pt-10 sm:px-8 lg:pt-16">
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_470px]">
+        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_500px]">
           <div>
             <h1 className="display max-w-[11em] text-balance text-[44px] sm:text-[64px] lg:text-[56px] xl:text-[80px]">Credit ratings for Stellar lending.</h1>
             <p className="mt-7 max-w-[34rem] text-[19px] leading-relaxed text-fg-2">
@@ -65,7 +67,12 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <RatingActions rows={actions} txUrl={txUrl} />
+          <GradeGauge
+            markets={drawn}
+            vaults={Object.fromEntries(TIERS.map((t) => [GRADES.indexOf(t.floor), t.name]))}
+            ltv={LTV_BPS.map((b) => b / 10_000)}
+            minScore={GRADES.map((g) => GRADE_FLOOR[g])}
+          />
         </div>
 
         {snap && (
@@ -94,6 +101,27 @@ export default async function Home() {
           <div className="card p-6 text-fg-2">Mainnet could not be read just now ({failure}). The board fills on the next request.</div>
         ) : (
           <RatingsBoard rows={markets.map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
+        )}
+        {last && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-fg-2">
+            Latest change onchain:
+            <Link href={`/markets/${last.pool}`} className="font-semibold text-fg hover:text-brand">
+              {displayName(byId.get(last.pool)!.inputs.poolName)}
+            </Link>
+            {last.from && last.kind !== "assigned" ? (
+              <>
+                {last.kind === "upgrade" ? "upgraded from" : "downgraded from"} <GradeMark grade={last.from} /> to <GradeMark grade={last.to} />
+              </>
+            ) : (
+              <>
+                first rated <GradeMark grade={last.to} />
+              </>
+            )}
+            {fmtAgo(last.at)},
+            <ExtLink href={txUrl(last.tx)} className="underline decoration-line-2 hover:text-fg">
+              transaction
+            </ExtLink>
+          </p>
         )}
         {snap && snap.errors.length > 0 && (
           <p className="mt-3 text-[14px] text-fg-3">

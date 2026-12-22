@@ -1,5 +1,6 @@
 import "server-only";
 import { viewOn } from "@/lib/chain/mainnet";
+import { LOCAL_ICONS as LOCAL } from "@/lib/token-icons";
 
 /**
  * Token icons from the source: a Stellar asset contract's name() is "CODE:ISSUER", the issuer account names a
@@ -7,7 +8,6 @@ import { viewOn } from "@/lib/chain/mainnet";
  */
 
 const HORIZON = "https://horizon.stellar.org";
-const LOCAL: Record<string, string> = { XLM: "/tokens/XLM.svg", USDC: "/tokens/USDC.svg", BTC: "/tokens/BTC.svg", ETH: "/tokens/ETH.svg" };
 const DAY = 24 * 3600 * 1000;
 
 const byAsset = new Map<string, { at: number; url: string | null }>();

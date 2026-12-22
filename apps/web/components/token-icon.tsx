@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-
-/** Vendored logos for the commonest assets; everything else comes from the issuer's stellar.toml through /api/icon. */
-const LOCAL: Record<string, string> = {
-  USDC: "/tokens/USDC.svg",
-  XLM: "/tokens/XLM.svg",
-  BTC: "/tokens/BTC.svg",
-  ETH: "/tokens/ETH.svg",
-};
+import { LOCAL_ICONS as LOCAL } from "@/lib/token-icons";
 
 /**
  * Test tokens borrow the icon of what they stand in for: tUSDY shows USDY. Issuer icons come through our own

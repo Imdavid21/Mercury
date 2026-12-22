@@ -21,7 +21,7 @@ export const WEIGHTS = {
   scale: 15,
 } as const;
 
-const GRADE_FLOOR: Record<Grade, number> = {
+export const GRADE_FLOOR: Record<Grade, number> = {
   AAA: 90,
   AA: 80,
   A: 70,
