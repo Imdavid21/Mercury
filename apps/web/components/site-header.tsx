@@ -12,8 +12,9 @@ const icon = (d: React.ReactNode) => (
   </svg>
 );
 
+// Markets is the default tab: the prerendered home page does not always report "/" as its path.
 const NAV = [
-  { href: "/", label: "Markets", match: (p: string) => p === "/" || p.startsWith("/markets") || p.startsWith("/assets"), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
+  { href: "/", label: "Markets", match: (p: string) => !["/borrow", "/earn", "/methodology", "/account"].some((x) => p.startsWith(x)), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
   { href: "/borrow", label: "Borrow", match: (p: string) => p.startsWith("/borrow"), glyph: icon(<><rect x="4" y="9" width="16" height="11" rx="3" /><path d="M8 9V7a4 4 0 0 1 8 0v2" /></>) },
   { href: "/earn", label: "Earn", match: (p: string) => p.startsWith("/earn"), glyph: icon(<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z" />) },
   { href: "/methodology", label: "Methodology", match: (p: string) => p.startsWith("/methodology"), glyph: null },
@@ -83,7 +84,7 @@ export function SiteHeader() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40">
+      <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8">
           <Link href="/" className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.03em] text-fg">
             <Mark className="h-7 w-7" strokeWidth={3} />

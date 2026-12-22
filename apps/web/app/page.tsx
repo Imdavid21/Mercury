@@ -52,7 +52,7 @@ export default async function Home() {
       <section className="mx-auto max-w-[1240px] px-5 pb-6 pt-10 sm:px-8 lg:pt-16">
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_470px]">
           <div>
-            <h1 className="display max-w-[12ch] text-[48px] sm:text-[80px]">Credit ratings for Stellar lending.</h1>
+            <h1 className="display max-w-[11em] text-balance text-[44px] sm:text-[64px] lg:text-[56px] xl:text-[80px]">Credit ratings for Stellar lending.</h1>
             <p className="mt-7 max-w-[34rem] text-[19px] leading-relaxed text-fg-2">
               Every USDC lending market on Stellar, graded from onchain data. Each grade is published to a contract that vaults and loans read.
             </p>
