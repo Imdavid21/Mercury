@@ -12,7 +12,8 @@ export const fmtAgo = (unix: number) => {
   const s = Math.max(0, Math.floor(Date.now() / 1000) - unix);
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  return `${Math.floor(s / 3600)}h ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
 };
 
 export const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 5)}…${id.slice(-5)}` : id);

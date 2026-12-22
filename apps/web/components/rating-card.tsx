@@ -1,6 +1,5 @@
 import { GRADES, type Grade } from "@/lib/rater/types";
 import { GradeLetter, gradeHex, isInvestmentGrade } from "./grade";
-import CountUp from "./reactbits/CountUp";
 import { Meter } from "./ui";
 
 export interface CardFactor {
@@ -37,7 +36,7 @@ export function RatingCard({
             <GradeLetter grade={grade} size={88} className="font-semibold tracking-[-0.04em]" />
             <div className="pb-2">
               <div className="figure text-[22px] leading-none">
-                <CountUp to={score} duration={1.1} />
+                {score}
                 <span className="text-fg-3"> / 100</span>
               </div>
               <div className="mt-1.5 text-[13px] text-fg-3">{isInvestmentGrade(grade) ? "Investment grade" : "Speculative grade"}</div>

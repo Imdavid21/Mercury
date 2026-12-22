@@ -16,7 +16,10 @@ export interface Point {
 }
 
 export interface Action {
+  /** Key of the rated thing: the pool for a lending market, `pool:asset` where one contract rates several assets. */
+  key: string;
   pool: string;
+  asset: string;
   at: number;
   kind: "upgrade" | "downgrade" | "assigned";
   from: Grade | null;
@@ -36,7 +39,7 @@ export interface History {
 const EMPTY: History = { series: {}, actions: [], since: null, latest: null };
 let cached: { at: number; h: History } | null = null;
 /** Shared across server instances, so the event pages are read once per five minutes, not per request. */
-const shared = unstable_cache(() => read(), ["ratings-history"], { revalidate: 300 });
+const shared = unstable_cache(() => read(), ["ratings-history-v2"], { revalidate: 300 });
 export let lastHistoryError: string | null = null;
 let inflight: Promise<History> | null = null;
 
@@ -73,27 +76,40 @@ async function read(): Promise<History> {
     cursor = res.cursor;
   }
 
-  const series: Record<string, Point[]> = {};
-  const txOf: Record<string, string[]> = {};
+  // A rating belongs to a (pool, asset) pair. Lending markets have one asset per pool; the borrowing contract
+  // rates several collateral assets under one address, and those must not be read as one market changing grade.
+  const decoded: { pool: string; asset: string; point: Point; tx: string }[] = [];
+  const assetsOf: Record<string, Set<string>> = {};
   for (const ev of events) {
     try {
       const pool = scValToNative(ev.topic[1]) as string;
+      const asset = scValToNative(ev.topic[2]) as string;
       const [grade, score] = scValToNative(ev.value) as [number, number, unknown];
       const at = Math.floor(Date.parse(ev.ledgerClosedAt) / 1000);
-      (series[pool] ??= []).push({ at, grade: GRADES[grade] ?? "D", score: Number(score) });
-      (txOf[pool] ??= []).push(ev.txHash);
+      decoded.push({ pool, asset, point: { at, grade: GRADES[grade] ?? "D", score: Number(score) }, tx: ev.txHash });
+      (assetsOf[pool] ??= new Set()).add(asset);
     } catch {
       // skip an event that does not decode
     }
   }
+  const keyOf = (pool: string, asset: string) => (assetsOf[pool].size > 1 ? `${pool}:${asset}` : pool);
+
+  const series: Record<string, Point[]> = {};
+  const meta: Record<string, { pool: string; asset: string; tx: string[] }> = {};
+  for (const d of decoded) {
+    const key = keyOf(d.pool, d.asset);
+    (series[key] ??= []).push(d.point);
+    (meta[key] ??= { pool: d.pool, asset: d.asset, tx: [] }).tx.push(d.tx);
+  }
 
   const actions: Action[] = [];
-  for (const [pool, pts] of Object.entries(series)) {
+  for (const [key, pts] of Object.entries(series)) {
+    const { pool, asset, tx } = meta[key];
     pts.forEach((p, i) => {
       const prev = i ? pts[i - 1] : null;
       if (prev && prev.grade === p.grade) return;
       const kind = !prev ? "assigned" : GRADES.indexOf(p.grade) > GRADES.indexOf(prev.grade) ? "upgrade" : "downgrade";
-      actions.push({ pool, at: p.at, kind, from: prev?.grade ?? null, to: p.grade, score: p.score, tx: txOf[pool][i] });
+      actions.push({ key, pool, asset, at: p.at, kind, from: prev?.grade ?? null, to: p.grade, score: p.score, tx: tx[i] });
     });
   }
   actions.sort((a, b) => b.at - a.at);

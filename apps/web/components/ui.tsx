@@ -1,16 +1,10 @@
 "use client";
 
-import { motion, useMotionValueEvent, useSpring } from "motion/react";
-import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 
 export const spring = { type: "spring", stiffness: 260, damping: 28, mass: 1 } as const;
-export const soft = { type: "spring", stiffness: 140, damping: 22, mass: 1 } as const;
 export const snappy = { type: "spring", stiffness: 420, damping: 34, mass: 0.8 } as const;
 
-export const rise = {
-  hidden: { opacity: 0, y: 14 },
-  show: (i = 0) => ({ opacity: 1, y: 0, transition: { ...spring, delay: i * 0.045 } }),
-};
 
 /** A pill switch whose highlight slides to the chosen option. */
 export function Segmented<T extends string>({
@@ -43,29 +37,19 @@ export function Segmented<T extends string>({
   );
 }
 
-/** A number that settles into place with spring physics. */
-export function Ticker({ value, format }: { value: number; format: (v: number) => string }) {
-  const mv = useSpring(0, { stiffness: 120, damping: 20, mass: 1 });
-  const [text, setText] = useState(format(0));
-  useEffect(() => mv.set(value), [mv, value]);
-  useMotionValueEvent(mv, "change", (v) => setText(format(v)));
-  return <span className="tabular-nums">{text}</span>;
-}
-
-const TRACK = "var(--color-fill-2)";
-
-/** Ten segments, filled to the score. */
+/**
+ * Ten segments, filled to the score. The filled state is in the HTML, so it is right before any script runs;
+ * the fill-in is a CSS animation layered on top.
+ */
 export function Meter({ score, color }: { score: number | null; color: string }) {
   const on = score === null ? 0 : Math.round(score / 10);
   return (
     <div className="grid grid-cols-10 gap-[3px]" aria-hidden>
       {Array.from({ length: 10 }, (_, k) => (
-        <motion.i
+        <i
           key={k}
-          className="h-[5px] rounded-xs"
-          initial={{ background: TRACK }}
-          animate={{ background: k < on ? color : TRACK }}
-          transition={{ ...soft, delay: 0.15 + k * 0.03 }}
+          className={`h-[5px] rounded-xs ${k < on ? "meter-on" : "bg-fill-2"}`}
+          style={k < on ? { background: color, animationDelay: `${80 + k * 35}ms` } : undefined}
         />
       ))}
     </div>

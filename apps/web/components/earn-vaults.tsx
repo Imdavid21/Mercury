@@ -19,6 +19,8 @@ export interface VaultCard {
   admits: number;
   of: number;
   admitsUsd: string;
+  /** Value-weighted supply APY of the mainnet markets this floor admits today; null when it admits none. */
+  mainnetApy: number | null;
   caps: string;
 }
 
@@ -49,19 +51,25 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                     Floor <GradeMark grade={c.floor} />
                   </span>
                 </span>
-                <span className="text-right">
-                  <span className={`figure text-[22px] ${c.lending ? "text-fg" : "text-fg-3"}`}>{c.lending ? `${(c.apy * 100).toFixed(2)}%` : "0.00%"}</span>
-                  <span className="ml-1.5 text-[13px] text-fg-3">APY</span>
+                <span className="text-right leading-tight">
+                  <span className={`figure block text-[22px] ${c.mainnetApy === null ? "text-fg-3" : "text-fg"}`}>
+                    {c.mainnetApy === null ? "No market" : `${(c.mainnetApy * 100).toFixed(2)}%`}
+                  </span>
+                  <span className="text-[13px] text-fg-3">{c.mainnetApy === null ? "clears this floor on mainnet" : "APY on mainnet at this floor"}</span>
                 </span>
               </div>
-              <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div>
-                  <dt className="text-[13px] text-fg-3">Vault assets</dt>
+                  <dt className="text-[13px] text-fg-3">Testnet vault assets</dt>
                   <dd className="figure mt-0.5 text-[17px]">{c.total === null ? "Not read" : `${fmt(c.total)} USDC`}</dd>
                 </div>
                 <div>
                   <dt className="text-[13px] text-fg-3">Lent out</dt>
                   <dd className="figure mt-0.5 text-[17px]">{Math.round(c.lentShare * 100)}%</dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-fg-3">Testnet vault APY</dt>
+                  <dd className="figure mt-0.5 text-[17px]">{`${((c.lending ? c.apy : 0) * 100).toFixed(2)}%`}</dd>
                 </div>
                 <div>
                   <dt className="text-[13px] text-fg-3">Status</dt>

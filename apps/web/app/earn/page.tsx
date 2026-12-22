@@ -8,7 +8,8 @@ import { getHistory } from "@/lib/history";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, getTestnetSnapshot } from "@/lib/rater/blend";
 import { GRADES } from "@/lib/rater/types";
-import { TESTNET, VAULTS, contractUrl, deskId, txUrl } from "@/lib/testnet";
+import { TESTNET, VAULTS, contractUrl, deskAssets, deskId, txUrl } from "@/lib/testnet";
+import { displayName } from "@/lib/board";
 import { ExtLink } from "@/components/ext-link";
 import { soft } from "@/lib/soft";
 
@@ -54,6 +55,7 @@ export default async function Earn() {
     const tier = TIERS.find((t) => t.name === v.name)!;
     const floor = GRADES.indexOf(tier.floor);
     const admitted = mainnet.filter((m) => m.gradeIndex >= floor);
+    const admittedUsd = admitted.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
     const s = states[i];
     const lending = testPool ? testPool.gradeIndex >= floor : false;
     const lentShare = s && s.total > 0 ? s.inPool / s.total : lending ? 1 - tier.bufferBps / 10_000 : 0;
@@ -67,14 +69,17 @@ export default async function Earn() {
       lentShare,
       admits: admitted.length,
       of: mainnet.length,
-      admitsUsd: fmtUsd(admitted.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0)),
+      admitsUsd: fmtUsd(admittedUsd),
+      mainnetApy: admittedUsd > 0 ? admitted.reduce((a, m) => a + m.inputs.market.supplyApy * m.inputs.market.suppliedUsd, 0) / admittedUsd : null,
       caps: `At most ${fmtPct(tier.maxMarketBps / 10_000, 0)} in one market, ${fmtPct(tier.bufferBps / 10_000, 0)} kept liquid.`,
     };
   });
 
   const rounds = history.latest;
   const recent = history.actions.slice(0, 6);
-  const names = new Map([...(main?.markets ?? []), ...(test?.markets ?? [])].map((m) => [m.id, m.inputs.poolName]));
+  const names = new Map<string, string>([...(main?.markets ?? []), ...(test?.markets ?? [])].map((m) => [m.id, displayName(m.inputs.poolName)]));
+  // The borrowing contract rates each collateral token under its own address.
+  if (desk) for (const [symbol, token] of Object.entries(deskAssets())) names.set(`${desk}:${token}`, `t${symbol} collateral`);
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8">
@@ -107,9 +112,11 @@ export default async function Earn() {
           {recent.length > 0 && (
             <ul className="card mt-4 divide-y divide-line text-[14px]">
               {recent.map((a) => (
-                <li key={`${a.pool}-${a.at}`} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                  <span className="text-fg-2">
-                    {names.get(a.pool) ?? shortId(a.pool)} {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}
+                <li key={`${a.key}-${a.at}`} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                  <span className="min-w-0 truncate text-fg-2">
+                    <span className="font-medium text-fg">{names.get(a.key) ?? names.get(a.pool) ?? shortId(a.pool)}</span>{" "}
+                    {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}
+                    <span className="text-fg-3">, {fmtAgo(a.at)}</span>
                   </span>
                   <ExtLink href={txUrl(a.tx)} className="text-[13px] text-brand hover:underline">
                     View transaction

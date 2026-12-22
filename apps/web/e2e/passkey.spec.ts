@@ -44,7 +44,12 @@ test("create a passkey account, borrow against test collateral, deposit into a v
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Create an account" }).click();
   await dialog.getByRole("button", { name: "Create with passkey" }).click();
-  await expect(dialog).toHaveCount(0, { timeout: 120_000 });
+  try {
+    await expect(dialog).toHaveCount(0, { timeout: 120_000 });
+  } catch (e) {
+    console.log(`Sign-up dialog said:\n${await dialog.innerText().catch(() => "")}`);
+    throw e;
+  }
 
   // Test funds need no signature at all.
   const before = prompts.count;

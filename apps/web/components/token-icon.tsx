@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Vendored logos for the commonest assets; everything else comes from the issuer's stellar.toml through /api/icon. */
 const LOCAL: Record<string, string> = {
@@ -60,28 +60,52 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
   );
 }
 
+/**
+ * A vendored logo renders at once. An issuer logo comes through /api/icon, so the lettered badge is drawn first and
+ * the logo fades in over it when it arrives; a symbol with no logo simply keeps its badge. Nothing is ever blank.
+ */
 export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number }) {
-  const [bad, setBad] = useState(false);
   const src = lookup(symbol);
-  if (!src || bad) return <Badge symbol={symbol} size={size} />;
-  return (
+  const [state, setState] = useState<"loading" | "ready" | "none">("loading");
+  const ref = useRef<HTMLImageElement>(null);
+  // An image can finish loading before React attaches its handlers, so check once on mount.
+  useEffect(() => {
+    const img = ref.current;
+    if (img?.complete) setState(img.naturalWidth > 0 ? "ready" : "none");
+  }, []);
+  if (!src) return <Badge symbol={symbol} size={size} />;
+  if (src.startsWith("/tokens/")) {
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      width={size}
-      height={size}
-      alt={symbol}
-      loading="lazy"
-      onError={() => setBad(true)}
-      className="block flex-none rounded-full bg-surface object-contain"
-    />
+    return <img src={src} width={size} height={size} alt={symbol} className="block flex-none rounded-full bg-surface object-contain" />;
+  }
+  return (
+    <span className="relative block flex-none" style={{ width: size, height: size }}>
+      {state !== "ready" && <Badge symbol={symbol} size={size} />}
+      {state !== "none" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={ref}
+          src={src}
+          width={size}
+          height={size}
+          alt={state === "ready" ? symbol : ""}
+          onLoad={() => setState("ready")}
+          onError={() => setState("none")}
+          className={`absolute inset-0 rounded-full bg-surface object-contain transition-opacity duration-200 ${state === "ready" ? "opacity-100" : "opacity-0"}`}
+        />
+      )}
+    </span>
   );
 }
 
-/** USDC first, then the collateral that carries the most borrowing power, overlapped. */
-export function PairIcon({ symbols, size = 28 }: { symbols: string[]; size?: number }) {
+/**
+ * USDC first, then the collateral that carries the most borrowing power, overlapped. The slot is always three icons
+ * wide, so the text beside it starts at the same place on every row.
+ */
+export function PairIcon({ symbols, size = 28, fixed = false }: { symbols: string[]; size?: number; fixed?: boolean }) {
+  const step = size * 0.68;
   return (
-    <span className="flex flex-none items-center">
+    <span className="flex flex-none items-center" style={fixed ? { width: size + step * 2 } : undefined}>
       {symbols.slice(0, 3).map((s, i) => (
         <span
           key={s + i}

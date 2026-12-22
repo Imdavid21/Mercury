@@ -37,11 +37,11 @@ const FOOT = [
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={GeistMono.variable}>
-      <body className="min-h-dvh bg-bg font-sans text-fg">
+      <body className="flex min-h-dvh flex-col bg-bg font-sans text-fg">
         <ErrorReporter />
         <WalletProvider>
             <SiteHeader />
-            <main id="main" tabIndex={-1} className="outline-none">
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
               {children}
             </main>
             <footer className="mt-24 bg-navy pb-24 text-[14px] text-white/70 md:pb-0">

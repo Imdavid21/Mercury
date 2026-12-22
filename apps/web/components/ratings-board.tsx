@@ -78,17 +78,21 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
   const [band, setBand] = useState<Band>("all");
   const [proto, setProto] = useState("all");
   const [q, setQ] = useState("");
+  // Markets holding under $100 are rated, but they are noise on the board until someone asks for them.
+  const [withEmpty, setWithEmpty] = useState(false);
+  const empty = useMemo(() => rows.filter((r) => r.supplied < 100).length, [rows]);
 
   const protocols = useMemo(() => [...new Set(rows.map((r) => r.protocol))].sort(), [rows]);
   const shown = useMemo(() => {
     const val = (r: BoardRow) =>
-      sort.key === "grade" ? r.gradeIndex * 1e12 + r.supplied : sort.key === "apy" ? r.apy : sort.key === "supplied" ? r.supplied : r.utilization;
+      sort.key === "grade" ? r.gradeIndex * 1e15 + r.score * 1e12 + Math.min(r.supplied, 9.99e11) : sort.key === "apy" ? r.apy : sort.key === "supplied" ? r.supplied : r.utilization;
     return rows
+      .filter((r) => withEmpty || r.supplied >= 100)
       .filter((r) => (band === "all" ? true : band === "ig" ? r.gradeIndex >= 4 : r.gradeIndex < 4))
       .filter((r) => proto === "all" || r.protocol === proto)
       .filter((r) => !q || `${r.name} ${r.protocol} ${r.symbols.join(" ")}`.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (val(a) - val(b)) * sort.dir);
-  }, [rows, sort, band, proto, q]);
+  }, [rows, sort, band, proto, q, withEmpty]);
 
   const head = (key: SortKey, label: string, right = true) => {
     const on = sort.key === key;
@@ -110,7 +114,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           value={tab}
           onChange={setTab}
           options={[
-            { value: "markets", label: `Lending markets ${rows.length}` },
+            { value: "markets", label: `Lending markets ${rows.length - (withEmpty ? 0 : empty)}` },
             { value: "assets", label: `Collateral assets ${assets.length}` },
           ]}
         />
@@ -151,7 +155,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
                   <td className="!pl-5">
                     <Link href={`/markets/${r.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
-                      <PairIcon symbols={r.symbols} size={26} />
+                      <PairIcon symbols={r.symbols} size={26} fixed />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <b className="truncate font-medium text-fg group-hover:text-brand">{r.name}</b>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-3">
@@ -187,6 +191,14 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </tbody>
           </table>
           {shown.length === 0 && <p className="px-5 py-10 text-center text-fg-2">No market matches these filters.</p>}
+          {empty > 0 && (
+            <p className="border-t border-line px-5 py-3 text-[13px] text-fg-3">
+              {withEmpty ? `Showing ${empty} rated market${empty > 1 ? "s" : ""} that hold under $100.` : `${empty} more rated market${empty > 1 ? "s hold" : " holds"} under $100.`}{" "}
+              <button type="button" className="font-medium text-brand hover:underline" onClick={() => setWithEmpty((v) => !v)}>
+                {withEmpty ? "Hide them" : "Show them"}
+              </button>
+            </p>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto">

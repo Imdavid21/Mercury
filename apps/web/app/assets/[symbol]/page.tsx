@@ -85,7 +85,9 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
             t{p.symbol} on testnet
           </ExtLink>
         )}
-        <span>Reviewed {REVIEWED}, methodology v{ASSET_METHODOLOGY}</span>
+        <span>
+          Reviewed {new Date(`${REVIEWED}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}, collateral methodology v{ASSET_METHODOLOGY}
+        </span>
       </section>
       {r.eligible && (
         <Link href={`/borrow?asset=${p.symbol}`} className="btn btn-primary mt-6">

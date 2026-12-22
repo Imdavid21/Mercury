@@ -1,11 +1,10 @@
 import Link from "next/link";
-import CountUp from "@/components/reactbits/CountUp";
 import { RatingActions, type ActionRow } from "@/components/rating-actions";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
 import { rateAsset } from "@/lib/assets/score";
 import { displayName, toAssetRow, toRow } from "@/lib/board";
-import { fmtAgo } from "@/lib/format";
+import { fmtAgo, fmtUsd } from "@/lib/format";
 import { getHistory } from "@/lib/history";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { getSnapshot, type Snapshot } from "@/lib/rater/blend";
@@ -72,10 +71,10 @@ export default async function Home() {
         {snap && (
           <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
             {[
-              { k: "USDC under rating", v: <CountUp to={supplied} prefix="$" format="compact" duration={1.4} /> },
-              { k: "Markets rated", v: <CountUp to={markets.length} duration={1.2} /> },
-              { k: "Investment grade, by value", v: <CountUp to={supplied ? Math.round((igUsd / supplied) * 100) : 0} suffix="%" duration={1.4} /> },
-              { k: "Protocols covered", v: <CountUp to={protocols} duration={1.2} /> },
+              { k: "USDC under rating", v: fmtUsd(supplied) },
+              { k: "Markets rated", v: String(markets.length) },
+              { k: "Investment grade, by value", v: `${supplied ? Math.round((igUsd / supplied) * 100) : 0}%` },
+              { k: "Protocols covered", v: String(protocols) },
             ].map((x) => (
               <div key={x.k} className="bg-surface px-5 py-5 sm:px-8">
                 <dd className="figure text-[28px] leading-none text-fg">{x.v}</dd>
@@ -98,7 +97,7 @@ export default async function Home() {
         {failure ? (
           <div className="card p-6 text-fg-2">Mainnet could not be read just now ({failure}). The board fills on the next request.</div>
         ) : (
-          <RatingsBoard rows={markets.filter((m) => m.inputs.market.suppliedUsd >= 100).map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
+          <RatingsBoard rows={markets.map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
         )}
         {snap && snap.errors.length > 0 && (
           <p className="mt-3 text-[13px] text-fg-3">
@@ -111,15 +110,13 @@ export default async function Home() {
 
       <section className="mx-auto mt-12 grid max-w-[1240px] gap-4 px-5 sm:px-8 md:grid-cols-2">
         <Link href="/earn" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
-          <span className="text-[13px] font-medium text-brand">Earn</span>
-          <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Vaults that only lend above a grade floor</h3>
+          <h3 className="text-[22px] font-semibold tracking-[-0.02em]">Earn in vaults that only lend above a grade floor</h3>
           <p className="mt-2 text-fg-2">
             Prime, Core and Yield lend at A, BBB and BB floors. {igCount} of {markets.length} rated markets clear the BBB floor today.
           </p>
         </Link>
         <Link href="/borrow" className="card group flex flex-col p-7 transition-shadow hover:shadow-float">
-          <span className="text-[13px] font-medium text-brand">Borrow</span>
-          <h3 className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">Credit against tokenized treasuries, sized by grade</h3>
+          <h3 className="text-[22px] font-semibold tracking-[-0.02em]">Borrow against tokenized treasuries, sized by grade</h3>
           <p className="mt-2 text-fg-2">
             {assets
               .filter((a) => a.eligible)

@@ -4,19 +4,13 @@ import type { Grade } from "@/lib/rater/types";
 import { GradeMark } from "./grade";
 import { ProtocolLogo } from "./ratings-board";
 import { ExtLink } from "@/components/ext-link";
+import { fmtAgo } from "@/lib/format";
 
 export interface ActionRow extends Action {
   name: string;
   protocol: string;
   logo: string | null;
 }
-
-const ago = (s: number) => {
-  const d = Math.max(0, Math.floor(Date.now() / 1000) - s);
-  if (d < 3600) return `${Math.max(1, Math.round(d / 60))}m ago`;
-  if (d < 86400) return `${Math.round(d / 3600)}h ago`;
-  return `${Math.round(d / 86400)}d ago`;
-};
 
 const VERB: Record<Action["kind"], string> = { upgrade: "Upgraded", downgrade: "Downgraded", assigned: "Assigned" };
 const ARROW: Record<Action["kind"], string> = { upgrade: "↑", downgrade: "↓", assigned: "•" };
@@ -38,7 +32,7 @@ export function RatingActions({ rows, txUrl }: { rows: ActionRow[]; txUrl: (h: s
       ) : (
         <ul className="divide-y divide-line">
           {rows.map((r) => (
-            <li key={`${r.pool}-${r.at}`} className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3">
+            <li key={`${r.key}-${r.at}`} className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3">
               <span className={`grid h-7 w-7 place-items-center rounded-full text-[14px] font-semibold ${TONE[r.kind]}`} aria-hidden>
                 {ARROW[r.kind]}
               </span>
@@ -46,10 +40,12 @@ export function RatingActions({ rows, txUrl }: { rows: ActionRow[]; txUrl: (h: s
                 <Link href={`/markets/${r.pool}`} className="block truncate text-[14px] font-medium hover:text-brand">
                   {r.name}
                 </Link>
-                <span className="flex items-center gap-1.5 text-[13px] text-fg-3">
+                <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-fg-3">
                   <ProtocolLogo src={r.logo} name={r.protocol} size={12} />
-                  {VERB[r.kind]} {ago(r.at)},{" "}
-                  <ExtLink href={txUrl(r.tx)} className="hover:text-fg hover:underline">
+                  <span className="truncate">
+                    {VERB[r.kind]} {fmtAgo(r.at)}
+                  </span>
+                  <ExtLink href={txUrl(r.tx)} className="hidden flex-none hover:text-fg hover:underline sm:inline">
                     view transaction
                   </ExtLink>
                 </span>
