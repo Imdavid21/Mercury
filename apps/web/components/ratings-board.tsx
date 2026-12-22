@@ -162,10 +162,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
                   <td className="!pl-6 max-md:overflow-hidden max-md:!pl-5">
                     <Link href={`/markets/${r.id}`} className="flex min-w-0 items-center gap-2 md:gap-3" onClick={(e) => e.stopPropagation()}>
-                      <span className="md:hidden">
-                        <PairIcon symbols={r.symbols} size={20} fixed />
-                      </span>
-                      <span className="max-md:hidden">
+                      <span className="flex-none max-md:-mr-3.5 max-md:origin-left max-md:scale-[0.77]">
                         <PairIcon symbols={r.symbols} size={26} fixed />
                       </span>
                       <span className="flex min-w-0 flex-col leading-tight">
