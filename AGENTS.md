@@ -12,7 +12,9 @@ Starts the web app at http://localhost:3000 against Stellar mainnet data. No env
 
 ```bash
 pnpm --filter web test      # vitest: methodology and allocation
+pnpm --filter web typecheck && pnpm --filter web lint
 cd contracts && cargo test  # Soroban contracts, including a Blend pool round trip
+pnpm --filter web exec playwright test   # end-to-end against the live site (E2E_BASE_URL to change it)
 ```
 
 ## Where things are
@@ -28,4 +30,6 @@ cd contracts && cargo test  # Soroban contracts, including a Blend pool round tr
 - Amounts in contracts are i128 with 7 decimals.
 - Grades are u32: 0 D up to 7 AAA.
 - No secrets in the repo. The testnet deploy creates fresh, faucet-funded keys on every run. The keeper secret lives only in Vercel as `KEEPER_SECRET`; the repo holds its public key in `apps/web/lib/keeper.json`.
-- Keeper round: `apps/web/lib/keeper/run.ts`, exposed at `/api/keeper/run`.
+- Keeper round: `apps/web/lib/keeper/run.ts`, exposed at `/api/keeper/run`, which only starts a round when one is due.
+- Numbers and grades are rendered on the server. Do not animate a figure up from zero; a rating must be right before any script runs.
+- No small labels above headings (eyebrows) anywhere in the UI.
