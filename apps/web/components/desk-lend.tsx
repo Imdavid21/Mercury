@@ -56,45 +56,46 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
   };
 
   return (
-    <section className="card p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Lend to the borrowing desk</h2>
+    <section className="card p-6 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Lend to borrowers</h2>
+          <p className="mt-2 max-w-[36rem] text-fg-2">
+            Borrowers pay {rateBps !== null ? `${(rateBps / 100).toFixed(2)}%` : "a fixed rate"} a year against collateral rated BBB or better. You earn it on the share that is lent out.
+          </p>
+        </div>
         {apy !== null && (
-          <span className="text-right">
-            <span className="figure text-[22px]">{(apy * 100).toFixed(2)}%</span>
-            <span className="ml-1.5 text-[13px] text-fg-3">APY now</span>
-          </span>
+          <div className="sm:text-right">
+            <div className="figure text-[28px] leading-none text-brand">{(apy * 100).toFixed(2)}%</div>
+            <div className="mt-1.5 text-[14px] text-fg-2">APY now, on testnet</div>
+          </div>
         )}
       </div>
-      <p className="mt-2 max-w-[36rem] text-[14px] text-fg-2">
-        Earns the {rateBps !== null ? `${(rateBps / 100).toFixed(2)}%` : "fixed"} borrow rate on the share that is lent out. Only collateral
-        graded BBB or better can borrow it.
-      </p>
       {!w.session ? (
-        <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-4">
+        <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-5">
           Sign in to lend
         </button>
       ) : (
         <>
-          <p className="mt-3 text-[13px] text-fg-3">
+          <p className="mt-5 text-[14px] text-fg-2">
             Lent: {money(bal.lent)} USDC. In your account: {money(bal.usdc)} USDC.
           </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <label className="flex flex-1 items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 focus-within:ring-2 focus-within:ring-brand">
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <label className="well flex flex-1 items-center px-5">
               <span className="sr-only">Amount in USDC</span>
               <input
                 inputMode="decimal"
                 placeholder="Amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                className="h-11 w-full bg-transparent text-[17px] tabular-nums outline-none placeholder:text-fg-3"
+                className="num h-12 w-full bg-transparent text-[20px] font-bold outline-none placeholder:text-fg-3"
               />
-              <button type="button" className="text-[13px] font-medium text-brand" onClick={() => setAmount(String(bal.usdc))}>
+              <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(bal.usdc))}>
                 Max
               </button>
             </label>
             {bal.usdc > 0 ? (
-              <Action primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act("Lent to the borrowing desk", () => w.call(desk, "lend", { from: me, amount: units! }))}>
+              <Action primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act("Lent", () => w.call(desk, "lend", { from: me, amount: units! }))}>
                 Lend
               </Action>
             ) : (
@@ -109,7 +110,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
         </>
       )}
       {msg && (
-        <p role="status" className={`mt-3 text-[13px] ${msg.ok ? "text-good" : "text-bad"}`}>
+        <p role="status" className={`mt-4 text-[14px] ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}.{" "}
           {msg.hash && (
             <ExtLink className="underline" href={txUrl(msg.hash)}>

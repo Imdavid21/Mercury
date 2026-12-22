@@ -51,7 +51,7 @@ type Band = "all" | "ig" | "sub";
 export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; name: string; size?: number }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={name} width={size} height={size} className="flex-none rounded-sm object-cover" loading="lazy" />;
+  return <img src={src} alt={name} width={size} height={size} className="logo flex-none rounded-xs object-cover" loading="lazy" />;
 }
 
 /** Score history as a small line, coloured by the current grade. Flat when there is one point. */
@@ -94,12 +94,19 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
       .sort((a, b) => (val(a) - val(b)) * sort.dir);
   }, [rows, sort, band, proto, q, withEmpty]);
 
-  const head = (key: SortKey, label: string, right = true) => {
+  const head = (key: SortKey, label: string, right = true, cls = "", short = "") => {
     const on = sort.key === key;
     return (
-      <th className={right ? "!text-right" : ""} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+      <th className={`${right ? "!text-right" : ""} ${cls}`} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
         <button type="button" onClick={() => setSort({ key, dir: on ? (sort.dir === 1 ? -1 : 1) : -1 })} className={`${on ? "text-fg" : "hover:text-fg"}`}>
-          {label}
+          {short ? (
+            <>
+              <span className="md:hidden">{short}</span>
+              <span className="max-md:hidden">{label}</span>
+            </>
+          ) : (
+            label
+          )}
           {on ? (sort.dir < 0 ? " ↓" : " ↑") : ""}
         </button>
       </th>
@@ -108,7 +115,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
   return (
     <div className="card overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+      <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:px-6">
         <Segmented
           id="board-tab"
           value={tab}
@@ -138,26 +145,26 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
       {tab === "markets" ? (
         <div className="overflow-x-auto">
-          <table className="table w-full min-w-[920px] text-[14px]" aria-label="Lending market ratings">
+          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[920px]" aria-label="Lending market ratings">
             <thead>
               <tr>
-                <th className="!pl-5">Market</th>
-                {head("grade", "Grade", false)}
-                <th>Trend</th>
-                {head("apy", "Supply APY")}
-                {head("supplied", "USDC supplied")}
-                {head("utilization", "Utilization")}
-                <th className="!pr-5">Watch</th>
+                <th className="!pl-6 max-md:!pl-5">Market</th>
+                {head("grade", "Grade", false, "max-md:w-[78px]")}
+                <th className="max-md:hidden">Trend</th>
+                {head("apy", "Supply APY", true, "max-md:w-[92px] max-md:!pr-5", "APY")}
+                {head("supplied", "USDC supplied", true, "max-md:hidden")}
+                {head("utilization", "Utilization", true, "max-md:hidden")}
+                <th className="!pr-6 max-md:hidden">Watch</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
-                  <td className="!pl-5">
-                    <Link href={`/markets/${r.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                  <td className="!pl-6 max-md:overflow-hidden max-md:!pl-5">
+                    <Link href={`/markets/${r.id}`} className="flex min-w-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
                       <PairIcon symbols={r.symbols} size={26} fixed />
                       <span className="flex min-w-0 flex-col leading-tight">
-                        <b className="truncate font-medium text-fg group-hover:text-brand">{r.name}</b>
+                        <b className="truncate font-semibold text-fg group-hover:text-brand">{r.name}</b>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-3">
                           <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
                           {r.protocol}
@@ -168,31 +175,31 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                   <td>
                     <span className="flex items-center gap-2">
                       <GradeMark grade={r.grade} />
-                      <span className="num text-[13px] text-fg-3">{r.score}</span>
+                      <span className="num text-[13px] text-fg-3 max-md:hidden">{r.score}</span>
                       {r.stale && <span className="chip !text-[12px]" title={`Source did not answer; ${r.stale}`}>Stale</span>}
                     </span>
                   </td>
-                  <td>
+                  <td className="max-md:hidden">
                     <Spark points={r.spark} grade={r.grade} />
                   </td>
-                  <td className="num text-right font-medium">{pct(r.apy)}</td>
-                  <td className="num text-right">{fmtUsd(r.supplied)}</td>
-                  <td className="num text-right">
+                  <td className="num text-right font-medium max-md:!pr-5">{pct(r.apy)}</td>
+                  <td className="num text-right max-md:hidden">{fmtUsd(r.supplied)}</td>
+                  <td className="num text-right max-md:hidden">
                     <span className="inline-flex items-center gap-2">
-                      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-fill-2">
-                        <span className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-bad" : r.utilization > 0.8 ? "bg-weak" : "bg-brand"}`} style={{ width: `${Math.min(100, r.utilization * 100)}%` }} />
+                      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-fill">
+                        <span className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-bad" : r.utilization > 0.8 ? "bg-weak" : "bg-white"}`} style={{ width: `${Math.min(100, r.utilization * 100)}%` }} />
                       </span>
                       {pct(r.utilization, 0)}
                     </span>
                   </td>
-                  <td className="!pr-5 text-[13px] text-fg-2">{r.risk}</td>
+                  <td className="!pr-6 text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {shown.length === 0 && <p className="px-5 py-10 text-center text-fg-2">No market matches these filters.</p>}
+          {shown.length === 0 && <p className="px-6 py-10 text-center text-fg-2">No market matches these filters.</p>}
           {empty > 0 && (
-            <p className="border-t border-line px-5 py-3 text-[13px] text-fg-3">
+            <p className="border-t border-line px-6 py-3.5 text-[14px] text-fg-3">
               {withEmpty ? `Showing ${empty} rated market${empty > 1 ? "s" : ""} that hold under $100.` : `${empty} more rated market${empty > 1 ? "s hold" : " holds"} under $100.`}{" "}
               <button type="button" className="font-medium text-brand hover:underline" onClick={() => setWithEmpty((v) => !v)}>
                 {withEmpty ? "Hide them" : "Show them"}
@@ -202,25 +209,25 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full min-w-[820px] text-[14px]" aria-label="Collateral asset ratings">
+          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[820px]" aria-label="Collateral asset ratings">
             <thead>
               <tr>
-                <th className="!pl-5">Asset</th>
-                <th>Grade</th>
-                <th className="!text-right">Borrow limit</th>
-                <th className="!text-right">On Stellar</th>
-                <th>Redemption</th>
-                <th className="!pr-5 !text-right" />
+                <th className="!pl-6 max-md:!pl-5">Asset</th>
+                <th className="max-md:w-[78px]">Grade</th>
+                <th className="!text-right max-md:w-[104px] max-md:!pr-5">Borrow limit</th>
+                <th className="!text-right max-md:hidden">On Stellar</th>
+                <th className="max-md:hidden">Redemption</th>
+                <th className="!pr-6 !text-right max-md:hidden" />
               </tr>
             </thead>
             <tbody>
               {assets.map((a) => (
                 <tr key={a.symbol} className="group transition-colors hover:bg-raised">
-                  <td className="!pl-5">
-                    <Link href={`/assets/${a.symbol}`} className="flex items-center gap-3">
+                  <td className="!pl-6 max-md:overflow-hidden max-md:!pl-5">
+                    <Link href={`/assets/${a.symbol}`} className="flex min-w-0 items-center gap-3">
                       <TokenIcon symbol={a.symbol} size={28} />
                       <span className="flex min-w-0 flex-col leading-tight">
-                        <b className="font-medium group-hover:text-brand">{a.symbol}</b>
+                        <b className="font-semibold group-hover:text-brand">{a.symbol}</b>
                         <span className="mt-0.5 truncate text-[13px] text-fg-3">{a.issuer}</span>
                       </span>
                     </Link>
@@ -228,13 +235,13 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                   <td>
                     <span className="flex items-center gap-2">
                       <GradeMark grade={a.grade} />
-                      <span className="num text-[13px] text-fg-3">{a.score}</span>
+                      <span className="num text-[13px] text-fg-3 max-md:hidden">{a.score}</span>
                     </span>
                   </td>
-                  <td className="num text-right font-medium">{Math.round(a.ltv * 100)}% of value</td>
-                  <td className="num text-right">{a.onStellar === null ? "Not tracked" : fmtUsd(a.onStellar)}</td>
-                  <td className="text-fg-2">{a.redemption}</td>
-                  <td className="!pr-5 text-right">
+                  <td className="num text-right font-medium max-md:!pr-5">{Math.round(a.ltv * 100)}%</td>
+                  <td className="num text-right max-md:hidden">{a.onStellar === null ? "Not tracked" : fmtUsd(a.onStellar)}</td>
+                  <td className="text-fg-2 max-md:hidden">{a.redemption}</td>
+                  <td className="!pr-6 text-right max-md:hidden">
                     {a.eligible ? (
                       <Link href={`/borrow?asset=${a.symbol}`} className="btn btn-secondary btn-sm">
                         Borrow against

@@ -6,7 +6,7 @@ export const spring = { type: "spring", stiffness: 260, damping: 28, mass: 1 } a
 export const snappy = { type: "spring", stiffness: 420, damping: 34, mass: 0.8 } as const;
 
 
-/** A pill switch whose highlight slides to the chosen option. */
+/** A pill switch whose white highlight slides to the chosen option. */
 export function Segmented<T extends string>({
   id,
   value,
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-fill p-[3px]" role="tablist">
+    <div className="inline-flex rounded-full bg-fill p-1" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -27,9 +27,9 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-md px-3.5 py-[6px] text-[14px] font-medium transition-colors ${value === o.value ? "text-fg" : "text-fg-2 hover:text-fg"}`}
+          className={`relative rounded-full px-4 py-1.5 text-[15px] font-medium transition-colors ${value === o.value ? "text-black" : "text-fg-2 hover:text-fg"}`}
         >
-          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-md bg-surface shadow-[0_1px_2px_rgb(11_19_36/0.08),0_0_0_1px_rgb(11_19_36/0.05)]" transition={snappy} />}
+          {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-white" transition={snappy} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -37,21 +37,11 @@ export function Segmented<T extends string>({
   );
 }
 
-/**
- * Ten segments, filled to the score. The filled state is in the HTML, so it is right before any script runs;
- * the fill-in is a CSS animation layered on top.
- */
-export function Meter({ score, color }: { score: number | null; color: string }) {
-  const on = score === null ? 0 : Math.round(score / 10);
+/** A score from 0 to 100 as one bar. Drawn on the server, so it is right before any script runs. */
+export function Bar({ score, tone }: { score: number | null; tone: string }) {
   return (
-    <div className="grid grid-cols-10 gap-[3px]" aria-hidden>
-      {Array.from({ length: 10 }, (_, k) => (
-        <i
-          key={k}
-          className={`h-[5px] rounded-xs ${k < on ? "meter-on" : "bg-fill-2"}`}
-          style={k < on ? { background: color, animationDelay: `${80 + k * 35}ms` } : undefined}
-        />
-      ))}
+    <div className="h-2 overflow-hidden rounded-full bg-fill" aria-hidden>
+      <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, score ?? 0))}%` }} />
     </div>
   );
 }

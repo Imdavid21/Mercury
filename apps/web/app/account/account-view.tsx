@@ -25,16 +25,16 @@ interface State {
 function Group({ title, children, foot }: { title: string; children: React.ReactNode; foot?: React.ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="mb-2 px-4 text-[13px] font-medium text-fg-3">{title}</h2>
+      <h2 className="mb-3 text-[22px] font-bold tracking-[-0.03em]">{title}</h2>
       <div className="card divide-y divide-line overflow-hidden">{children}</div>
-      {foot && <p className="mt-2 px-4 text-[13px] text-fg-3">{foot}</p>}
+      {foot && <p className="mt-2 text-[14px] text-fg-2">{foot}</p>}
     </section>
   );
 }
 
 function Row({ left, right, href }: { left: React.ReactNode; right?: React.ReactNode; href?: string }) {
   const body = (
-    <div className="flex min-h-[52px] items-center justify-between gap-4 px-4 py-3">
+    <div className="flex min-h-[56px] items-center justify-between gap-4 px-6 py-3.5">
       <div className="flex min-w-0 items-center gap-3">{left}</div>
       <div className="flex items-center gap-2 text-fg-2">
         {right}
@@ -92,11 +92,11 @@ export function AccountView() {
 
   if (!w.session) {
     return (
-      <div className="mx-auto max-w-[560px] px-5 pt-20 text-center">
-        <h1 className="display text-[36px]">Account</h1>
-        <p className="mt-3 text-fg-2">Sign in to see your balances, vault positions and loans.</p>
-        <button type="button" onClick={w.openDialog} className="btn btn-primary mt-6">
-          Sign in or create an account
+      <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
+        <h1 className="display text-[48px] sm:text-[72px]">Account</h1>
+        <p className="mt-5 text-[19px] text-fg-2">Sign in to see your balances, deposits and loans.</p>
+        <button type="button" onClick={w.openDialog} className="btn btn-primary mt-8">
+          Sign in
         </button>
       </div>
     );
@@ -124,7 +124,7 @@ export function AccountView() {
     <div className="mx-auto max-w-[640px] px-5 pt-12">
       <div className="flex flex-col items-center text-center">
         <Avatar address={me} size={72} />
-        <h1 className="mt-4 text-[26px] font-semibold tracking-[-0.02em]">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</h1>
+        <h1 className="display mt-5 text-[32px]">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</h1>
         <button
           type="button"
           onClick={() => {
@@ -132,9 +132,9 @@ export function AccountView() {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="num mt-1 text-[14px] text-fg-2 hover:text-fg"
+          className="chip mt-3 hover:text-fg"
         >
-          {copied ? "Address copied" : `${short(me)} · copy`}
+          {copied ? "Address copied" : `Copy ${short(me)}`}
         </button>
       </div>
 
@@ -148,22 +148,22 @@ export function AccountView() {
         {(s?.vaults ?? VAULTS.map((v) => ({ name: v.name, value: 0 }))).map((v) => (
           <Row key={v.name} left={`${v.name} vault`} right={<span className="num">{money(v.value)} USDC</span>} href="/earn" />
         ))}
-        <Row left="Lent to the borrowing desk" right={<span className="num">{s ? money(s.lent) : "…"} USDC</span>} href="/borrow" />
+        <Row left="Lent to borrowers" right={<span className="num">{s ? money(s.lent) : "…"} USDC</span>} href="/borrow" />
       </Group>
 
-      <Group title="Collateral in wallet" foot="Test tokens stand in for the real assets and carry their grades.">
+      <Group title="Collateral" foot="Test tokens stand in for the real assets and carry their grades.">
         {(s?.assets ?? []).map((a) => (
           <Row key={a.symbol} left={<><TokenIcon symbol={a.symbol} size={26} /> t{a.symbol}</>} right={<span className="num">{money(a.amount)}</span>} />
         ))}
       </Group>
 
       <Group title="Test funds">
-        <button type="button" disabled={busy} onClick={() => void claimAll()} className="block w-full px-4 py-3.5 text-left font-medium text-brand transition-colors hover:bg-raised disabled:text-fg-3">
-          {busy ? "Sending test funds, about 20 seconds…" : "Get test funds, no signature needed"}
+        <button type="button" disabled={busy} onClick={() => void claimAll()} className="block w-full px-6 py-4 text-left font-semibold text-brand transition-colors hover:bg-raised disabled:text-fg-3">
+          {busy ? "Sending test funds. About 20 seconds." : "Get test funds"}
         </button>
       </Group>
       {msg && (
-        <p className={`mt-2 px-4 text-[13px] ${msg.ok ? "text-good" : "text-bad"}`}>
+        <p className={`mt-3 text-[14px] ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}{" "}
           {msg.hash && (
             <ExtLink href={txUrl(msg.hash)} className="underline">
@@ -176,7 +176,7 @@ export function AccountView() {
       <Group title="Session">
         <Row left="Network" right="Stellar testnet" />
         <Row left="Signed in with" right={w.session.kind === "passkey" ? "Passkey" : "Wallet"} />
-        <button type="button" onClick={() => void w.signOut()} className="block w-full px-4 py-3.5 text-left font-medium text-bad transition-colors hover:bg-raised">
+        <button type="button" onClick={() => void w.signOut()} className="block w-full px-6 py-4 text-left font-semibold text-bad transition-colors hover:bg-raised">
           Sign out
         </button>
       </Group>

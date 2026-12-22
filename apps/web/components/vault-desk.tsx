@@ -114,80 +114,75 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
   }
 
   return (
-    <div className="overflow-hidden card">
-      <div className="flex border-b border-line" role="tablist" aria-label="Choose a vault">
-        {VAULTS.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === v.key}
-            onClick={() => setTab(v.key)}
-            className="relative flex-1 px-4 py-3.5 text-left"
-          >
-            <span className={`block text-[15px] font-semibold ${tab === v.key ? "text-fg" : "text-fg-3"}`}>{v.name}</span>
-            <span className="block text-xs text-fg-3">
-              {info[v.key] ? (info[v.key].lending ? `${(info[v.key].apy * 100).toFixed(2)}% APY` : "Holding cash") : `Floor ${v.floor}`}
-            </span>
-            {tab === v.key && (
-              <motion.span layoutId="desk-tab" className="absolute inset-x-0 bottom-0 h-[2px] bg-brand" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
-            )}
-          </button>
-        ))}
+    <div className="card p-6 sm:p-7">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[22px] font-bold tracking-[-0.03em]">Deposit</h2>
+        <div className="inline-flex rounded-full bg-fill p-1" role="tablist" aria-label="Choose a vault">
+          {VAULTS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === v.key}
+              onClick={() => setTab(v.key)}
+              className={`relative rounded-full px-3.5 py-1.5 text-[15px] font-medium transition-colors ${tab === v.key ? "text-black" : "text-fg-2 hover:text-fg"}`}
+            >
+              {tab === v.key && <motion.span layoutId="desk-tab" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+              <span className="relative">{v.name}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="p-6">
+      <div className="mt-6">
         {!w.session ? (
           <div>
-            <p className="text-[15px] text-fg-2">
-              Deposit test USDC into a vault. Nothing here uses real money.
-            </p>
-            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
+            <p className="text-fg-2">Runs on testnet with free test USDC.</p>
+            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5 w-full">
               Sign in to deposit
             </button>
           </div>
         ) : (
           <>
-            <dl className="num grid grid-cols-2 gap-4">
-              <Stat k="USDC in your account" v={pos ? money(pos.usdc) : "…"} />
-              <Stat k={`Your ${vault.name} position`} v={pos ? money(pos.value) : "…"} />
+            <dl className="grid grid-cols-2 gap-4">
+              <Stat k="In your account" v={pos ? money(pos.usdc) : "…"} />
+              <Stat k={`In ${vault.name}`} v={pos ? money(pos.value) : "…"} />
             </dl>
             {here && !here.lending && (
-              <p role="note" className="mt-5 rounded-lg bg-weak-tint px-4 py-3 text-[14px] text-fg">
-                {vault.name} is holding cash: no market meets its {vault.floor} floor right now, so a deposit earns nothing until one does.
+              <p role="note" className="mt-5 rounded-lg bg-weak-tint px-4 py-3 text-[15px] text-weak">
+                {vault.name} is holding cash. No market meets its {vault.floor} floor, so a deposit earns nothing until one does.
               </p>
             )}
 
             {step.step === "claim" ? (
               <div className="mt-6">
-                <p className="mb-3 text-[15px] text-fg-2">Get 1,000 test USDC to deposit. No signature needed.</p>
                 <Action primary disabled={status.kind === "working"} onClick={claim}>
                   Get test funds
                 </Action>
               </div>
             ) : (
               <div className="mt-6">
-                <label className="flex items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
+                <label className="well flex items-center px-5">
                   <span className="sr-only">Amount in USDC</span>
                   <input
                     inputMode="decimal"
                     placeholder="Amount"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                    className="num h-12 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
+                    className="num h-16 w-full bg-transparent text-[28px] font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3"
                   />
-                  <button type="button" className="text-[13px] font-medium text-brand" onClick={() => setAmount(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
+                  <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
                     Max
                   </button>
                 </label>
                 {units && units > 0n && pos && (
-                  <p className="num mt-2 text-[13px] text-fg-3" aria-live="polite">
+                  <p className="num mt-3 text-[14px] text-fg-2" aria-live="polite">
                     {fromUnits(units) <= pos.value + 1e-7
                       ? `Withdraw returns ${money(fromUnits(units))} USDC, no fee. ${vault.name} position after: ${money(Math.max(0, pos.value - fromUnits(units)))}.`
                       : `Deposit moves ${money(fromUnits(units))} USDC in. ${vault.name} position after: ${money(pos.value + fromUnits(units))}.`}
                   </p>
                 )}
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-3">
                   <Action primary={step.step === "deposit"} disabled={!canDeposit || status.kind === "working"} onClick={deposit}>
                     Deposit
                   </Action>
@@ -206,12 +201,12 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className={`mt-5 rounded-lg px-4 py-3 text-sm ${
+                  className={`mt-5 rounded-lg px-4 py-3 text-[15px] ${
                     status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"
                   }`}
                   role="status"
                 >
-                  {status.kind === "working" && (status.label === "Test funds added" ? "Sending test funds. This takes about 20 seconds." : "Confirm on your device, then wait a few seconds for Stellar to close the ledger.")}
+                  {status.kind === "working" && (status.label === "Test funds added" ? "Sending test funds. About 20 seconds." : "Confirm in your wallet, then wait a few seconds.")}
                   {status.kind === "done" && (
                     <>
                       {status.label}.{" "}
@@ -236,8 +231,8 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-fg-3">{k}</dt>
-      <dd className="figure mt-1 text-[22px] leading-none text-fg">{v}</dd>
+      <dt className="text-[14px] text-fg-2">{k}</dt>
+      <dd className="figure mt-2 text-[24px] leading-none text-fg">{v}</dd>
     </div>
   );
 }

@@ -52,55 +52,55 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const explorerFor = (cid: string) =>
     net === "testnet" ? `https://stellar.expert/explorer/testnet/contract/${cid}` : explorer(cid);
 
+  const vaults = TIERS.filter((t) => m.gradeIndex >= GRADES.indexOf(t.floor)).map((t) => t.name);
+  // The lede names the cap that binds. The card lists caps only when there is more than one.
+  const flags = m.caps.length > 1 ? m.caps.map((c) => `${c.reason}, capped at ${c.grade}`) : [];
+  const incidents = profile ? recentIncidents(profile, i.pool, i.poolName, i.readAt) : [];
+  const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8">
-      <nav className="text-sm text-fg-3" aria-label="Breadcrumb">
-        <Link href="/#markets" className="hover:text-fg">
-          Markets
+    <div className="mx-auto max-w-[1240px] px-5 pt-8 sm:px-8 lg:pt-12">
+      <nav className="text-[14px] text-fg-2" aria-label="Breadcrumb">
+        <Link href="/#markets" className="underline decoration-line-2 hover:text-fg">
+          Ratings
         </Link>
-        <span className="mx-2 text-fg-3">/</span>
-        <span className="text-fg-2">{displayName(i.poolName)}</span>
       </nav>
 
-      <header className="mt-8">
+      <header className="mt-6">
         <div className="flex items-center gap-4">
-          <PairIcon symbols={toRow(m).symbols} size={40} />
-          <h1 className="display text-[36px] sm:text-[48px]">{displayName(i.poolName)}</h1>
+          <PairIcon symbols={toRow(m).symbols} size={44} />
+          <h1 className="display text-[40px] sm:text-[64px]">{displayName(i.poolName)}</h1>
         </div>
-        <p className="mt-2 flex items-center gap-2 text-fg-2">
+        <p className="mt-4 flex items-center gap-2 text-fg-2">
           <ProtocolLogo src={profile?.logo ?? null} name={i.protocol} size={18} />
-          USDC supply market on {i.protocol}, Stellar {net}
+          USDC market on {i.protocol}, Stellar {net}
         </p>
-        <p className="mt-4 max-w-[44rem] text-[17px] leading-relaxed text-fg-2">{rationale(m)}</p>
-        <p className="mt-3 text-[14px] text-fg-2">
-          {(() => {
-            const ok = TIERS.filter((t) => m.gradeIndex >= GRADES.indexOf(t.floor)).map((t) => t.name);
-            return ok.length ? (
-              <>
-                The {ok.join(" and ")} {ok.length > 1 ? "vaults" : "vault"} may lend here.{" "}
-                <Link href="/earn" className="font-medium text-brand hover:underline">
-                  Open Earn
-                </Link>
-              </>
-            ) : (
-              "No Mercury vault may lend here at this grade."
-            );
-          })()}
+        <p className="mt-5 max-w-[44rem] text-[19px] leading-relaxed">{rationale(m)}</p>
+        <p className="mt-3 text-fg-2">
+          {vaults.length ? (
+            <>
+              The {vaults.join(" and ")} {vaults.length > 1 ? "vaults" : "vault"} can lend here.{" "}
+              <Link href="/earn" className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
+                Open Earn
+              </Link>
+            </>
+          ) : (
+            "No Mercury vault can lend here at this grade."
+          )}
         </p>
       </header>
 
-      <section className="mt-8">
+      <section className="mt-10">
         <RatingCard
           grade={m.grade}
           score={m.score}
-          rawScore={m.rawScore}
           stats={[
-            { label: "supply APY", value: fmtPct(i.market.supplyApy) },
+            { label: "Supply APY", value: fmtPct(i.market.supplyApy) },
             { label: "USDC supplied", value: fmtUsd(i.market.suppliedUsd) },
-            { label: "utilization", value: fmtPct(i.market.utilization, 1) },
-            { label: "backstop cover", value: cover === Infinity ? "no borrowing" : fmtPct(cover, 1) },
+            { label: "Utilization", value: fmtPct(i.market.utilization, 1) },
+            { label: "Backstop cover", value: cover === Infinity ? "n/a" : fmtPct(cover, 1) },
           ]}
-          flags={m.caps.map((c) => `${c.reason}, capped at ${c.grade}`)}
+          flags={flags}
           factors={m.factors.map((f) => ({
             name: f.name,
             score: f.score,
@@ -110,99 +110,94 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         />
       </section>
 
-      <section className="mt-10 grid gap-4 lg:grid-cols-2">
-        <div className="card p-6">
-          <h2 className="text-[17px] font-semibold">Score history</h2>
-          <p className="mt-1 text-[13px] text-fg-3">Every grade the keeper published to the ratings contract, from the chain&apos;s event log.</p>
-          <div className="mt-5">
-            {series.length > 1 ? (
-              <Spark points={series.map((p) => p.score)} grade={m.grade} width={520} height={90} />
-            ) : (
-              <p className="text-[14px] text-fg-2">{series.length ? "One published grade so far." : "Published on the keeper's next round."}</p>
-            )}
-          </div>
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="card p-6 sm:p-7">
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Score history</h2>
+          <p className="mt-1 text-[14px] text-fg-2">
+            {series.length > 1
+              ? `${series.length} grades published onchain, ${day(series[0].at)} to ${day(series[series.length - 1].at)}`
+              : series.length
+                ? "One grade published onchain so far."
+                : "Publishes on the keeper's next round."}
+          </p>
           {series.length > 1 && (
-            <div className="num mt-1 flex justify-between text-[13px] text-fg-3">
-              <span>{new Date(series[0].at * 1000).toUTCString().slice(5, 22)}</span>
-              <span>{new Date(series[series.length - 1].at * 1000).toUTCString().slice(5, 22)} UTC</span>
+            <div className="mt-6">
+              <Spark points={series.map((p) => p.score)} grade={m.grade} width={520} height={90} />
             </div>
           )}
-          {series.length > 0 && (
-            <p className="num mt-3 text-[13px] text-fg-3">
-              {series.length} publications since {new Date(series[0].at * 1000).toUTCString().slice(5, 22)} UTC
-            </p>
-          )}
         </div>
-        <div className="card p-6">
-          <h2 className="text-[17px] font-semibold">Protocol record</h2>
+        <div className="card p-6 sm:p-7">
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Protocol record</h2>
           {profile ? (
-            <dl className="mt-3 divide-y divide-line text-[14px]">
-              <div className="flex justify-between gap-4 py-2">
-                <dt className="text-fg-3">In production</dt>
-                <dd>{Math.floor(monthsLive(profile, i.readAt))} months{profile.forkOf ? `, forks ${profile.forkOf}` : ""}</dd>
+            <dl className="mt-3 divide-y divide-line">
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-fg-2">In production</dt>
+                <dd className="font-semibold">
+                  {Math.floor(monthsLive(profile, i.readAt))} months{profile.forkOf ? `, forks ${profile.forkOf}` : ""}
+                </dd>
               </div>
-              <div className="py-2">
-                <dt className="text-fg-3">Audits</dt>
-                <dd className="mt-1 flex flex-col gap-1">
+              <div className="py-3">
+                <dt className="text-fg-2">Audits</dt>
+                <dd className="mt-1.5 flex flex-col gap-1">
                   {profile.audits.length ? (
                     profile.audits.map((a) => (
-                      <a key={a.url} href={a.url} className="text-brand hover:underline">
+                      <ExtLink key={a.url} href={a.url} className="underline decoration-line-2 hover:text-brand">
                         {a.by}, {a.when}
-                      </a>
+                      </ExtLink>
                     ))
                   ) : (
                     <span className="text-bad">None published</span>
                   )}
                 </dd>
               </div>
-              <div className="py-2">
-                <dt className="text-fg-3">Incidents in the last 12 months</dt>
-                <dd className="mt-1 flex flex-col gap-1">
-                  {recentIncidents(profile, i.pool, i.poolName, i.readAt).length ? (
-                    recentIncidents(profile, i.pool, i.poolName, i.readAt).map((h) => (
-                      <a key={h.url} href={h.url} className="text-fg hover:underline">
+              <div className="py-3">
+                <dt className="text-fg-2">Incidents, last 12 months</dt>
+                <dd className="mt-1.5 flex flex-col gap-1">
+                  {incidents.length ? (
+                    incidents.map((h) => (
+                      <ExtLink key={h.url} href={h.url} className="text-bad underline decoration-line-2">
                         {h.date}: {h.summary}
-                      </a>
+                      </ExtLink>
                     ))
                   ) : (
-                    <span>None</span>
+                    <span className="font-semibold">None</span>
                   )}
                 </dd>
               </div>
             </dl>
           ) : (
-            <p className="mt-3 text-[14px] text-fg-2">No public record on file for this protocol.</p>
+            <p className="mt-3 text-fg-2">No public record on file for this protocol.</p>
           )}
         </div>
       </section>
 
-      <section className="mt-10">
-        <h2 className="text-[22px] font-semibold tracking-[-0.01em]">Collateral</h2>
+      <section className="mt-14">
+        <h2 className="display text-[32px] sm:text-[40px]">Collateral</h2>
         {col.length === 0 ? (
           <p className="mt-4 text-fg-2">No asset in this pool can be borrowed against.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto card">
-            <table className="table w-full min-w-[560px] text-[14px]" aria-label="Collateral in this pool">
+          <div className="card mt-6 overflow-x-auto">
+            <table className="table w-full text-[15px] sm:min-w-[560px]" aria-label="Collateral in this pool">
               <thead>
                 <tr>
-                  <th className="px-5 py-3 font-normal">Asset</th>
-                  <th className="px-3 py-3 text-right font-normal">Collateral factor</th>
-                  <th className="px-3 py-3 text-right font-normal">Supplied</th>
-                  <th className="px-3 py-3 text-right font-normal">Borrowing power</th>
-                  <th className="px-5 py-3 text-right font-normal">Price age</th>
+                  <th className="!pl-6">Asset</th>
+                  <th className="!text-right">Collateral factor</th>
+                  <th className="!text-right max-sm:hidden">Supplied</th>
+                  <th className="!text-right max-sm:hidden">Borrowing power</th>
+                  <th className="!pr-6 !text-right">Price age</th>
                 </tr>
               </thead>
               <tbody>
                 {col.map((c) => (
                   <tr key={c.asset}>
-                    <td className="px-5 py-3">
-                      <span className="font-medium">{c.symbol}</span>
-                      <span className="ml-2 text-fg-3">{CLASS_LABEL[c.cls]}</span>
+                    <td className="!pl-6">
+                      <span className="font-semibold">{c.symbol}</span>
+                      <span className="ml-2 text-fg-2 max-sm:hidden">{CLASS_LABEL[c.cls]}</span>
                     </td>
-                    <td className="num px-3 py-3 text-right">{fmtPct(c.cFactor, 0)}</td>
-                    <td className="num px-3 py-3 text-right">{fmtUsd(c.suppliedUsd)}</td>
-                    <td className="num px-3 py-3 text-right">{fmtPct(totalPower ? (c.suppliedUsd * c.cFactor) / totalPower : 0, 1)}</td>
-                    <td className={`num px-5 py-3 text-right ${c.priceAge === null || c.priceAge > 86400 ? "text-bad" : ""}`}>
+                    <td className="num text-right">{fmtPct(c.cFactor, 0)}</td>
+                    <td className="num text-right max-sm:hidden">{fmtUsd(c.suppliedUsd)}</td>
+                    <td className="num text-right max-sm:hidden">{fmtPct(totalPower ? (c.suppliedUsd * c.cFactor) / totalPower : 0, 1)}</td>
+                    <td className={`num !pr-6 text-right ${c.priceAge === null || c.priceAge > 86400 ? "text-bad" : ""}`}>
                       {c.priceAge === null ? "unpriced" : c.priceAge < 3600 ? `${Math.max(1, Math.round(c.priceAge / 60))} min` : `${(c.priceAge / 3600).toFixed(1)} h`}
                     </td>
                   </tr>
@@ -213,7 +208,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         )}
       </section>
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-2">
+      <section className="mt-6 grid gap-6 sm:grid-cols-2">
         <Panel title="Market">
           <Row k="Borrow APY" v={fmtPct(i.market.borrowApy)} />
           <Row k="Borrowed" v={fmtUsd(i.market.borrowedUsd)} />
@@ -223,8 +218,8 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <Panel title="Verify">
           <Row k="Pool" v={<Ext href={explorerFor(i.pool)}>{shortId(i.pool)}</Ext>} />
           {i.oracle && <Row k="Oracle" v={<Ext href={explorerFor(i.oracle)}>{shortId(i.oracle)}</Ext>} />}
-          <Row k="Inputs hash" v={<span className="num text-[13px]">{m.inputsHash.slice(0, 12)}…</span>} />
-          <Row k="Raw inputs" v={<Ext href={`/api/markets/${i.pool}`}>Download inputs</Ext>} />
+          <Row k="Inputs hash" v={<span className="num">{m.inputsHash.slice(0, 12)}…</span>} />
+          <Row k="Raw inputs" v={<Ext href={`/api/markets/${i.pool}`}>Download</Ext>} />
         </Panel>
       </section>
     </div>
@@ -233,25 +228,25 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="card p-6">
-      <h3 className="mb-3 text-[17px] font-semibold">{title}</h3>
-      <dl className="space-y-2 text-[14px]">{children}</dl>
+    <section className="card p-6 sm:p-7">
+      <h2 className="text-[22px] font-bold tracking-[-0.03em]">{title}</h2>
+      <dl className="mt-3 divide-y divide-line">{children}</dl>
     </section>
   );
 }
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <dt className="text-fg-3">{k}</dt>
-      <dd className="num text-fg">{v}</dd>
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="text-fg-2">{k}</dt>
+      <dd className="num font-semibold text-fg">{v}</dd>
     </div>
   );
 }
 
 function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <ExtLink href={href} className="num text-[13px] text-brand hover:underline">
+    <ExtLink href={href} className="num underline decoration-line-2 hover:text-brand">
       {children}
     </ExtLink>
   );

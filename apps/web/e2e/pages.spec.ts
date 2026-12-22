@@ -65,8 +65,9 @@ test.describe("Earn", () => {
     const second = cards.nth(1);
     await second.click();
     await expect(second).toHaveAttribute("aria-checked", "true");
-    const name = (await second.locator("h3, [class*=font-semibold]").first().textContent())?.trim() ?? "";
-    if (name) await expect(page.getByRole("tab", { selected: true })).toContainText(name.split(" ")[0]);
+    const name = (await second.getAttribute("data-vault")) ?? "";
+    expect(name).not.toBe("");
+    await expect(page.getByRole("tab", { selected: true })).toContainText(name);
   });
 
   test("keeper activity is listed from the chain", async ({ page }) => {

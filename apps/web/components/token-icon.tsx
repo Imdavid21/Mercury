@@ -20,40 +20,12 @@ function lookup(symbol: string) {
   return LOCAL[s] ?? (s.startsWith("T") ? LOCAL[s.slice(1)] : undefined) ?? `/api/icon/${s}`;
 }
 
-const PALETTE: [string, string][] = [
-  ["#e8ecfb", "#2a4bf2"],
-  ["#e3f2ed", "#0f8a5f"],
-  ["#fbf1e2", "#9a5c0e"],
-  ["#f3e8f7", "#7b3d94"],
-  ["#e5f1f4", "#17788c"],
-  ["#eceef2", "#46536a"],
-];
-const SHAPES = [
-  (c: string) => <circle cx="16" cy="16" r="14" fill={c} />,
-  (c: string) => <path d="M16 2 28.1 9v14L16 30 3.9 23V9Z" fill={c} />,
-  (c: string) => <rect x="3" y="3" width="26" height="26" rx="7" fill={c} />,
-  (c: string) => <path d="M10 2.5h12L29.5 10v12L22 29.5H10L2.5 22V10Z" fill={c} />,
-];
-const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
-
 function Badge({ symbol, size }: { symbol: string; size: number }) {
-  const h = hash(symbol.toUpperCase());
-  const [bg, fg] = PALETTE[h % PALETTE.length];
-  const shape = SHAPES[0];
   const label = symbol.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase();
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={symbol} className="block flex-none">
-      {shape(bg)}
-      <text
-        x="16"
-        y="16"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={label.length > 3 ? 8 : label.length > 2 ? 9.5 : 11.5}
-        fontWeight={700}
-        fill={fg}
-        fontFamily="IBM Plex Sans Variable, sans-serif"
-      >
+      <circle cx="16" cy="16" r="15.5" fill="#1c1c1c" stroke="rgba(255,255,255,0.16)" />
+      <text x="16" y="16" textAnchor="middle" dominantBaseline="central" fontSize={label.length > 3 ? 8 : label.length > 2 ? 9.5 : 11.5} fontWeight={700} fill="#fff">
         {label}
       </text>
     </svg>
@@ -76,7 +48,7 @@ export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number
   if (!src) return <Badge symbol={symbol} size={size} />;
   if (src.startsWith("/tokens/")) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} width={size} height={size} alt={symbol} className="block flex-none rounded-full bg-surface object-contain" />;
+    return <img src={src} width={size} height={size} alt={symbol} className="logo block flex-none rounded-full object-contain" />;
   }
   return (
     <span className="relative block flex-none" style={{ width: size, height: size }}>
@@ -91,7 +63,7 @@ export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number
           alt={state === "ready" ? symbol : ""}
           onLoad={() => setState("ready")}
           onError={() => setState("none")}
-          className={`absolute inset-0 rounded-full bg-surface object-contain transition-opacity duration-200 ${state === "ready" ? "opacity-100" : "opacity-0"}`}
+          className={`logo absolute inset-0 rounded-full object-contain transition-opacity duration-200 ${state === "ready" ? "opacity-100" : "opacity-0"}`}
         />
       )}
     </span>

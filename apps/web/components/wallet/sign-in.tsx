@@ -33,10 +33,10 @@ export function SignInDialog() {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(11_19_36/0.35)] backdrop-blur-[2px] data-[state=open]:animate-in" />
-        <Dialog.Content data-passkeys={w.passkeys} className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[420px] rounded-t-[20px] bg-surface p-6 shadow-float outline-none sm:bottom-auto sm:top-[18vh] sm:rounded-2xl">
-          <Dialog.Title className="text-[22px] font-semibold tracking-[-0.02em]">{creating ? "Create your account" : "Sign in to Mercury"}</Dialog.Title>
-          <Dialog.Description className="mt-1 text-[14px] text-fg-2">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
+        <Dialog.Content data-passkeys={w.passkeys} className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[440px] rounded-t-2xl bg-surface p-7 shadow-float outline-none sm:bottom-auto sm:top-[18vh] sm:rounded-2xl">
+          <Dialog.Title className="display text-[32px]">{creating ? "Create your account" : "Sign in to Mercury"}</Dialog.Title>
+          <Dialog.Description className="mt-3 text-fg-2">
             {noPasskeys
               ? "Connect a Stellar wallet such as Freighter, xBull or Lobstr. Everything runs on testnet with free test tokens."
               : creating
@@ -59,13 +59,13 @@ export function SignInDialog() {
             </button>
           </div>
           {noPasskeys && (
-            <p role="note" className="mt-4 rounded-lg bg-fill px-3.5 py-2.5 text-[13px] text-fg-2">
-              Passkey accounts are switched off here for now: the Stellar relayer that creates them does not accept requests from this site yet.
+            <p role="note" className="mt-4 rounded-lg bg-fill px-4 py-3 text-[14px] text-fg-2">
+              Passkey accounts are switched off here until the Stellar relayer that creates them accepts this site.
             </p>
           )}
 
           {w.error && (
-            <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-3.5 py-2.5 text-[14px] text-bad">
+            <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
               {noAccount ? (
                 <>
                   This device has no Mercury passkey yet.{" "}
@@ -79,25 +79,25 @@ export function SignInDialog() {
             </p>
           )}
 
-          <p className="mt-5 border-t border-line pt-4 text-center text-[14px] text-fg-2">
+          <p className="mt-6 border-t border-line pt-5 text-center text-[15px] text-fg-2">
             {noPasskeys ? (
               <>
                 No wallet yet?{" "}
-                <ExtLink href="https://www.freighter.app" className="font-medium text-brand hover:underline">
+                <ExtLink href="https://www.freighter.app" className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
                   Get Freighter
                 </ExtLink>
               </>
             ) : creating ? (
               <>
                 Already have one?{" "}
-                <button type="button" className="font-medium text-brand hover:underline" onClick={() => setCreating(false)}>
+                <button type="button" className="font-semibold text-fg underline decoration-line-2 hover:text-brand" onClick={() => setCreating(false)}>
                   Sign in
                 </button>
               </>
             ) : (
               <>
                 New to Mercury?{" "}
-                <button type="button" className="font-medium text-brand hover:underline" onClick={() => setCreating(true)}>
+                <button type="button" className="font-semibold text-fg underline decoration-line-2 hover:text-brand" onClick={() => setCreating(true)}>
                   Create an account
                 </button>
               </>

@@ -7,7 +7,7 @@ import { deskNext, type DeskStep } from "@/lib/flow";
 import { getTestFunds } from "@/lib/test-funds";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
-import { Action, spring } from "./ui";
+import { spring } from "./ui";
 import { useWallet } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
@@ -110,8 +110,8 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
   };
   const rate = rateBps === null ? null : `${(rateBps / 100).toFixed(2)}%`;
   const HINT: Record<DeskStep, string> = {
-    signin: "Sign in to borrow. Test tokens are free.",
-    claim: `Get 1,000 test USDC and 1,000 of each collateral token. No signature needed.`,
+    signin: "",
+    claim: "Start with 1,000 test USDC and 1,000 of each collateral token. No signature needed.",
     post: "Post your tokens as collateral to open a borrow limit.",
     borrow: `t${sym}'s grade lets you borrow up to ${money(limit)} USDC${rate ? `, at ${rate} a year` : ""}.`,
     repay: "Pay the loan back to free your collateral.",
@@ -138,28 +138,25 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
   const takesAmount = ["post", "borrow", "repay", "withdraw"].includes(next.step);
 
   return (
-    <div className="overflow-hidden card">
-      <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-4">
+    <div className="card p-6 sm:p-7">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[17px] font-semibold">Borrow USDC</div>
-          <div className="text-[13px] text-fg-3">On testnet, with test tokens</div>
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Borrow USDC</h2>
+          <div className="mt-1 text-[14px] text-fg-2">On testnet, with test tokens</div>
         </div>
         {rate && (
           <div className="text-right">
-            <div className="figure text-[22px] leading-none">{rate}</div>
-            <div className="mt-1 text-[13px] text-fg-3">Fixed rate a year</div>
+            <div className="figure text-[28px] leading-none text-brand">{rate}</div>
+            <div className="mt-1.5 text-[14px] text-fg-2">Fixed rate a year</div>
           </div>
         )}
       </div>
 
-      <div className="p-5">
+      <div className="mt-6">
         {!w.session ? (
-          <div>
-            <p className="text-[15px] text-fg-2">Sign in to post collateral and borrow. Test tokens are free, so nothing here uses real money.</p>
-            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
-              Sign in to borrow
-            </button>
-          </div>
+          <button type="button" onClick={w.openDialog} className="btn btn-primary w-full">
+            Sign in to borrow
+          </button>
         ) : (
           <>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Collateral">
@@ -170,29 +167,29 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
                   role="radio"
                   aria-checked={sym === s}
                   onClick={() => setSym(s)}
-                  className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-medium transition-colors ${sym === s ? "bg-brand-tint text-fg ring-1 ring-brand" : "bg-fill text-fg-2 hover:bg-fill-2"}`}
+                  className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-[15px] font-semibold transition-colors ${sym === s ? "bg-white text-black" : "bg-fill text-fg-2 hover:bg-fill-2"}`}
                 >
-                  <TokenIcon symbol={s} size={24} />t{s}
-                  <span className="text-[13px] text-fg-3">{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
+                  <TokenIcon symbol={s} size={26} />t{s}
+                  <span className={`text-[14px] font-normal ${sym === s ? "text-black/60" : "text-fg-3"}`}>{grades[s] ? `${grades[s].grade}, ${Math.round(grades[s].ltv * 100)}%` : ""}</span>
                 </button>
               ))}
             </div>
 
-            <div className="mt-5">
-              <div className="flex justify-between text-[13px] text-fg-3">
+            <div className="mt-6">
+              <div className="flex justify-between text-[14px] text-fg-2">
                 <span>Borrowed {money(debt)} of {money(limit)} USDC</span>
                 <span>Liquidation above {money(line)}</span>
               </div>
-              <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-fill-2" aria-hidden>
-                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-brand/25" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
+              <div className="relative mt-2.5 h-3 overflow-hidden rounded-full bg-fill" aria-hidden>
+                <motion.div className="absolute inset-y-0 left-0 rounded-full bg-fill-2" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
                 <motion.div className={`absolute inset-y-0 left-0 rounded-full ${debt > line ? "bg-bad" : debt > limit ? "bg-weak" : "bg-brand"}`} animate={{ width: `${(debt / scale) * 100}%` }} transition={spring} />
-                <motion.div className="absolute inset-y-0 w-[2px] bg-fg" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
+                <motion.div className="absolute inset-y-0 w-[2px] bg-white" animate={{ left: `${(line / scale) * 100}%` }} transition={spring} />
               </div>
-              <p className="mt-2 text-[13px] text-fg-3">
+              <p className="mt-2.5 text-[14px] text-fg-2">
                 {posted > 0 ? `${money(posted)} t${sym} posted. ` : ""}In your account: {money(bal.asset)} t{sym}, {money(bal.usdc)} USDC.
               </p>
               {debt > 0 && line > 0 && (
-                <p className={`mt-2 text-[13px] ${debt >= line ? "text-bad" : "text-fg-2"}`}>
+                <p className={`mt-2 text-[14px] ${debt >= line ? "text-bad" : "text-fg-2"}`}>
                   {debt >= line
                     ? "This loan can be liquidated now. Repay part of it or post more collateral."
                     : `Safe unless your collateral loses ${Math.max(0, (1 - debt / line) * 100).toFixed(0)}% of its value, or its grade is cut.`}
@@ -200,13 +197,13 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
               )}
             </div>
 
-            <p className="mt-5 text-[15px] text-fg-2">{HINT[next.step]}</p>
+            <p className="mt-6 text-fg-2">{HINT[next.step]}</p>
             {takesAmount && <Amount value={amount} onChange={setAmount} />}
             {next.step !== "done" && (
-              <div className="mt-3">
-                <Action primary disabled={busy || (takesAmount && !units)} onClick={run}>
+              <div className="mt-4">
+                <button type="button" disabled={busy || (takesAmount && !units)} onClick={run} className="btn btn-primary w-full">
                   {LABEL[next.step]}
-                </Action>
+                </button>
               </div>
             )}
           </>
@@ -221,9 +218,9 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
               exit={{ opacity: 0 }}
               transition={spring}
               role="status"
-              className={`mt-4 rounded-lg px-4 py-3 text-sm ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
+              className={`mt-5 rounded-lg px-4 py-3 text-[15px] ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
             >
-              {status.kind === "working" && (next.step === "claim" ? "Sending test funds. This takes about 20 seconds." : "Confirm on your device, then wait a few seconds for the ledger to close.")}
+              {status.kind === "working" && (next.step === "claim" ? "Sending test funds. About 20 seconds." : "Confirm in your wallet, then wait a few seconds.")}
               {status.kind === "done" && (
                 <>
                   {status.label}.{" "}
@@ -241,16 +238,16 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
   );
 }
 
-function Amount({ value, onChange }: { value: string; onChange: (v: string) => void; unit?: string }) {
+function Amount({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <label className="mt-3 flex items-center rounded-lg bg-surface px-4 ring-1 ring-line-2 transition-shadow focus-within:ring-2 focus-within:ring-brand">
+    <label className="well mt-4 flex items-center px-5">
       <span className="sr-only">Amount</span>
       <input
         inputMode="decimal"
         placeholder="Amount"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
-        className="h-12 w-full bg-transparent text-[17px] font-semibold tabular-nums text-fg outline-none placeholder:font-normal placeholder:text-fg-3"
+        className="num h-16 w-full bg-transparent text-[28px] font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3"
       />
     </label>
   );

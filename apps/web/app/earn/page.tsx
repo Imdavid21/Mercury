@@ -82,43 +82,40 @@ export default async function Earn() {
   if (desk) for (const [symbol, token] of Object.entries(deskAssets())) names.set(`${desk}:${token}`, `t${symbol} collateral`);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8">
-      <h1 className="display text-[40px] sm:text-[52px]">Earn</h1>
-      <p className="mt-3 max-w-[40rem] text-[17px] text-fg-2">USDC vaults that only lend to markets graded at or above their floor, checked onchain before every move.</p>
+    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
+      <h1 className="display text-[48px] sm:text-[72px]">Earn</h1>
+      <p className="mt-5 max-w-[36rem] text-[19px] leading-relaxed text-fg-2">USDC vaults that lend only to markets at or above a grade floor. The vault contract enforces it.</p>
 
       <div className="mt-10">
         <EarnVaults cards={cards} />
       </div>
       {testPool && (
-        <p className="mt-4 text-[14px] text-fg-2">
-          On testnet the vaults lend into one Blend pool, graded{" "}
-          <Link href={`/markets/${testPool.id}`} className="font-medium text-brand hover:underline">
-            {testPool.grade} by the same methodology
-          </Link>{" "}
-          and paying {fmtPct(poolApy)} to suppliers.
+        <p className="mt-5 text-[15px] text-fg-2">
+          The test vaults lend into one testnet pool,{" "}
+          <Link href={`/markets/${testPool.id}`} className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
+            rated {testPool.grade}
+          </Link>
+          , which pays {fmtPct(poolApy)} today.
         </p>
       )}
 
-      <div className="mt-10">
+      <div className="mt-6">
         <DeskLend rateBps={deskCfg ? Number(deskCfg.rate_bps) : null} utilization={deskUtil === null ? null : Number(deskUtil) / 10_000} />
       </div>
 
-      <div className="mt-14 grid gap-8 lg:grid-cols-2">
-        <section>
-          <h2 className="text-[17px] font-semibold">Keeper activity</h2>
-          <p className="mt-1 text-[13px] text-fg-3">
-            {rounds ? `Last round ${fmtAgo(rounds)}, read from the ratings contract. Runs every 30 minutes.` : "Runs every 30 minutes."}
-          </p>
+      <div className="mt-16 grid gap-6 lg:grid-cols-2">
+        <section className="card self-start p-6 sm:p-7">
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Keeper activity</h2>
+          <p className="mt-1 text-[14px] text-fg-2">{rounds ? `Last round ${fmtAgo(rounds)}. Runs every 30 minutes.` : "Runs every 30 minutes."}</p>
           {recent.length > 0 && (
-            <ul className="card mt-4 divide-y divide-line text-[14px]">
+            <ul className="mt-4 divide-y divide-line text-[15px]">
               {recent.map((a) => (
-                <li key={`${a.key}-${a.at}`} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                <li key={`${a.key}-${a.at}`} className="flex items-center justify-between gap-4 py-3">
                   <span className="min-w-0 truncate text-fg-2">
-                    <span className="font-medium text-fg">{names.get(a.key) ?? names.get(a.pool) ?? shortId(a.pool)}</span>{" "}
-                    {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}
-                    <span className="text-fg-3">, {fmtAgo(a.at)}</span>
+                    <span className="font-semibold text-fg">{names.get(a.key) ?? names.get(a.pool) ?? shortId(a.pool)}</span>{" "}
+                    {a.kind === "assigned" ? `rated ${a.to}` : `${a.kind === "upgrade" ? "upgraded" : "downgraded"} to ${a.to}`}, {fmtAgo(a.at)}
                   </span>
-                  <ExtLink href={txUrl(a.tx)} className="text-[13px] text-brand hover:underline">
+                  <ExtLink href={txUrl(a.tx)} className="flex-none text-[14px] text-fg-2 underline decoration-line-2 hover:text-fg">
                     View transaction
                   </ExtLink>
                 </li>
@@ -126,29 +123,23 @@ export default async function Earn() {
             </ul>
           )}
         </section>
-        <section>
-          <h2 className="text-[17px] font-semibold">Contracts</h2>
-          <p className="mt-1 text-[13px] text-fg-3">Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 22)} UTC` : ""}.</p>
-          <details className="card group mt-4 px-4 py-3">
-            <summary className="cursor-pointer list-none text-[14px] font-medium text-brand">
-              <span className="group-open:hidden">Show {Object.keys(TESTNET.contracts).length} contract addresses</span>
-              <span className="hidden group-open:inline">Hide contract addresses</span>
-            </summary>
-            <dl className="mt-3 divide-y divide-line text-[14px]">
-              {Object.entries(TESTNET.contracts)
-                .sort(([a], [b]) => Number(BLEND_STACK.test(a)) - Number(BLEND_STACK.test(b)))
-                .map(([name, id]) => (
-                  <div key={name} className="flex items-center justify-between gap-4 py-2">
-                    <dt className="text-fg-2">{name}</dt>
-                    <dd>
-                      <ExtLink href={contractUrl(id)} className="num text-[13px] text-brand hover:underline">
-                        {shortId(id)}
-                      </ExtLink>
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          </details>
+        <section className="card self-start p-6 sm:p-7">
+          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Contracts</h2>
+          <p className="mt-1 text-[14px] text-fg-2">Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 16)}` : ""}.</p>
+          <dl className="mt-4 divide-y divide-line text-[15px]">
+            {Object.entries(TESTNET.contracts)
+              .filter(([name]) => !BLEND_STACK.test(name) && !/adapter|mock|Test /i.test(name))
+              .map(([name, id]) => (
+                <div key={name} className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-fg-2">{name}</dt>
+                  <dd>
+                    <ExtLink href={contractUrl(id)} className="num text-[14px] text-fg underline decoration-line-2 hover:text-brand">
+                      {shortId(id)}
+                    </ExtLink>
+                  </dd>
+                </div>
+              ))}
+          </dl>
         </section>
       </div>
     </div>

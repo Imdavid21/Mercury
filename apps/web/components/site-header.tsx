@@ -21,17 +21,16 @@ const NAV = [
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-/** A small deterministic avatar from the account address. */
+/** The account's marker: the first two characters of its address in a glass disc. */
 export function Avatar({ address, size = 30 }: { address: string; size?: number }) {
-  let h = 0;
-  for (const c of address) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const hue = h % 360;
   return (
     <span
       aria-hidden
-      className="inline-block flex-none rounded-full"
-      style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${hue} 70% 62%), hsl(${(hue + 50) % 360} 72% 44%))` }}
-    />
+      className="inline-grid flex-none place-items-center rounded-full bg-fill-2 font-mono text-fg"
+      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.36) }}
+    >
+      {address.slice(0, 2)}
+    </span>
   );
 }
 
@@ -47,12 +46,12 @@ function AccountButton() {
   const a = w.session.address;
   return (
     <Menu.Root>
-      <Menu.Trigger className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium text-fg ring-1 ring-line-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
-        <Avatar address={a} size={26} />
+      <Menu.Trigger className="material flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-[15px] font-medium text-fg ring-1 ring-line-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
+        <Avatar address={a} size={30} />
         <span className="num">{short(a)}</span>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[220px] rounded-xl bg-surface p-1.5 text-[14px] shadow-float">
+        <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[230px] rounded-xl bg-surface p-1.5 text-[15px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
             <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
             <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
@@ -84,46 +83,38 @@ export function SiteHeader() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="material sticky top-0 z-40 border-b border-line">
-        <div className="mx-auto flex h-[60px] max-w-[1240px] items-center gap-8 px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-fg">
-            <span className="grid h-7 w-7 place-items-center rounded-sm bg-navy text-white">
-              <Mark className="h-[18px] w-[18px]" strokeWidth={2.4} />
-            </span>
+      <header className="sticky top-0 z-40">
+        <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.03em] text-fg">
+            <Mark className="h-7 w-7" strokeWidth={3} />
             Mercury
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="material absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1.5 ring-1 ring-line-2 md:flex" aria-label="Main">
             {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={n.match(path) ? "page" : undefined}
-                className={`rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors ${n.match(path) ? "bg-fill text-fg" : "text-fg-2 hover:text-fg"}`}
+                className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${n.match(path) ? "bg-white text-black" : "text-fg-2 hover:text-fg"}`}
               >
                 {n.label}
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 text-[13px] text-fg-3 lg:flex">
-              <i className="live-dot h-[7px] w-[7px] rounded-full bg-good" />
-              Live ratings, test money
-            </span>
-            <AccountButton />
-          </div>
+          <AccountButton />
         </div>
       </header>
 
       <nav className="material fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main, mobile">
         <div className="grid grid-cols-4">
           {NAV.filter((n) => n.glyph).map((n) => (
-            <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${n.match(path) ? "text-brand" : "text-fg-3"}`}>
+            <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${n.match(path) ? "text-fg" : "text-fg-3"}`}>
               {n.glyph}
               {n.label}
             </Link>
           ))}
           {w.session ? (
-            <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${path.startsWith("/account") ? "text-brand" : "text-fg-3"}`}>
+            <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${path.startsWith("/account") ? "text-fg" : "text-fg-3"}`}>
               <Avatar address={w.session.address} size={22} />
               Account
             </Link>

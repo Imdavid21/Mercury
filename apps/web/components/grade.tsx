@@ -11,7 +11,7 @@ const TINT: Record<Band, string> = {
 };
 
 /** Mirrors the grade tokens in globals.css for SVG and motion values that cannot read classes. */
-export const GRADE_HEX: Record<Band, string> = { good: "#0b7a54", fair: "#146e80", weak: "#9a5c0e", bad: "#b03a28" };
+export const GRADE_HEX: Record<Band, string> = { good: "#b6f2bb", fair: "#ffffff", weak: "#f2cf7e", bad: "#ff8f8f" };
 
 export function gradeBand(g: Grade): Band {
   if (g === "AAA" || g === "AA" || g === "A") return "good";
@@ -27,7 +27,7 @@ export const gradeHex = (g: Grade) => GRADE_HEX[gradeBand(g)];
 /** The grade set large, for report headers. */
 export function GradeLetter({ grade, size = 22, className = "" }: { grade: Grade; size?: number; className?: string }) {
   return (
-    <span className={`figure inline-block leading-none ${gradeTone(grade)} ${className}`} style={{ fontSize: size }} aria-label={`Grade ${grade}`}>
+    <span className={`inline-block font-extrabold leading-none tracking-[-0.05em] ${gradeTone(grade)} ${className}`} style={{ fontSize: size }} aria-label={`Grade ${grade}`}>
       {grade}
     </span>
   );
@@ -37,7 +37,7 @@ export function GradeLetter({ grade, size = 22, className = "" }: { grade: Grade
 export function GradeMark({ grade, className = "" }: { grade: Grade; className?: string }) {
   return (
     <span
-      className={`inline-flex h-[26px] min-w-[46px] items-center justify-center rounded-sm px-2 text-[13px] font-semibold tabular-nums tracking-[0.01em] ${TINT[gradeBand(grade)]} ${className}`}
+      className={`inline-flex h-[28px] min-w-[50px] items-center justify-center rounded-full px-2.5 text-[13px] font-bold ${TINT[gradeBand(grade)]} ${className}`}
       aria-label={`Grade ${grade}`}
     >
       {grade}
