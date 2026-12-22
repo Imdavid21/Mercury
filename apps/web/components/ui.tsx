@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-full px-4 py-1.5 text-[15px] font-medium transition-colors ${value === o.value ? "text-black" : "text-fg-2 hover:text-fg"}`}
+          className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors sm:px-4 sm:text-[15px] ${value === o.value ? "text-black" : "text-fg-2 hover:text-fg"}`}
         >
           {value === o.value && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-white" transition={snappy} />}
           <span className="relative">{o.label}</span>

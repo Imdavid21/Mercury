@@ -126,7 +126,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           ]}
         />
         {tab === "markets" && (
-          <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
+          <div className="grid flex-1 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
             <select value={band} onChange={(e) => setBand(e.target.value as Band)} className="field !py-1.5 text-[14px]" aria-label="Grade band">
               <option value="all">All grades</option>
               <option value="ig">Investment grade</option>
@@ -138,7 +138,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 <option key={p}>{p}</option>
               ))}
             </select>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="field w-full !py-1.5 text-[14px] sm:w-44" aria-label="Search markets" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="field w-full !py-1.5 text-[14px] max-sm:col-span-2 sm:w-44" aria-label="Search markets" />
           </div>
         )}
       </div>
@@ -149,9 +149,9 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             <thead>
               <tr>
                 <th className="!pl-6 max-md:!pl-5">Market</th>
-                {head("grade", "Grade", false, "max-md:w-[78px]")}
+                {head("grade", "Grade", false, "max-md:w-[72px]")}
                 <th className="max-md:hidden">Trend</th>
-                {head("apy", "Supply APY", true, "max-md:w-[92px] max-md:!pr-5", "APY")}
+                {head("apy", "Supply APY", true, "max-md:w-[84px] max-md:!pr-5", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
                 <th className="!pr-6 max-md:hidden">Watch</th>
@@ -161,11 +161,16 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
               {shown.map((r) => (
                 <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
                   <td className="!pl-6 max-md:overflow-hidden max-md:!pl-5">
-                    <Link href={`/markets/${r.id}`} className="flex min-w-0 items-center gap-3" onClick={(e) => e.stopPropagation()}>
-                      <PairIcon symbols={r.symbols} size={26} fixed />
+                    <Link href={`/markets/${r.id}`} className="flex min-w-0 items-center gap-2 md:gap-3" onClick={(e) => e.stopPropagation()}>
+                      <span className="md:hidden">
+                        <PairIcon symbols={r.symbols} size={20} fixed />
+                      </span>
+                      <span className="max-md:hidden">
+                        <PairIcon symbols={r.symbols} size={26} fixed />
+                      </span>
                       <span className="flex min-w-0 flex-col leading-tight">
-                        <b className="truncate font-semibold text-fg group-hover:text-brand">{r.name}</b>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-3">
+                        <b className="font-semibold text-fg group-hover:text-brand max-md:line-clamp-2 md:truncate">{r.name}</b>
+                        <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[13px] text-fg-3">
                           <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
                           {r.protocol}
                         </span>
