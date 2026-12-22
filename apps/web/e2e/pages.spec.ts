@@ -3,13 +3,17 @@ import { expect, test } from "@playwright/test";
 const GRADE = /^(AAA|AA|A|BBB|BB|B|CCC|D)$/;
 
 test.describe("Markets", () => {
-  test("board lists rated markets and no error page", async ({ page }) => {
+  test("board lists every market the API rates, and no error page", async ({ page, request }) => {
+    const api = await (await request.get("/api/markets")).json();
+    // The board hides markets with under $100 supplied.
+    const expected = api.markets.filter((m: { suppliedUsd: number }) => m.suppliedUsd >= 100).length;
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Credit ratings");
     const table = page.getByRole("table", { name: "Lending market ratings" });
     await expect(table).toBeVisible();
     const rows = table.locator("tbody tr");
-    expect(await rows.count()).toBeGreaterThanOrEqual(10);
+    expect(expected).toBeGreaterThanOrEqual(5);
+    await expect(rows).toHaveCount(expected);
     await expect(page.getByText("This page could not load.")).toHaveCount(0);
   });
 

@@ -5,7 +5,7 @@ import { keypair } from "@/lib/keeper/run";
 import { TESTNET } from "@/lib/testnet";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const UNIT = 10_000_000n;
 const AMOUNT = 1_000n * UNIT;
@@ -34,11 +34,15 @@ export async function POST(req: Request) {
     const held = await view<bigint>(usdc, "balance", [addr(to)], kp.publicKey()).catch(() => 0n);
     if (held >= CEILING) return NextResponse.json({ error: "This account already has plenty of test USDC." }, { status: 429 });
     const hashes: string[] = [];
+    const started = Date.now();
+    // One mint per token. They share the keeper as source account, so they go one after another.
     for (const t of tokens) hashes.push(await invoke(kp, t, "mint", [addr(to), i128(AMOUNT)]));
+    console.info("[mercury] faucet", JSON.stringify({ to, minted: tokens.length, ms: Date.now() - started }));
     return NextResponse.json({ ok: true, minted: tokens.length, hash: hashes[hashes.length - 1] });
   } catch (e) {
     recent.delete(to);
     const m = (e as Error)?.message ?? String(e);
+    console.error("[mercury] faucet failed", JSON.stringify({ to, error: m.slice(0, 500) }));
     return NextResponse.json({ error: m.length > 200 ? `${m.slice(0, 200)}…` : m }, { status: 502 });
   }
 }

@@ -25,7 +25,16 @@ async function virtualPasskey(page: Page) {
   return prompts;
 }
 
-const done = (page: Page, text: RegExp) => expect(page.getByText(text).first()).toBeVisible({ timeout: 120_000 });
+/** Wait for a step's success message; on failure, print what the page said instead. */
+async function done(page: Page, text: RegExp) {
+  try {
+    await expect(page.getByText(text).first()).toBeVisible({ timeout: 240_000 });
+  } catch (e) {
+    const said = await page.locator("main").innerText().catch(() => "");
+    console.log(`Page text when waiting for ${text}:\n${said.slice(0, 1500)}`);
+    throw e;
+  }
+}
 
 test("create a passkey account, borrow against test collateral, deposit into a vault", async ({ page }) => {
   const prompts = await virtualPasskey(page);

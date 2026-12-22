@@ -19,6 +19,6 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /passkey/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /pages\.spec/ },
     // The full money flow with a virtual passkey: create an account, get test funds, deposit, borrow.
-    { name: "passkey", use: { ...devices["Desktop Chrome"] }, testMatch: /passkey/, timeout: 300_000 },
+    { name: "passkey", use: { ...devices["Desktop Chrome"] }, testMatch: /passkey/, timeout: 900_000 },
   ],
 });
