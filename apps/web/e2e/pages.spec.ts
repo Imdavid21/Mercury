@@ -1,0 +1,133 @@
+import { expect, test } from "@playwright/test";
+
+const GRADE = /^(AAA|AA|A|BBB|BB|B|CCC|D)$/;
+
+test.describe("Markets", () => {
+  test("board lists rated markets and no error page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Credit ratings");
+    const table = page.getByRole("table", { name: "Lending market ratings" });
+    await expect(table).toBeVisible();
+    const rows = table.locator("tbody tr");
+    expect(await rows.count()).toBeGreaterThanOrEqual(10);
+    await expect(page.getByText("This page could not load.")).toHaveCount(0);
+  });
+
+  test("collateral tab shows rated assets", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: /Collateral assets/ }).click();
+    const table = page.getByRole("table", { name: "Collateral asset ratings" });
+    await expect(table).toBeVisible();
+    expect(await table.locator("tbody tr").count()).toBeGreaterThanOrEqual(3);
+  });
+
+  test("issuer icons load through our own route", async ({ page }) => {
+    await page.goto("/");
+    const icon = page.locator('img[src^="/api/icon/"]').first();
+    await icon.scrollIntoViewIfNeeded();
+    await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  });
+});
+
+test.describe("Market report", () => {
+  test("opens from the board by keyboard and shows the grade and factors", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard path is a desktop check");
+    await page.goto("/");
+    const first = page.getByRole("table", { name: "Lending market ratings" }).locator('tbody a[href^="/markets/"]').first();
+    await first.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/markets\/C[A-Z0-9]{55}$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Factor scores" })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/markets\//);
+  });
+
+  test("explorer links open in a new tab", async ({ page }) => {
+    await page.goto("/");
+    const href = await page.getByRole("table", { name: "Lending market ratings" }).locator('tbody a[href^="/markets/"]').first().getAttribute("href");
+    await page.goto(href!);
+    const ext = page.locator('a[href*="stellar.expert"]').first();
+    await expect(ext).toHaveAttribute("target", "_blank");
+    await expect(ext).toHaveAttribute("rel", /noopener/);
+  });
+});
+
+test.describe("Earn", () => {
+  test("three vaults, each with a yield or a holding-cash status, and the card picks the vault", async ({ page }) => {
+    await page.goto("/earn");
+    const cards = page.getByRole("radiogroup", { name: "Vaults" }).getByRole("radio");
+    await expect(cards).toHaveCount(3);
+    for (const card of await cards.all()) await expect(card).toContainText(/APY|Holding cash/);
+    const second = cards.nth(1);
+    await second.click();
+    await expect(second).toHaveAttribute("aria-checked", "true");
+    const name = (await second.locator("h3, [class*=font-semibold]").first().textContent())?.trim() ?? "";
+    if (name) await expect(page.getByRole("tab", { selected: true })).toContainText(name.split(" ")[0]);
+  });
+
+  test("keeper activity is listed from the chain", async ({ page }) => {
+    await page.goto("/earn");
+    await expect(page.getByText(/View transaction/).first()).toBeVisible();
+  });
+});
+
+test.describe("Borrow", () => {
+  test("shows the fixed rate before anything is signed", async ({ page }) => {
+    await page.goto("/borrow");
+    await expect(page.getByText("Fixed rate a year")).toBeVisible();
+    await expect(page.getByText(/^\d+\.\d{2}%$/).first()).toBeVisible();
+  });
+
+  test("page is served from the cache", async ({ request }) => {
+    const res = await request.get("/borrow");
+    expect(res.headers()["cache-control"] ?? "").not.toContain("no-store");
+  });
+});
+
+test.describe("Sign in", () => {
+  test("one dialog for sign in and sign up", async ({ page }) => {
+    await page.goto("/earn");
+    await page.getByRole("button", { name: "Sign in" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Sign in to Mercury" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Create an account" }).click();
+    await expect(dialog.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Create with passkey" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
+test.describe("Navigation", () => {
+  test("old addresses redirect", async ({ page }) => {
+    await page.goto("/desk");
+    await expect(page).toHaveURL(/\/borrow$/);
+    await page.goto("/vaults");
+    await expect(page).toHaveURL(/\/earn$/);
+  });
+
+  test("unknown address shows the 404 page", async ({ page }) => {
+    const res = await page.goto("/no-such-page");
+    expect(res?.status()).toBe(404);
+    await expect(page).toHaveTitle(/Not found/);
+  });
+
+  test("methodology is reachable from every page footer", async ({ page }) => {
+    await page.goto("/borrow");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Methodology" }).click();
+    await expect(page).toHaveURL(/\/methodology$/);
+    await expect(page.getByRole("table", { name: "Scoring factors and weights" })).toBeVisible();
+  });
+});
+
+test.describe("Grades are well formed", () => {
+  test("every board row has a letter grade", async ({ page }) => {
+    await page.goto("/");
+    const rows = page.getByRole("table", { name: "Lending market ratings" }).locator("tbody tr");
+    const n = await rows.count();
+    for (let i = 0; i < n; i++) {
+      const text = await rows.nth(i).innerText();
+      expect(text.split(/\s+/).some((t) => GRADE.test(t)), `row ${i + 1}: ${text.slice(0, 80)}`).toBe(true);
+    }
+  });
+});

@@ -1,12 +1,13 @@
 "use client";
 
 import { fromUnits7 as num, money } from "@/lib/format";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { getTestFunds } from "@/lib/test-funds";
 import { deskId, txUrl, usdcId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
+import { useRefresh } from "@/lib/use-refresh";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -32,9 +33,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
     const lent = sh > 0n ? await w.read<bigint>(desk, "preview_redeem", { shares: sh }).catch(() => 0n) : 0n;
     setBal({ usdc: num(u), lent: num(lent), shares: sh });
   }, [w, desk, usdc]);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useRefresh(refresh);
 
   if (!desk || !usdc) return null;
   const me = w.session?.address ?? "";

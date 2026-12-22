@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { useState } from "react";
 
-/** Vendored logos for the commonest assets; everything else comes from the issuer's stellar.toml via IconsProvider. */
+/** Vendored logos for the commonest assets; everything else comes from the issuer's stellar.toml through /api/icon. */
 const LOCAL: Record<string, string> = {
   USDC: "/tokens/USDC.svg",
   XLM: "/tokens/XLM.svg",
@@ -10,20 +10,14 @@ const LOCAL: Record<string, string> = {
   ETH: "/tokens/ETH.svg",
 };
 
-const IconsContext = createContext<Record<string, string>>({});
-
-export function IconsProvider({ icons, children }: { icons: Record<string, string>; children: React.ReactNode }) {
-  return <IconsContext.Provider value={icons}>{children}</IconsContext.Provider>;
-}
-
-/** Test tokens borrow the icon of what they stand in for: tUSDY shows USDY. */
-function lookup(icons: Record<string, string>, symbol: string) {
-  const s = symbol.toUpperCase();
-  const local = LOCAL[s] ?? (s.startsWith("T") ? LOCAL[s.slice(1)] : undefined);
-  if (local) return local;
-  // Issuer icons go through our own cached route rather than the issuer's host.
-  const key = icons[s] ? s : s.startsWith("T") && icons[s.slice(1)] ? s.slice(1) : null;
-  return key ? `/api/icon/${key}` : undefined;
+/**
+ * Test tokens borrow the icon of what they stand in for: tUSDY shows USDY. Issuer icons come through our own
+ * cached route, so every page gets them, static pages included; a symbol with no icon falls back to a badge.
+ */
+function lookup(symbol: string) {
+  const s = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!s) return undefined;
+  return LOCAL[s] ?? (s.startsWith("T") ? LOCAL[s.slice(1)] : undefined) ?? `/api/icon/${s}`;
 }
 
 const PALETTE: [string, string][] = [
@@ -68,7 +62,7 @@ function Badge({ symbol, size }: { symbol: string; size: number }) {
 
 export function TokenIcon({ symbol, size = 28 }: { symbol: string; size?: number }) {
   const [bad, setBad] = useState(false);
-  const src = lookup(useContext(IconsContext), symbol);
+  const src = lookup(symbol);
   if (!src || bad) return <Badge symbol={symbol} size={size} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element

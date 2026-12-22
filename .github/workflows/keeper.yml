@@ -5,10 +5,71 @@ on:
     - cron: "*/30 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
+env:
+  SITE: https://mercury-ten-brown.vercel.app
+  # Alert when the last round published onchain is older than this.
+  STALE_MINUTES: 75
+
 jobs:
   crank:
     runs-on: ubuntu-latest
     steps:
-      - name: Run one keeper round
+      - name: Run a round if one is due
+        id: round
         run: |
-          curl -fsS --max-time 290 https://mercury-ten-brown.vercel.app/api/keeper/run | tee result.json
+          code=$(curl -sS --max-time 290 -o round.json -w '%{http_code}' "$SITE/api/keeper/run" || echo 000)
+          echo "HTTP $code"; cat round.json || true; echo
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Check the keeper is healthy
+        id: health
+        run: |
+          curl -fsS --max-time 60 "$SITE/api/keeper" -o status.json
+          cat status.json; echo
+          last=$(jq -r '.lastRoundAt // 0' status.json)
+          age=$(( ( $(date +%s) - last ) / 60 ))
+          problem=""
+          if [ "${{ steps.round.outputs.code }}" != "200" ]; then
+            problem="The round endpoint answered HTTP ${{ steps.round.outputs.code }}: $(jq -r '.error // .skipped // "no detail"' round.json 2>/dev/null || echo 'no body')"
+          elif [ "$last" = "0" ]; then
+            problem="No keeper round has been published onchain yet."
+          elif [ "$age" -gt "$STALE_MINUTES" ]; then
+            problem="The last keeper round was published $age minutes ago (alert after $STALE_MINUTES)."
+          fi
+          echo "problem=$problem" >> "$GITHUB_OUTPUT"
+          echo "age=$age" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the alert issue
+        if: steps.health.outputs.problem != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROBLEM: ${{ steps.health.outputs.problem }}
+        run: |
+          gh label create keeper-alert --color B03A28 --description "Keeper round failed or is late" 2>/dev/null || true
+          open=$(gh issue list --label keeper-alert --state open --json number -q '.[0].number')
+          body="$PROBLEM
+
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Status: $SITE/api/keeper"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Keeper alert: rounds are failing or late" --label keeper-alert --body "$body"
+          fi
+          echo "::error::$PROBLEM"
+          exit 1
+
+      - name: Close the alert once rounds recover
+        if: steps.health.outputs.problem == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for n in $(gh issue list --label keeper-alert --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "Recovered: last round ${{ steps.health.outputs.age }} minutes ago."
+          done

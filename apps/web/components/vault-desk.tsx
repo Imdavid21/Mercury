@@ -2,13 +2,14 @@
 
 import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { vaultNext } from "@/lib/flow";
 import { getTestFunds } from "@/lib/test-funds";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
+import { useRefresh } from "@/lib/use-refresh";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -48,7 +49,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
   const usdc = usdcId();
 
   const refresh = useCallback(async () => {
-    if (!w.session || !vid || !usdc) return setPos(null);
+    if (!w.session || !vid || !usdc) return;
     const me = w.session.address;
     try {
       const [bal, shares] = await Promise.all([w.read<bigint>(usdc, "balance", { id: me }), w.read<bigint>(vid, "balance", { id: me })]);
@@ -59,16 +60,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
     }
   }, [w, vid, usdc]);
 
-  useEffect(() => {
-    void refresh();
-    const again = () => document.visibilityState === "visible" && void refresh();
-    window.addEventListener("focus", again);
-    document.addEventListener("visibilitychange", again);
-    return () => {
-      window.removeEventListener("focus", again);
-      document.removeEventListener("visibilitychange", again);
-    };
-  }, [refresh]);
+  useRefresh(refresh);
 
   const act = async (label: string, fn: () => Promise<string>) => {
     setStatus({ kind: "working", label });
@@ -84,9 +76,13 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
   };
 
   const step = vaultNext({ signedIn: !!w.session, usdc: pos?.usdc ?? 0, deposited: pos?.value ?? 0 });
-  useEffect(() => {
+  // Prefill the amount each time the suggested next step changes; the person can still type over it.
+  const prefill = `${step.step}:${step.amount}`;
+  const [prefilled, setPrefilled] = useState("");
+  if (prefilled !== prefill) {
+    setPrefilled(prefill);
     setAmount(step.amount > 0 ? String(step.amount) : "");
-  }, [step.step, step.amount]);
+  }
 
   const units = toUnits(amount);
   const canDeposit = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.usdc;

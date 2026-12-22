@@ -9,11 +9,10 @@ import { TESTNET, contractUrl, deskId } from "@/lib/testnet";
 import { ExtLink } from "@/components/ext-link";
 import { soft } from "@/lib/soft";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export const metadata = { title: "Borrow", description: "Borrow USDC against tokenized treasuries, with a limit set by each asset\u2019s Mercury grade.", alternates: { canonical: "/borrow" } };
 
-export default async function Borrow({ searchParams }: { searchParams: Promise<{ asset?: string }> }) {
-  const { asset } = await searchParams;
+export default async function Borrow() {
   // Assets anyone can post come first; ones that need issuer approval sit below as coming soon.
   const ratings = PROFILES.map(rateAsset).sort(
     (a, b) => Number(b.eligible) - Number(a.eligible) || b.gradeIndex - a.gradeIndex || b.score - a.score,
@@ -65,7 +64,7 @@ export default async function Borrow({ searchParams }: { searchParams: Promise<{
         </div>
 
         <div className="lg:sticky lg:top-24">
-          <DeskPanel grades={grades} initial={asset} rateBps={rateBps} />
+          <DeskPanel grades={grades} rateBps={rateBps} />
           {desk && (
             <p className="mt-3 text-center text-[13px] text-fg-3">
               <ExtLink className="hover:text-fg hover:underline" href={contractUrl(desk)}>

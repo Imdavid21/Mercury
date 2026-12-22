@@ -4,10 +4,9 @@ import Link from "next/link";
 import "@fontsource-variable/ibm-plex-sans/wght.css";
 import { Mark } from "@/components/mark";
 import { SiteHeader } from "@/components/site-header";
-import { IconsProvider } from "@/components/token-icon";
+import { ErrorReporter } from "@/components/error-reporter";
 import { SignInDialog } from "@/components/wallet/sign-in";
 import { WalletProvider } from "@/components/wallet/wallet";
-import { getSnapshot } from "@/lib/rater/blend";
 import { METHODOLOGY_VERSION } from "@/lib/rater/types";
 import { TESTNET, contractUrl } from "@/lib/testnet";
 import "./globals.css";
@@ -22,11 +21,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#f3f5f8" };
 
-async function icons() {
-  const timeout = new Promise<Record<string, string>>((r) => setTimeout(() => r({}), 2500));
-  return Promise.race([getSnapshot().then((s) => s.icons ?? {}).catch(() => ({})), timeout]);
-}
-
 const FOOT = [
   { title: "Product", links: [["Markets", "/"], ["Borrow", "/borrow"], ["Earn", "/earn"], ["Account", "/account"]] },
   { title: "Ratings", links: [["Methodology", "/methodology"], ["Market data API", "/api/markets"], ["Keeper status", "/api/keeper"]] },
@@ -40,13 +34,12 @@ const FOOT = [
   },
 ];
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const map = await icons();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={GeistMono.variable}>
       <body className="min-h-dvh bg-bg font-sans text-fg">
+        <ErrorReporter />
         <WalletProvider>
-          <IconsProvider icons={map}>
             <SiteHeader />
             <main id="main" tabIndex={-1} className="outline-none">
               {children}
@@ -88,7 +81,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
             </footer>
             <SignInDialog />
-          </IconsProvider>
         </WalletProvider>
       </body>
     </html>

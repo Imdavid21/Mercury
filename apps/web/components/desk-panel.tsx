@@ -2,7 +2,7 @@
 
 import { fromUnits7 as num, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { deskNext, type DeskStep } from "@/lib/flow";
 import { getTestFunds } from "@/lib/test-funds";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
@@ -10,6 +10,7 @@ import { TokenIcon } from "./token-icon";
 import { Action, spring } from "./ui";
 import { useWallet } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
+import { useRefresh } from "@/lib/use-refresh";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -26,13 +27,19 @@ interface Pos {
 }
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
-export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string, { grade: string; ltv: number }>; initial?: string; rateBps: number | null }) {
+const noSubscribe = () => () => undefined;
+
+export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade: string; ltv: number }>; rateBps: number | null }) {
   const w = useWallet();
   const assets = deskAssets();
   const symbols = Object.keys(assets);
   const desk = deskId();
   const usdc = usdcId();
-  const [sym, setSym] = useState(initial && symbols.includes(initial) ? initial : (symbols[0] ?? "USDY"));
+  // The page is cached for everyone, so the asset picked by a link (/borrow?asset=USDY) is read in the browser.
+  const wanted = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("asset"), () => null);
+  const fromLink = wanted ? symbols.find((s) => s.toLowerCase() === wanted.toLowerCase()) : undefined;
+  const [picked, setSym] = useState<string | null>(null);
+  const sym = picked ?? fromLink ?? symbols[0] ?? "USDY";
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
   const [bal, setBal] = useState<{ usdc: number; asset: number }>({ usdc: 0, asset: 0 });
@@ -55,14 +62,16 @@ export function DeskPanel({ grades, initial, rateBps }: { grades: Record<string,
     }
   }, [w, desk, token, usdc]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  useRefresh(refresh);
 
   const suggested = deskNext({ signedIn: !!w.session, asset: bal.asset, usdc: bal.usdc, posted: num(pos?.collateral.find((c) => c.asset === token)?.amount), debt: num(pos?.debt), limit: num(pos?.limit) });
-  useEffect(() => {
+  // Prefill the amount each time the suggested next step changes; the person can still type over it.
+  const prefill = `${suggested.step}:${suggested.amount}`;
+  const [prefilled, setPrefilled] = useState("");
+  if (prefilled !== prefill) {
+    setPrefilled(prefill);
     setAmount(suggested.amount > 0 ? String(suggested.amount) : "");
-  }, [suggested.step, suggested.amount]);
+  }
 
   const act = async (label: string, fn: () => Promise<string>) => {
     setStatus({ kind: "working" });

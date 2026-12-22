@@ -45,6 +45,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const passkeyKit = useRef<AnyKit>(null);
+  const restoring = useRef<Promise<unknown> | null>(null);
   const clients = useRef(new Map<string, unknown>());
 
   const loadPasskeyKit = useCallback(async () => {
@@ -68,7 +69,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       import("@creit.tech/stellar-wallets-kit/sdk"),
       import("@creit.tech/stellar-wallets-kit/modules/utils"),
     ]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     StellarWalletsKit.init({ modules: defaultModules(), network: TESTNET_PASSPHRASE as Parameters<typeof StellarWalletsKit.init>[0]["network"] });
     return StellarWalletsKit;
   }, []);
@@ -93,10 +93,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
     if (!saved) return;
     if (saved.kind === "wallet") {
+      // localStorage exists only in the browser, so the session is restored after hydration, not during render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSession(saved);
       return;
     }
-    loadPasskeyKit()
+    // Silent restore from the kit's stored session: no passkey prompt. Signing waits for it (see call).
+    restoring.current = loadPasskeyKit()
       .then((kit) => kit.connectWallet())
       .then((r: { contractId?: string } | null) => {
         if (r?.contractId) setSession({ kind: "passkey", address: r.contractId });
@@ -182,8 +185,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       if (!session) throw new Error("Sign in first.");
       if (session.kind === "passkey") {
         const kit = await loadPasskeyKit();
-        // The kit can drop its connection (expired or re-verified session) while the app still shows the account.
-        // Reconnect to the same account before signing; this asks for the passkey once.
+        // The first action can come before the silent restore at page load has finished, so wait for it.
+        await restoring.current;
+        // If the kit still is not on this account, try the stored session once more without a prompt.
+        // Only when that session is really gone (expired after 7 days, or cleared) does signing ask for the passkey.
+        if (!kit.isConnected || kit.contractId !== session.address) {
+          await kit.connectWallet().catch(() => null);
+        }
         if (!kit.isConnected || kit.contractId !== session.address) {
           const r = await kit.connectWallet({ contractId: session.address });
           if (!r?.contractId) throw new Error("Your passkey session ended. Sign in again.");

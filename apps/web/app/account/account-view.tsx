@@ -2,13 +2,14 @@
 
 import { fromUnits7 as num, money } from "@/lib/format";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Avatar, short } from "@/components/site-header";
 import { TokenIcon } from "@/components/token-icon";
 import { getTestFunds } from "@/lib/test-funds";
 import { useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
 import { ExtLink } from "@/components/ext-link";
+import { useRefresh } from "@/lib/use-refresh";
 
 
 interface State {
@@ -87,16 +88,7 @@ export function AccountView() {
     setS({ usdc: num(bal), assets: assetBals, vaults, debt: num(pos?.debt), limit: num(pos?.limit), lent });
   }, [w]);
 
-  useEffect(() => {
-    void load();
-    const again = () => document.visibilityState === "visible" && void load();
-    window.addEventListener("focus", again);
-    document.addEventListener("visibilitychange", again);
-    return () => {
-      window.removeEventListener("focus", again);
-      document.removeEventListener("visibilitychange", again);
-    };
-  }, [load]);
+  useRefresh(load);
 
   if (!w.session) {
     return (

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { reportError } from "@/lib/report";
 
 /** A read failed. Say what happened and offer the two ways forward. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("[mercury] page error", error.digest ?? "", error.message);
+    reportError("page", error, error.digest);
   }, [error]);
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-24 sm:px-8">
