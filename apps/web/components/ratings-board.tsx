@@ -170,9 +170,9 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                       </span>
                       <span className="flex min-w-0 flex-col leading-tight">
                         <b className="font-semibold text-fg group-hover:text-brand max-md:line-clamp-2 md:truncate">{r.name}</b>
-                        <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[13px] text-fg-3">
+                        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-3">
                           <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
-                          {r.protocol}
+                          <span className="truncate">{r.protocol}</span>
                         </span>
                       </span>
                     </Link>
