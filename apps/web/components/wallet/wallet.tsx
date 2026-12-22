@@ -127,6 +127,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const r = await kit.createWallet("Mercury", `Mercury account ${new Date().toISOString().slice(0, 10)}`, {
         autoSubmit: true,
       });
+      // The address is only a prediction until the account contract is deployed. If the deployment did not
+      // land, the person has no account yet, so do not sign them in to one.
+      if (!r?.submitResult?.success || !kit.isConnected) {
+        const why = r?.submitResult?.error ? ` (${String(r.submitResult.error).slice(0, 160)})` : "";
+        throw new Error(`Your passkey was made, but the account could not be created on Stellar testnet${why}. Try again in a moment.`);
+      }
       remember({ kind: "passkey", address: r.contractId });
     });
 
@@ -193,8 +199,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           await kit.connectWallet().catch(() => null);
         }
         if (!kit.isConnected || kit.contractId !== session.address) {
-          const r = await kit.connectWallet({ contractId: session.address });
-          if (!r?.contractId) throw new Error("Your passkey session ended. Sign in again.");
+          const r = await kit.connectWallet({ prompt: true }).catch(() => null);
+          if (r?.contractId !== session.address) {
+            remember(null);
+            throw new Error("Your passkey session ended. Sign in again.");
+          }
         }
         const client = await clientFor(contractId, kit.deployerPublicKey);
         const tx = await client[method](args);
