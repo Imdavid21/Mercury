@@ -47,6 +47,10 @@ jobs:
       - name: Passkey money flow on testnet
         if: always()
         run: pnpm --filter web exec playwright test --project=passkey
+      - name: Show what the page looked like where a test failed
+        if: failure()
+        run: |
+          for f in $(find apps/web/test-results -name error-context.md 2>/dev/null | head -4); do echo "::group::$f"; head -c 6000 "$f"; echo; echo "::endgroup::"; done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

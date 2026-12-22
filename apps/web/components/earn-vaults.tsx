@@ -51,7 +51,7 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                     Floor <GradeMark grade={c.floor} />
                   </span>
                 </span>
-                <span className="text-right leading-tight">
+                <span className="w-full leading-tight sm:w-auto sm:text-right">
                   <span className={`figure block text-[22px] ${c.mainnetApy === null ? "text-fg-3" : "text-fg"}`}>
                     {c.mainnetApy === null ? "No market" : `${(c.mainnetApy * 100).toFixed(2)}%`}
                   </span>

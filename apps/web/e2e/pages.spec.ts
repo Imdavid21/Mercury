@@ -91,12 +91,25 @@ test.describe("Borrow", () => {
 test.describe("Sign in", () => {
   test("one dialog for sign in and sign up", async ({ page }) => {
     await page.goto("/earn");
-    await page.getByRole("button", { name: "Sign in" }).first().click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: "Sign in to Mercury" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Create an account" }).click();
-    await expect(dialog.getByRole("heading", { name: "Create your account" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Create with passkey" })).toBeEnabled();
+    // A click that lands before the page's scripts attach does nothing, so press until the dialog is open.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
+      await expect(dialog.getByRole("heading", { name: "Sign in to Mercury" })).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
+    // Passkey accounts need the Stellar relayer to accept this site. When it does not, the dialog offers a wallet only.
+    const walletOnly = dialog.getByRole("button", { name: "Connect a Stellar wallet" });
+    const signUp = dialog.getByRole("button", { name: "Create an account" });
+    // The dialog asks the relayer once whether it accepts this site; wait for the answer.
+    await expect(dialog).not.toHaveAttribute("data-passkeys", "unknown", { timeout: 15_000 });
+    if (await walletOnly.isVisible()) {
+      await expect(dialog.getByText(/Passkey accounts are switched off here/)).toBeVisible();
+      await expect(dialog.getByRole("link", { name: /Get Freighter/ })).toBeVisible();
+    } else {
+      await signUp.click();
+      await expect(dialog.getByRole("heading", { name: "Create your account" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Create with passkey" })).toBeEnabled();
+    }
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });

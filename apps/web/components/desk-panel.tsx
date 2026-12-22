@@ -110,7 +110,7 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
   };
   const rate = rateBps === null ? null : `${(rateBps / 100).toFixed(2)}%`;
   const HINT: Record<DeskStep, string> = {
-    signin: "Sign in with a passkey. Test tokens are free.",
+    signin: "Sign in to borrow. Test tokens are free.",
     claim: `Get 1,000 test USDC and 1,000 of each collateral token. No signature needed.`,
     post: "Post your tokens as collateral to open a borrow limit.",
     borrow: `t${sym}'s grade lets you borrow up to ${money(limit)} USDC${rate ? `, at ${rate} a year` : ""}.`,
@@ -155,7 +155,7 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
       <div className="p-5">
         {!w.session ? (
           <div>
-            <p className="text-[15px] text-fg-2">Sign in with a passkey or a Stellar wallet. Test tokens come from a faucet, so nothing here uses real money.</p>
+            <p className="text-[15px] text-fg-2">Sign in to post collateral and borrow. Test tokens are free, so nothing here uses real money.</p>
             <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5">
               Sign in to borrow
             </button>

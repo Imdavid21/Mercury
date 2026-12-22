@@ -12,6 +12,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "https://mercury-ten-brown.vercel.app",
+    // E2E_CHANNEL=chrome uses an installed Chrome instead of Playwright's own Chromium.
+    channel: process.env.E2E_CHANNEL || undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

@@ -13,6 +13,11 @@ interface WalletCtx {
   session: Session | null;
   busy: boolean;
   error: string | null;
+  /**
+   * Whether passkey accounts can be made from this site. They need the Stellar relayer, which pays their fees and
+   * only answers browsers on sites it has approved. "blocked" means it does not answer this one.
+   */
+  passkeys: "unknown" | "ok" | "blocked";
   dialogOpen: boolean;
   openDialog: () => void;
   closeDialog: () => void;
@@ -44,6 +49,31 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [passkeys, setPasskeys] = useState<"unknown" | "ok" | "blocked">("unknown");
+  const probing = useRef<Promise<"ok" | "blocked"> | null>(null);
+
+  /** One request to the relayer per visit: any answer means it accepts this site, a network or CORS failure means it does not. */
+  const probePasskeys = useCallback(() => {
+    probing.current ??= fetch(PASSKEY.relayerUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Client-Name": "smart-account-kit", "X-Client-Version": "probe" },
+      body: "{}",
+      signal: AbortSignal.timeout(8000),
+    })
+      .then(() => "ok" as const)
+      .catch(() => "blocked" as const)
+      .then((r) => {
+        setPasskeys(r);
+        return r;
+      });
+    return probing.current;
+  }, []);
+
+  // Ask once, shortly after the page settles, so the sign-in dialog already knows what to offer when it opens.
+  useEffect(() => {
+    const t = window.setTimeout(() => void probePasskeys(), 1200);
+    return () => window.clearTimeout(t);
+  }, [probePasskeys]);
   const passkeyKit = useRef<AnyKit>(null);
   const restoring = useRef<Promise<unknown> | null>(null);
   const clients = useRef(new Map<string, unknown>());
@@ -121,8 +151,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const PASSKEYS_OFF = "Passkey accounts are not available on this site yet. Use a Stellar wallet instead.";
+
   const createPasskey = () =>
     guard(async () => {
+      // Check first, so a passkey is never made on the device for an account that cannot be created.
+      if ((await probePasskeys()) === "blocked") throw new Error(PASSKEYS_OFF);
       const kit = await loadPasskeyKit();
       const r = await kit.createWallet("Mercury", `Mercury account ${new Date().toISOString().slice(0, 10)}`, {
         autoSubmit: true,
@@ -138,6 +172,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const usePasskey = () =>
     guard(async () => {
+      if ((await probePasskeys()) === "blocked") throw new Error(PASSKEYS_OFF);
       const kit = await loadPasskeyKit();
       const r = await kit.connectWallet({ prompt: true });
       if (!r?.contractId) throw new Error("No Mercury account was found for that passkey. Create one instead.");
@@ -233,10 +268,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       session,
       busy,
       error,
+      passkeys,
       dialogOpen,
       openDialog: () => {
         setError(null);
         setDialogOpen(true);
+        void probePasskeys();
       },
       closeDialog: () => setDialogOpen(false),
       createPasskey,
@@ -247,7 +284,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       read,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, busy, error, dialogOpen, call, read],
+    [session, busy, error, passkeys, dialogOpen, call, read],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -40,9 +40,17 @@ test("create a passkey account, borrow against test collateral, deposit into a v
   const prompts = await virtualPasskey(page);
 
   await page.goto("/borrow");
-  await page.getByRole("button", { name: "Sign in" }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Create an account" }).click();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
+  const walletOnly = dialog.getByRole("button", { name: "Connect a Stellar wallet" });
+  const signUp = dialog.getByRole("button", { name: "Create an account" });
+  // The dialog asks the relayer once whether it accepts this site; wait for the answer.
+  await expect(dialog).not.toHaveAttribute("data-passkeys", "unknown", { timeout: 15_000 });
+  test.skip(await walletOnly.isVisible(), "Passkey accounts are off: the Stellar relayer does not accept requests from this site.");
+  await signUp.click();
   await dialog.getByRole("button", { name: "Create with passkey" }).click();
   try {
     await expect(dialog).toHaveCount(0, { timeout: 120_000 });
