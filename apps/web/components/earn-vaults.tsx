@@ -61,7 +61,7 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
               </div>
               <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
                 <div>
-                  <dt className="text-[14px] text-fg-2">In the test vault</dt>
+                  <dt className="text-[14px] text-fg-2">Test vault</dt>
                   <dd className="mt-1 font-semibold">{c.total === null ? "Not read" : `${fmt(c.total)} USDC`}</dd>
                 </div>
                 <div>
@@ -70,7 +70,7 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                 </div>
                 <div>
                   <dt className="text-[14px] text-fg-2">Status</dt>
-                  <dd className={`mt-1 font-semibold ${c.lending ? "text-good" : "text-weak"}`}>{c.lending ? "Lending" : "Holding cash"}</dd>
+                  <dd className={`mt-1 whitespace-nowrap font-semibold ${c.lending ? "text-good" : "text-weak"}`}>{c.lending ? "Lending" : "Holding cash"}</dd>
                 </div>
               </dl>
               <p className="mt-5 text-[14px] text-fg-2">
