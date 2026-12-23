@@ -1,4 +1,5 @@
-import type { MarketInputs } from "./types";
+import { rate } from "./score";
+import { GRADES, type Grade, type MarketInputs } from "./types";
 
 /**
  * The YieldBlox pool as it stood on 21 Feb 2026, the day before it lost about $10.97M.
@@ -106,3 +107,48 @@ export function yieldbloxBefore(over: Partial<MarketInputs> = {}): MarketInputs 
     ...over,
   };
 }
+
+/** Values tried for each input the public record leaves out. */
+export const SWEEP = {
+  cFactor: [0.5, 0.75, 0.9, 0.95],
+  utilization: [0.1, 0.5, 0.9],
+  backstopUsd: [0, 100_000, 5_000_000],
+  ustrySuppliedUsd: [0, 13_000, 500_000],
+};
+
+export interface SweepResult {
+  cases: number;
+  /** Lowest and highest grade with the thin-market rule applied. */
+  withRule: [Grade, Grade];
+  /** The same pools with USTRY priced from an exchange feed, so the rule has nothing to object to. */
+  without: [Grade, Grade];
+}
+
+/**
+ * Grades the pool under every combination of the unknown inputs, once as it was and once with USTRY priced from
+ * an exchange feed. The page and the test both read this, so what the page claims is what the test checks.
+ */
+export function replaySweep(): SweepResult {
+  const span = (grades: Grade[]): [Grade, Grade] => {
+    const idx = grades.map((g) => GRADES.indexOf(g));
+    return [GRADES[Math.min(...idx)], GRADES[Math.max(...idx)]];
+  };
+  const withRule: Grade[] = [];
+  const without: Grade[] = [];
+  for (const cFactor of SWEEP.cFactor)
+    for (const utilization of SWEEP.utilization)
+      for (const backstopUsd of SWEEP.backstopUsd)
+        for (const supplied of SWEEP.ustrySuppliedUsd)
+          for (const rule of [true, false]) {
+            const pool = yieldbloxBefore({ backstop: { valueUsd: backstopUsd, q4wShare: 0 } });
+            pool.market.utilization = utilization;
+            pool.market.borrowedUsd = pool.market.suppliedUsd * utilization;
+            const ustry = pool.collateral.find((c) => c.symbol === "USTRY")!;
+            ustry.cFactor = cFactor;
+            ustry.suppliedUsd = supplied;
+            if (!rule) ustry.priceSource = { kind: "exchanges", label: "Reflector, exchange feed" };
+            (rule ? withRule : without).push(rate(pool).grade);
+          }
+  return { cases: withRule.length, withRule: span(withRule), without: span(without) };
+}
+

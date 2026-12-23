@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { yieldbloxBefore } from "./replay";
+import { replaySweep, yieldbloxBefore } from "./replay";
 import { gradeIndex, rate } from "./score";
 
 describe("YieldBlox, the day before", () => {
@@ -19,21 +19,13 @@ describe("YieldBlox, the day before", () => {
   });
 
   it("does not depend on what the public record leaves out", () => {
-    for (const cFactor of [0.5, 0.75, 0.9, 0.95]) {
-      for (const utilization of [0.1, 0.5, 0.9]) {
-        for (const backstop of [0, 100_000, 5_000_000]) {
-          for (const supplied of [0, 13_000, 500_000]) {
-            const pool = yieldbloxBefore({ backstop: { valueUsd: backstop, q4wShare: 0 } });
-            pool.market.utilization = utilization;
-            pool.market.borrowedUsd = pool.market.suppliedUsd * utilization;
-            const ustry = pool.collateral.find((c) => c.symbol === "USTRY")!;
-            ustry.cFactor = cFactor;
-            ustry.suppliedUsd = supplied;
-            expect(gradeIndex(rate(pool).grade)).toBeLessThanOrEqual(gradeIndex("B"));
-          }
-        }
-      }
-    }
+    const sweep = replaySweep();
+    expect(sweep.cases).toBe(108);
+    // With the rule the grade is B whatever the unknown inputs were.
+    expect(sweep.withRule).toEqual(["B", "B"]);
+    // Without it the same pools grade higher in every case, and investment grade in most.
+    expect(gradeIndex(sweep.without[0])).toBeGreaterThan(gradeIndex("B"));
+    expect(gradeIndex(sweep.without[1])).toBeGreaterThanOrEqual(gradeIndex("A"));
   });
 
   it("stops applying once the asset can no longer back a loan", () => {

@@ -71,6 +71,9 @@ const YIELDBLOX: Incident = {
   url: "https://rekt.news/yieldblox-rekt",
 };
 
+/** When these records were last checked against their sources. */
+export const PROTOCOLS_REVIEWED = "2026-12-23";
+
 export const PROTOCOLS: Record<string, ProtocolProfile> = {
   "Blend v2": {
     name: "Blend v2",

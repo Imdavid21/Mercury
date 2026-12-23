@@ -1,6 +1,5 @@
 import type { AssetRow, BoardRow } from "@/components/ratings-board";
 import type { AssetRating } from "@/lib/assets/score";
-import type { History } from "@/lib/history";
 import { profileFor } from "@/lib/rater/protocols";
 import { activeCollateral, backstopCover, bindingCaps, statusLabel } from "@/lib/rater/score";
 import type { MarketRating } from "@/lib/rater/types";
@@ -14,14 +13,14 @@ export function displayName(name: string) {
     .trim();
 }
 
-export function toRow(m: MarketRating, history?: History): BoardRow {
+export function toRow(m: MarketRating): BoardRow {
   const cover = backstopCover(m.inputs);
   return {
     id: m.id,
     name: displayName(m.inputs.poolName),
     protocol: `${m.inputs.protocol}${m.inputs.network === "testnet" ? " testnet" : ""}`,
     logo: profileFor(m.inputs.protocol)?.logo ?? null,
-    spark: (history?.series[m.id] ?? []).slice(-48).map((p) => p.score),
+    checks: (m.standards ?? []).map((c) => ({ title: c.title, status: c.status, evidence: c.evidence })),
     stale: m.stale ? `last read ${Math.max(1, Math.round((Date.now() / 1000 - m.inputs.readAt) / 60))} min ago` : undefined,
     grade: m.grade,
     gradeIndex: m.gradeIndex,

@@ -28,6 +28,9 @@ jobs:
       - name: The WASM on testnet is this source
         working-directory: .
         run: bash scripts/verify-wasm.sh
+      - name: Test the integration example
+        working-directory: examples/grade_gate
+        run: cargo test --target-dir ../../contracts/target
 
   web:
     runs-on: ubuntu-latest

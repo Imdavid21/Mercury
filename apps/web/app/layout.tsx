@@ -42,7 +42,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link href="/methodology" className="underline decoration-line-2 hover:text-fg">
                   Methodology
                 </Link>
-                <Link href="/api/markets" className="underline decoration-line-2 hover:text-fg">
+                <Link href="/risk" className="underline decoration-line-2 hover:text-fg">
+                  Risk
+                </Link>
+                <Link href="/api/markets" prefetch={false} className="underline decoration-line-2 hover:text-fg">
                   Data API
                 </Link>
                 {ratings && (

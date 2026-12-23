@@ -80,7 +80,7 @@ const PRICING_EASE: Record<AssetClass, number> = {
  * How far a price can be trusted by where it comes from. Applied in place of the class discount once the
  * source is read from the oracle contract. A Stellar DEX feed is judged separately, by how much actually trades.
  */
-const SOURCE_QUALITY: Record<PriceSourceKind, number> = {
+export const SOURCE_QUALITY: Record<PriceSourceKind, number> = {
   exchanges: 1,
   median: 1,
   fx: 0.95,
@@ -182,7 +182,7 @@ export function sourceQuality(c: CollateralInput): number {
   return q;
 }
 
-const SOURCE_NAME: Record<PriceSourceKind, string> = {
+export const SOURCE_NAME: Record<PriceSourceKind, string> = {
   exchanges: "Exchange feed",
   median: "Median of several sources",
   fx: "Fiat rates feed",
@@ -263,7 +263,7 @@ export function collateralFactor(i: MarketInputs): FactorResult {
   };
 }
 
-const NO_EXIT_PENALTY = 8;
+export const NO_EXIT_PENALTY = 8;
 
 /** A tokenized asset that did not trade at all on the Stellar DEX in the last week. */
 export function noExit(c: CollateralInput) {
@@ -409,7 +409,7 @@ export function securityFactor(i: MarketInputs): FactorResult {
   for (const h of hits) score -= h.scope === "protocol" ? 35 : 25;
 
   lines.push(
-    { label: "Audits", value: own ? p.audits.map((a) => a.by.split(",")[0]).join("; ") : p.forkOf ? `None of its own, forks ${p.forkOf}` : "None found" },
+    { label: "Audits", value: own ? p.audits.map((a) => firm(a.by)).join("; ") : p.forkOf ? `None of its own, forks ${p.forkOf}` : "None found" },
     { label: "Formal verification", value: formal ? "Yes" : "No" },
     { label: "In production", value: `${Math.floor(months)} months` },
     { label: "Who can change the pool", value: control.label },
@@ -427,7 +427,7 @@ export function securityFactor(i: MarketInputs): FactorResult {
   };
 }
 
-const CONTROL_PENALTY: Record<Control["kind"], number> = {
+export const CONTROL_PENALTY: Record<Control["kind"], number> = {
   locked: 0,
   multisig: 0,
   dao: 0,
@@ -486,6 +486,9 @@ function unread(key: FactorResult["key"], name: string, weight: number, score: n
     note: "Mercury does not read this protocol's oracle and collateral yet, so this factor takes a conservative fixed score and the grade is capped at BB.",
   };
 }
+
+/** An audit's first clause: "Guardian, review of the fork" gives "Guardian". Commas inside brackets do not split. */
+const firm = (by: string) => by.replace(/,(?![^(]*\)).*$/, "");
 
 /** The date twelve months after an incident, when its cap lifts. */
 const lifts = (date: string) => {
@@ -745,7 +748,7 @@ export function standards(i: MarketInputs): StandardCheck[] {
     key: "audits",
     title: "Published audits",
     status: own > 0 ? "pass" : p?.forkOf ? "partial" : "fail",
-    evidence: own > 0 ? p!.audits.map((a) => `${a.by.replace(/,(?![^(]*\)).*$/, "")}, ${a.when}`).join("; ") : p?.forkOf ? `None of its own. It forks ${p.forkOf}, which is audited.` : "None found.",
+    evidence: own > 0 ? p!.audits.map((a) => `${firm(a.by)}, ${a.when}`).join("; ") : p?.forkOf ? `None of its own. It forks ${p.forkOf}, which is audited.` : "None found.",
   });
 
   // 7. Incident history.

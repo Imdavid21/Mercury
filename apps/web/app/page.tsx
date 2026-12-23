@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
 import { GradeGauge } from "@/components/grade-gauge";
+import { BuildOnIt } from "@/components/home/build";
+import { Findings } from "@/components/home/findings";
+import { Replay } from "@/components/home/replay";
 import { GradeMark } from "@/components/grade";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
@@ -62,8 +65,8 @@ export default async function Home() {
               <a href="#markets" className="btn btn-primary">
                 See the ratings
               </a>
-              <Link href="/methodology" className="btn btn-secondary">
-                Methodology
+              <Link href="/borrow" className="btn btn-secondary">
+                Try a loan on testnet
               </Link>
             </div>
           </div>
@@ -95,12 +98,16 @@ export default async function Home() {
       <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="display text-[40px] sm:text-[52px]">Ratings</h2>
-          {snap && <p className="text-[14px] text-fg-3">Read from mainnet {fmtAgo(snap.readAt)}</p>}
+          {snap && (
+            <p className="text-[14px] text-fg-3">
+              {snap.source === "snapshot" ? `Mainnet read ${fmtAgo(snap.readAt)}, stored with the code. No endpoint answered just now.` : `Read from mainnet ${fmtAgo(snap.readAt)}`}
+            </p>
+          )}
         </div>
         {failure ? (
           <div className="card p-6 text-fg-2">Mainnet could not be read just now ({failure}). The board fills on the next request.</div>
         ) : (
-          <RatingsBoard rows={markets.map((m) => toRow(m, history))} assets={assets.map(toAssetRow)} />
+          <RatingsBoard rows={markets.map((m) => toRow(m))} assets={assets.map(toAssetRow)} />
         )}
         {last && (
           <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-fg-2">
@@ -132,7 +139,17 @@ export default async function Home() {
         )}
       </section>
 
-      <section className="mx-auto mt-6 grid max-w-[1240px] gap-6 px-5 sm:px-8 md:grid-cols-2">
+      {markets.length > 0 && (
+        <section className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
+          <h2 className="display mb-6 text-[32px] sm:text-[40px]">What the last read found</h2>
+          <Findings markets={markets} />
+        </section>
+      )}
+
+      <section className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
+        <h2 className="display mb-6 text-[32px] sm:text-[40px]">What a grade does</h2>
+      </section>
+      <section className="mx-auto grid max-w-[1240px] gap-6 px-5 sm:px-8 md:grid-cols-2">
         <div className="card flex flex-col items-start p-7 sm:p-8">
           <h3 className="text-[24px] font-bold tracking-[-0.03em]">Vaults that hold a grade floor</h3>
           <p className="figure mt-6 text-[40px] leading-none text-brand">{igApy === null ? "0.00%" : fmtPct(igApy)}</p>
@@ -152,6 +169,14 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+
+      <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6 px-5 sm:px-8">
+        <BuildOnIt />
+      </div>
+
+      <div className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
+        <Replay />
+      </div>
     </>
   );
 }

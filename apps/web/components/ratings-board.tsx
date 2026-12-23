@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { fmtPct as pct, fmtUsd } from "@/lib/format";
-import type { Grade } from "@/lib/rater/types";
+import type { CheckStatus, Grade } from "@/lib/rater/types";
 import { GradeMark, gradeHex } from "./grade";
 import { PairIcon, TokenIcon } from "./token-icon";
 import { Segmented } from "./ui";
@@ -25,8 +25,8 @@ export interface BoardRow {
   capped: boolean;
   symbols: string[];
   risk: string;
-  /** Published scores, oldest first, from the ratings contract's events. */
-  spark: number[];
+  /** The seven SDF standards checks, in order, for the dots on the board. */
+  checks: { title: string; status: CheckStatus; evidence: string }[];
   /** Set when this row comes from the last good read because its source did not answer. */
   stale?: string;
 }
@@ -68,6 +68,27 @@ export function Spark({ points, grade, width = 72, height = 24 }: { points: numb
       <path d={d} fill="none" stroke={gradeHex(grade)} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={last[0]} cy={last[1]} r={2.4} fill={gradeHex(grade)} />
     </svg>
+  );
+}
+
+const CHECK_DOT: Record<CheckStatus, string> = { pass: "bg-good", partial: "bg-weak", fail: "bg-bad", unknown: "bg-fill-2" };
+const CHECK_WORD: Record<CheckStatus, string> = { pass: "met", partial: "partly met", fail: "not met", unknown: "not readable" };
+
+/** Seven dots, one per area of SDF's security standards, and how many the market meets. */
+export function Checks({ checks }: { checks: BoardRow["checks"] }) {
+  if (!checks.length) return <span className="text-[13px] text-fg-3">n/a</span>;
+  const met = checks.filter((c) => c.status === "pass").length;
+  return (
+    <span className="flex items-center gap-2.5" aria-label={`${met} of ${checks.length} SDF standards met`}>
+      <span className="flex gap-[3px]" aria-hidden>
+        {checks.map((c) => (
+          <i key={c.title} title={`${c.title}: ${CHECK_WORD[c.status]}. ${c.evidence}`} className={`size-[9px] rounded-full ${CHECK_DOT[c.status]}`} />
+        ))}
+      </span>
+      <span className="num text-[13px] text-fg-3" aria-hidden>
+        {met}/{checks.length}
+      </span>
+    </span>
   );
 }
 
@@ -150,7 +171,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
               <tr>
                 <th className="!pl-6 max-md:!pl-5">Market</th>
                 {head("grade", "Grade", false, "max-md:w-[72px]")}
-                <th className="max-md:hidden">Trend</th>
+                <th className="max-md:hidden">SDF standards</th>
                 {head("apy", "Supply APY", true, "max-md:w-[84px] max-md:!pr-5", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
@@ -182,7 +203,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                     </span>
                   </td>
                   <td className="max-md:hidden">
-                    <Spark points={r.spark} grade={r.grade} />
+                    <Checks checks={r.checks} />
                   </td>
                   <td className="num text-right font-medium max-md:!pr-5">{pct(r.apy)}</td>
                   <td className="num text-right max-md:hidden">{fmtUsd(r.supplied)}</td>
@@ -200,6 +221,10 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </tbody>
           </table>
           {shown.length === 0 && <p className="px-6 py-10 text-center text-fg-2">No market matches these filters.</p>}
+          <p className="border-t border-line px-6 py-3.5 text-[13px] leading-relaxed text-fg-3 max-md:hidden">
+            The dots read each market against seven areas of SDF&apos;s DeFi security standards, in this order: first-loss capital, oracle design, stress
+            resilience, concentration, privileged roles, audits, incident history. Green is met, amber partly, red not met, grey not readable from chain.
+          </p>
           {empty > 0 && (
             <p className="border-t border-line px-6 py-3.5 text-[14px] text-fg-3">
               {withEmpty ? `Showing ${empty} rated market${empty > 1 ? "s" : ""} that hold under $100.` : `${empty} more rated market${empty > 1 ? "s hold" : " holds"} under $100.`}{" "}
