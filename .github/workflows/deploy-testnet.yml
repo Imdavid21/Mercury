@@ -2,9 +2,15 @@ name: Deploy testnet
 
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Deploy even if this source is already deployed"
+        type: boolean
+        default: false
   push:
-    branches: [main]
+    branches: [main, "wip/**"]
     paths:
+      - "apps/web/lib/assets/**"
       - "contracts/**"
       - "apps/web/scripts/deploy-testnet.ts"
       - ".github/workflows/deploy-testnet.yml"
@@ -23,20 +29,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Is this source already deployed?
+        id: source
+        run: |
+          src=$(bash scripts/source-hash.sh)
+          have=$(jq -r '.source // ""' apps/web/lib/deployments.testnet.json)
+          echo "source $src, deployed $have"
+          echo "hash=$src" >> "$GITHUB_OUTPUT"
+          if [ "$src" = "$have" ] && [ "${{ inputs.force }}" != "true" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: dtolnay/rust-toolchain@1.97.0
+        if: steps.source.outputs.skip != 'true'
         with:
           targets: wasm32v1-none
       - uses: Swatinem/rust-cache@v2
+        if: steps.source.outputs.skip != 'true'
         with:
           workspaces: contracts
 
       - name: Build contracts
+        if: steps.source.outputs.skip != 'true'
         working-directory: contracts
         run: |
           cargo build --target wasm32v1-none --release
           ls -l target/wasm32v1-none/release/*.wasm
 
       - name: Locate Blend WASMs
+        if: steps.source.outputs.skip != 'true'
         working-directory: contracts
         run: |
           cargo fetch
@@ -45,16 +64,21 @@ jobs:
           ls -l "$dir/wasm"
 
       - uses: pnpm/action-setup@v4
+        if: steps.source.outputs.skip != 'true'
       - uses: actions/setup-node@v4
+        if: steps.source.outputs.skip != 'true'
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.source.outputs.skip != 'true'
 
       - name: Deploy and run the demo flow
+        if: steps.source.outputs.skip != 'true'
         working-directory: apps/web
         env:
           WASM_DIR: ${{ github.workspace }}/contracts/target/wasm32v1-none/release
+          SOURCE_HASH: ${{ steps.source.outputs.hash }}
         run: pnpm exec tsx scripts/deploy-testnet.ts
 
       - name: Keep the partial record if the run failed
@@ -66,11 +90,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit contract IDs
+        if: steps.source.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps/web/lib/deployments.testnet.json
           git diff --cached --quiet && exit 0
           git commit -m "Testnet deployment $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

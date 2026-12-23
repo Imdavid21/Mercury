@@ -127,7 +127,8 @@ fn full_round_trip_through_a_blend_pool() {
     assert_eq!(w.vault.idle(), 100 * UNIT);
 
     // Withdrawing more than is idle pulls from the pool.
-    let out = w.vault.withdraw(&user, &(500 * UNIT));
+    // Vault shares carry three more decimals than USDC.
+    let out = w.vault.withdraw(&user, &(500 * UNIT * 1_000));
     assert!(close(out, 500 * UNIT));
     assert!(close(w.adapter.balance(&w.pool), 500 * UNIT));
     let user_usdc = soroban_sdk::token::Client::new(&w.env, &w.usdc).balance(&user);

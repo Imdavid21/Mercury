@@ -445,6 +445,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "effective_at"
+                    },
+                    "val": {
+                      "u64": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "grade"
                     },
                     "val": {
@@ -457,6 +465,14 @@
                     },
                     "val": {
                       "bytes": "0101010101010101010101010101010101010101010101010101010101010101"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "prior_grade"
+                    },
+                    "val": {
+                      "u32": 6
                     }
                   },
                   {
@@ -516,6 +532,18 @@
                       },
                       "val": {
                         "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Latest"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "u64": "1000000"
                       }
                     },
                     {
@@ -591,7 +619,7 @@
               },
               "durability": "persistent",
               "val": {
-                "i128": "1000000000"
+                "i128": "1000000000000"
               }
             }
           },
@@ -801,7 +829,7 @@
                         ]
                       },
                       "val": {
-                        "i128": "1000000000"
+                        "i128": "1000000000000"
                       }
                     }
                   ]

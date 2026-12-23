@@ -1,26 +1,38 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { PASSKEY, TESTNET_PASSPHRASE, TESTNET_RPC } from "@/lib/testnet";
+import { PASSKEY, TESTNET, TESTNET_PASSPHRASE, TESTNET_RPC } from "@/lib/testnet";
 
-type Kind = "passkey" | "wallet";
+type Kind = "demo" | "passkey" | "wallet";
 export interface Session {
   kind: Kind;
   address: string;
+}
+
+export const SESSION_LABEL: Record<Kind, string> = {
+  demo: "Demo account",
+  passkey: "Passkey account",
+  wallet: "Stellar wallet",
+};
+
+/** What to say while a transaction is on its way. Only a wallet asks the person to confirm anything. */
+export function waitText(kind?: Kind) {
+  if (kind === "wallet") return "Confirm in your wallet, then wait a few seconds.";
+  if (kind === "passkey") return "Approve with your passkey, then wait a few seconds.";
+  return "Sending. This takes a few seconds.";
 }
 
 interface WalletCtx {
   session: Session | null;
   busy: boolean;
   error: string | null;
-  /**
-   * Whether passkey accounts can be made from this site. They need the Stellar relayer, which pays their fees and
-   * only answers browsers on sites it has approved. "blocked" means it does not answer this one.
-   */
+  /** "blocked" when this browser cannot make passkeys at all. */
   passkeys: "unknown" | "ok" | "blocked";
   dialogOpen: boolean;
   openDialog: () => void;
   closeDialog: () => void;
+  /** A testnet account kept in this browser. No wallet, no extension, no prompt. */
+  startDemo: () => Promise<void>;
   createPasskey: () => Promise<void>;
   usePasskey: () => Promise<void>;
   useWallet: () => Promise<void>;
@@ -29,6 +41,8 @@ interface WalletCtx {
   call: (contractId: string, method: string, args: Record<string, unknown>) => Promise<string>;
   /** Read-only contract call. */
   read: <T>(contractId: string, method: string, args: Record<string, unknown>) => Promise<T>;
+  /** Add 1,000 test USDC and 1,000 of each collateral token. Reports each step. Returns the last transaction hash. */
+  fund: (onStep?: (text: string) => void) => Promise<string>;
 }
 
 const Ctx = createContext<WalletCtx | null>(null);
@@ -43,6 +57,36 @@ export function useWallet() {
 type AnyKit = any;
 
 const SESSION_KEY = "mercury:session";
+/** Testnet secret of the demo account. It holds test tokens only and never leaves this browser. */
+const DEMO_KEY = "mercury:demo-key";
+/** Testnet secret of the account that pays network fees for a passkey account. It has no say over the account. */
+const FEE_KEY = "mercury:fee-key";
+
+const store = {
+  get(key: string) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // storage can be unavailable; the value then lasts for this visit only
+    }
+  },
+};
+
+/** Testnet's faucet creates the account with 10,000 XLM. An account that already exists is fine. */
+async function friendbot(address: string) {
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${address}`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  if (res?.ok) return;
+  const body = res ? await res.text().catch(() => "") : "";
+  if (res && /already|exist/i.test(body)) return;
+  throw new Error("Stellar testnet's faucet did not answer. Try again in a moment.");
+}
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -50,49 +94,58 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [passkeys, setPasskeys] = useState<"unknown" | "ok" | "blocked">("unknown");
-  const probing = useRef<Promise<"ok" | "blocked"> | null>(null);
 
-  /** One request to the relayer per visit: any answer means it accepts this site, a network or CORS failure means it does not. */
-  const probePasskeys = useCallback(() => {
-    probing.current ??= fetch(PASSKEY.relayerUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Client-Name": "smart-account-kit", "X-Client-Version": "probe" },
-      body: "{}",
-      signal: AbortSignal.timeout(8000),
-    })
-      .then(() => "ok" as const)
-      .catch(() => "blocked" as const)
-      .then((r) => {
-        setPasskeys(r);
-        return r;
-      });
-    return probing.current;
-  }, []);
-
-  // Ask once, shortly after the page settles, so the sign-in dialog already knows what to offer when it opens.
+  // Passkeys need WebAuthn. Everything else they need is paid for from this browser, so no relayer has to approve the site.
   useEffect(() => {
-    const t = window.setTimeout(() => void probePasskeys(), 1200);
-    return () => window.clearTimeout(t);
-  }, [probePasskeys]);
+    // Known only in the browser, so it is set after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPasskeys(typeof window.PublicKeyCredential === "function" ? "ok" : "blocked");
+  }, []);
+  const demoKey = useRef<string | null>(null);
   const passkeyKit = useRef<AnyKit>(null);
   const restoring = useRef<Promise<unknown> | null>(null);
   const clients = useRef(new Map<string, unknown>());
 
-  const loadPasskeyKit = useCallback(async () => {
-    if (passkeyKit.current) return passkeyKit.current;
-    const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
-    passkeyKit.current = new SmartAccountKit({
-      rpcUrl: TESTNET_RPC,
-      networkPassphrase: TESTNET_PASSPHRASE,
-      accountWasmHash: PASSKEY.accountWasmHash,
-      webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
-      relayerUrl: PASSKEY.relayerUrl,
-      storage: new IndexedDBStorage(),
-      rpName: "Mercury",
-      timeoutInSeconds: 60,
-    });
-    return passkeyKit.current;
+  /**
+   * A passkey account needs someone to pay network fees. On mainnet that is a relayer. On testnet Mercury makes a
+   * fee account in this browser and fills it from the faucet. It pays fees and nothing else: every action still
+   * needs the passkey.
+   */
+  const feeSecret = useCallback(async (fundIt: boolean) => {
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    let secret = store.get(FEE_KEY);
+    if (!secret) {
+      secret = Keypair.random().secret();
+      store.set(FEE_KEY, secret);
+      fundIt = true;
+    }
+    if (fundIt) await friendbot(Keypair.fromSecret(secret).publicKey());
+    return secret;
   }, []);
+
+  const loadPasskeyKit = useCallback(
+    async (fundFees = false) => {
+      if (passkeyKit.current) {
+        if (fundFees) await feeSecret(true);
+        return passkeyKit.current;
+      }
+      const deployerSecret = await feeSecret(fundFees);
+      const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
+      passkeyKit.current = new SmartAccountKit({
+        rpcUrl: TESTNET_RPC,
+        networkPassphrase: TESTNET_PASSPHRASE,
+        accountWasmHash: PASSKEY.accountWasmHash,
+        webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
+        deployerSecret,
+        indexerUrl: false,
+        storage: new IndexedDBStorage(),
+        rpName: "Mercury",
+        timeoutInSeconds: 60,
+      });
+      return passkeyKit.current;
+    },
+    [feeSecret],
+  );
 
   const loadWalletsKit = useCallback(async () => {
     const [{ StellarWalletsKit }, { defaultModules }] = await Promise.all([
@@ -122,6 +175,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       saved = null;
     }
     if (!saved) return;
+    if (saved.kind === "demo") {
+      demoKey.current = store.get(DEMO_KEY);
+      // The key and the session are both read from storage, so they are restored together after hydration.
+      if (demoKey.current) setSession(saved);
+      return;
+    }
     if (saved.kind === "wallet") {
       // localStorage exists only in the browser, so the session is restored after hydration, not during render.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -151,13 +210,27 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const PASSKEYS_OFF = "Passkey accounts are not available on this site yet. Use a Stellar wallet instead.";
+  const NO_WEBAUTHN = "This browser cannot make passkeys. Use the demo account or a Stellar wallet instead.";
+
+  const startDemo = () =>
+    guard(async () => {
+      const { Keypair } = await import("@stellar/stellar-sdk");
+      let secret = store.get(DEMO_KEY);
+      if (!secret) {
+        secret = Keypair.random().secret();
+        store.set(DEMO_KEY, secret);
+      }
+      const kp = Keypair.fromSecret(secret);
+      await friendbot(kp.publicKey());
+      demoKey.current = secret;
+      remember({ kind: "demo", address: kp.publicKey() });
+    });
 
   const createPasskey = () =>
     guard(async () => {
-      // Check first, so a passkey is never made on the device for an account that cannot be created.
-      if ((await probePasskeys()) === "blocked") throw new Error(PASSKEYS_OFF);
-      const kit = await loadPasskeyKit();
+      if (typeof window.PublicKeyCredential !== "function") throw new Error(NO_WEBAUTHN);
+      // The fee account is filled first, so a passkey is never made for an account that cannot be deployed.
+      const kit = await loadPasskeyKit(true);
       const r = await kit.createWallet("Mercury", `Mercury account ${new Date().toISOString().slice(0, 10)}`, {
         autoSubmit: true,
       });
@@ -172,7 +245,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const usePasskey = () =>
     guard(async () => {
-      if ((await probePasskeys()) === "blocked") throw new Error(PASSKEYS_OFF);
+      if (typeof window.PublicKeyCredential !== "function") throw new Error(NO_WEBAUTHN);
       const kit = await loadPasskeyKit();
       const r = await kit.connectWallet({ prompt: true });
       if (!r?.contractId) throw new Error("No Mercury account was found for that passkey. Create one instead.");
@@ -183,9 +256,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     guard(async () => {
       const kit = await loadWalletsKit();
       const { address } = await kit.authModal();
-      // New testnet accounts need XLM for fees; the testnet faucet provides it.
-      const res = await fetch(`https://friendbot.stellar.org/?addr=${address}`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
-      void res;
+      // New testnet accounts need XLM for fees; the testnet faucet provides it. A wallet that is already funded carries on.
+      await friendbot(address).catch(() => undefined);
       remember({ kind: "wallet", address });
     });
 
@@ -224,6 +296,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const call = useCallback(
     async (contractId: string, method: string, args: Record<string, unknown>) => {
       if (!session) throw new Error("Sign in first.");
+      if (session.kind === "demo") {
+        const secret = demoKey.current ?? store.get(DEMO_KEY);
+        if (!secret) {
+          remember(null);
+          throw new Error("The demo account is no longer in this browser. Start a new one.");
+        }
+        const { Keypair, contract } = await import("@stellar/stellar-sdk");
+        const kp = Keypair.fromSecret(secret);
+        const client = await clientFor(contractId, kp.publicKey());
+        const tx = await client[method](args);
+        const sent = await tx.signAndSend({ signTransaction: contract.basicNodeSigner(kp, TESTNET_PASSPHRASE).signTransaction });
+        return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+      }
       if (session.kind === "passkey") {
         const kit = await loadPasskeyKit();
         // The first action can come before the silent restore at page load has finished, so wait for it.
@@ -263,6 +348,48 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [session, clientFor, loadPasskeyKit, loadWalletsKit],
   );
 
+  const fund = useCallback(
+    async (onStep?: (text: string) => void) => {
+      if (!session) throw new Error("Sign in first.");
+      const me = session.address;
+      const tokens: [string, string][] = [
+        ["USDC", TESTNET.contracts["Test USDC"]],
+        ...Object.entries(TESTNET.desk?.assets ?? {}).map(([symbol, id]) => [`t${symbol}`, id] as [string, string]),
+      ].filter((t): t is [string, string] => !!t[1]);
+
+      // A wallet or a passkey would have to approve one claim per token, so the server sends them when it can.
+      if (session.kind !== "demo") {
+        onStep?.("Sending test funds. About 20 seconds.");
+        const res = await fetch("/api/faucet", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ to: me }),
+          signal: AbortSignal.timeout(240_000),
+        }).catch(() => null);
+        const body = res ? ((await res.json().catch(() => ({}))) as { hash?: string; error?: string }) : {};
+        if (res?.ok && body.hash) return body.hash;
+        // 503 means this server has no faucet key (a local run). Anything else is a real answer.
+        if (res && res.status !== 503) throw new Error(body.error ?? "Test funds could not be sent. Try again shortly.");
+      }
+
+      // Every test token has a public faucet: 1,000 per account per hour, claimed by the account itself.
+      let last = "";
+      let waited = 0;
+      for (const [i, [symbol, id]] of tokens.entries()) {
+        const wait = Number(await read<bigint | number>(id, "faucet_wait", { who: me }).catch(() => 0));
+        if (wait > 0) {
+          waited = Math.max(waited, wait);
+          continue;
+        }
+        onStep?.(`Claiming ${symbol}, ${i + 1} of ${tokens.length}`);
+        last = await call(id, "faucet", { to: me });
+      }
+      if (!last) throw new Error(`Test funds can be claimed once an hour. Try again in ${Math.max(1, Math.ceil(waited / 60))} minutes.`);
+      return last;
+    },
+    [session, call, read],
+  );
+
   const value = useMemo<WalletCtx>(
     () => ({
       session,
@@ -273,18 +400,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       openDialog: () => {
         setError(null);
         setDialogOpen(true);
-        void probePasskeys();
       },
       closeDialog: () => setDialogOpen(false),
+      startDemo,
       createPasskey,
       usePasskey,
       useWallet: useWalletFn,
       signOut,
       call,
       read,
+      fund,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, busy, error, passkeys, dialogOpen, call, read],
+    [session, busy, error, passkeys, dialogOpen, call, read, fund],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

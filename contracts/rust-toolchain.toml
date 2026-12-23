@@ -1,0 +1,4 @@
+# One compiler for everyone, so the WASM a reader builds is byte for byte the WASM on testnet.
+[toolchain]
+channel = "1.97.0"
+targets = ["wasm32v1-none"]

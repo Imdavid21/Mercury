@@ -4,11 +4,10 @@ import { fromUnits7 as num, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { deskNext, type DeskStep } from "@/lib/flow";
-import { getTestFunds } from "@/lib/test-funds";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { TokenIcon } from "./token-icon";
 import { spring } from "./ui";
-import { useWallet } from "./wallet/wallet";
+import { useWallet, waitText } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
 
@@ -25,7 +24,7 @@ interface Pos {
   liquidation_line: bigint;
   collateral: { asset: string; amount: bigint; value: bigint; ltv_bps: number }[];
 }
-type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
+type Status = { kind: "idle" } | { kind: "working"; note?: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
 const noSubscribe = () => () => undefined;
 
@@ -122,7 +121,7 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
     const a = units ?? 0n;
     switch (next.step) {
       case "claim":
-        return act("Test funds added", () => getTestFunds(me));
+        return act("Test funds added", () => w.fund((note) => setStatus({ kind: "working", note })));
       case "post":
         return act(`Posted ${amount} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: a }));
       case "borrow":
@@ -220,7 +219,7 @@ export function DeskPanel({ grades, rateBps }: { grades: Record<string, { grade:
               role="status"
               className={`mt-5 rounded-lg px-4 py-3 text-[15px] ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
             >
-              {status.kind === "working" && (next.step === "claim" ? "Sending test funds. About 20 seconds." : "Confirm in your wallet, then wait a few seconds.")}
+              {status.kind === "working" && (status.note ?? waitText(w.session?.kind))}
               {status.kind === "done" && (
                 <>
                   {status.label}.{" "}

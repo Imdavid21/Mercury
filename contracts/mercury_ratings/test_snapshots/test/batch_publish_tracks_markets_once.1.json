@@ -317,6 +317,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "effective_at"
+                    },
+                    "val": {
+                      "u64": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "grade"
                     },
                     "val": {
@@ -329,6 +337,14 @@
                     },
                     "val": {
                       "bytes": "0707070707070707070707070707070707070707070707070707070707070707"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "prior_grade"
+                    },
+                    "val": {
+                      "u32": 5
                     }
                   },
                   {
@@ -402,6 +418,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "effective_at"
+                    },
+                    "val": {
+                      "u64": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "grade"
                     },
                     "val": {
@@ -414,6 +438,14 @@
                     },
                     "val": {
                       "bytes": "0707070707070707070707070707070707070707070707070707070707070707"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "prior_grade"
+                    },
+                    "val": {
+                      "u32": 2
                     }
                   },
                   {
@@ -473,6 +505,18 @@
                       },
                       "val": {
                         "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Latest"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "u64": "10000"
                       }
                     },
                     {

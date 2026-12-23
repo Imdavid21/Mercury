@@ -4,10 +4,9 @@ import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { vaultNext } from "@/lib/flow";
-import { getTestFunds } from "@/lib/test-funds";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
-import { useWallet } from "./wallet/wallet";
+import { useWallet, waitText } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
 
@@ -25,7 +24,7 @@ interface Position {
   wait: number;
 }
 
-type Status = { kind: "idle" } | { kind: "working"; label: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
+type Status = { kind: "idle" } | { kind: "working"; label: string; note?: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
 export interface VaultInfo {
   /** Yield the vault earns now, as a fraction. */
@@ -102,7 +101,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       return w.call(vid, "withdraw", { from: w.session!.address, shares });
     });
 
-  const claim = () => act("Test funds added", () => getTestFunds(w.session!.address));
+  const claim = () => act("Test funds added", () => w.fund((note) => setStatus({ kind: "working", label: "Test funds added", note })));
   const here = info[vault.key];
 
   if (!vid) {
@@ -206,7 +205,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                   }`}
                   role="status"
                 >
-                  {status.kind === "working" && (status.label === "Test funds added" ? "Sending test funds. About 20 seconds." : "Confirm in your wallet, then wait a few seconds.")}
+                  {status.kind === "working" && (status.note ?? waitText(w.session?.kind))}
                   {status.kind === "done" && (
                     <>
                       {status.label}.{" "}

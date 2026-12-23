@@ -65,6 +65,8 @@ struct T<'a> {
 }
 
 const UNIT: i128 = 1_0000000;
+/// One share: three more decimals than the asset.
+const SHARE: i128 = 1_000 * UNIT;
 
 fn setup(floor: u32) -> T<'static> {
     let env = Env::default();
@@ -132,10 +134,10 @@ fn deposit_and_withdraw_one_to_one() {
     let t = setup(4);
     let u = user_with(&t, 100 * UNIT);
     let shares = t.vault.deposit(&u, &(100 * UNIT));
-    assert_eq!(shares, 100 * UNIT);
-    assert_eq!(t.vault.balance(&u), 100 * UNIT);
+    assert_eq!(shares, 100 * SHARE);
+    assert_eq!(t.vault.balance(&u), 100 * SHARE);
     assert_eq!(t.vault.total_assets(), 100 * UNIT);
-    let out = t.vault.withdraw(&u, &(40 * UNIT));
+    let out = t.vault.withdraw(&u, &(40 * SHARE));
     assert_eq!(out, 40 * UNIT);
     assert_eq!(token::Client::new(&t.env, &t.usdc).balance(&u), 40 * UNIT);
 }
@@ -260,7 +262,7 @@ fn withdraw_pulls_from_lowest_grade_first() {
         Target { market: t.m1.clone(), amount: 50 * UNIT },
         Target { market: t.m2.clone(), amount: 45 * UNIT },
     ]);
-    let out = t.vault.withdraw(&u, &(30 * UNIT));
+    let out = t.vault.withdraw(&u, &(30 * SHARE));
     assert_eq!(out, 30 * UNIT);
     // 5 idle used first, then 25 from the BB market. The AAA market is untouched.
     assert_eq!(t.adapter.balance(&t.m2), 20 * UNIT);
@@ -280,8 +282,9 @@ fn yield_raises_share_value() {
     assert_eq!(t.vault.total_assets(), 110 * UNIT);
     let b = user_with(&t, 110 * UNIT);
     let b_shares = t.vault.deposit(&b, &(110 * UNIT));
-    assert_eq!(b_shares, 100 * UNIT);
-    assert_eq!(t.vault.preview_redeem(&(100 * UNIT)), 110 * UNIT);
+    // 110 buys 100 shares at the new price. Conversions round down, so allow one stroop.
+    assert!((b_shares - 100 * SHARE).abs() <= SHARE / UNIT);
+    assert!((t.vault.preview_redeem(&(100 * SHARE)) - 110 * UNIT).abs() <= 1);
 }
 
 #[test]
@@ -298,10 +301,42 @@ fn shares_transfer_as_a_token() {
     let a = user_with(&t, 10 * UNIT);
     let b = Address::generate(&t.env);
     t.vault.deposit(&a, &(10 * UNIT));
-    t.vault.transfer(&a, &b, &(4 * UNIT));
-    assert_eq!(t.vault.balance(&b), 4 * UNIT);
-    assert_eq!(t.vault.total_supply(), 10 * UNIT);
+    t.vault.transfer(&a, &b, &(4 * SHARE));
+    assert_eq!(t.vault.balance(&b), 4 * SHARE);
+    assert_eq!(t.vault.total_supply(), 10 * SHARE);
+    assert_eq!(t.vault.decimals(), 10);
     assert_eq!(t.vault.symbol(), String::from_str(&t.env, "mCORE"));
+}
+
+#[test]
+fn inflating_the_share_price_costs_far_more_than_it_takes() {
+    let t = setup(4);
+    // The attacker mints the smallest position, then sends the vault 1,000 USDC directly.
+    let attacker = user_with(&t, 1_001 * UNIT);
+    t.vault.deposit(&attacker, &1);
+    let donation = 1_000 * UNIT;
+    token::Client::new(&t.env, &t.usdc).transfer(&attacker, &t.vault.address, &donation);
+
+    // The next depositor still gets shares worth what they put in, to within a tenth of a percent.
+    let victim = user_with(&t, 1_900 * UNIT);
+    let shares = t.vault.deposit(&victim, &(1_900 * UNIT));
+    let victim_loss = 1_900 * UNIT - t.vault.preview_redeem(&shares);
+    assert!(victim_loss <= 1_900 * UNIT / 1_000, "victim lost {}", victim_loss);
+
+    // Half the donation went to shares nobody owns. The attacker is out hundreds of times what the victim lost.
+    let attacker_loss = donation + 1 - t.vault.preview_redeem(&t.vault.balance(&attacker));
+    assert!(attacker_loss > donation * 4 / 10, "attacker only lost {}", attacker_loss);
+    assert!(attacker_loss > 100 * victim_loss);
+}
+
+#[test]
+fn an_empty_vault_prices_a_share_at_one_unit() {
+    let t = setup(4);
+    assert_eq!(t.vault.preview_deposit(&UNIT), SHARE);
+    assert_eq!(t.vault.preview_redeem(&SHARE), UNIT);
+    let u = user_with(&t, 5 * UNIT);
+    assert_eq!(t.vault.deposit(&u, &(5 * UNIT)), 5 * SHARE);
+    assert_eq!(t.vault.preview_redeem(&SHARE), UNIT);
 }
 
 fn assert_err<T: core::fmt::Debug, C: core::fmt::Debug>(

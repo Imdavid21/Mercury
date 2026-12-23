@@ -239,7 +239,8 @@ export async function loadMarket(
     collateral.push({
       asset: assetId,
       symbol,
-      cls: classify(symbol),
+      // Test tokens are named after what they stand in for: tXLM is rated as XLM would be.
+      cls: classify(networkName === "testnet" ? symbol.replace(/^t(?=[A-Z])/, "") : symbol),
       cFactor: reserve.getCollateralFactor(),
       suppliedUsd: reserve.totalSupplyFloat() * priceFloat,
       priceAge: price ? Math.max(0, now - Number(price.timestamp)) : null,

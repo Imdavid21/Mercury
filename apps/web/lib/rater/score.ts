@@ -84,7 +84,8 @@ const SOURCE_QUALITY: Record<PriceSourceKind, number> = {
   exchanges: 1,
   median: 1,
   fx: 0.95,
-  test: 1,
+  // A test feed is one price set by one key.
+  test: 0.7,
   dex: 0.9,
   fixed: 0.85,
   unknown: 0.7,
@@ -511,6 +512,7 @@ export function caps(i: MarketInputs): Cap[] {
       reason: `${c.symbol} is priced from Stellar DEX trades and only ${usd(c.dexVolumeUsd ?? 0)} a day trades there, so one order can set its price`,
     });
   }
+  if (col.some((c) => c.priceSource?.kind === "test")) out.push({ grade: "A", reason: "Collateral is priced by a test feed that one key sets" });
   if (i.official === false) out.push({ grade: "BB", reason: `${i.protocol.replace(/ testnet$/, "")} has not listed this market as official` });
   if (i.fullData === false) out.push({ grade: "BB", reason: "Oracle and collateral are not yet read onchain for this protocol" });
   for (const g of i.network === "testnet" ? [] : SIZE_GATES) {
@@ -603,7 +605,7 @@ export function standards(i: MarketInputs): StandardCheck[] {
   else if (!listedCollateral(i.collateral).length) out.push({ key: "oracle", title: "Oracle design", status: "pass", evidence: "No collateral is priced, so no price can be attacked." });
   else {
     const thin = listedCollateral(i.collateral).filter(isThin);
-    const weak = col.filter((c) => !c.priceSource || ["unknown", "fixed", "dex"].includes(c.priceSource.kind));
+    const weak = col.filter((c) => !c.priceSource || ["unknown", "fixed", "dex", "test"].includes(c.priceSource.kind));
     const unguarded = col.filter((c) => c.priceSource?.maxDev === 0);
     out.push({
       key: "oracle",

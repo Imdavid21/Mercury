@@ -1,5 +1,12 @@
 name: Keeper
 
+# Publishes grades and rebalances the vaults every half hour, and raises an issue when rounds stop.
+#
+# Two schedulers can run a round and neither needs the other:
+#   1. this workflow, when the repository holds KEEPER_SECRET, runs the round itself;
+#   2. the site's own cron (apps/web/vercel.json) runs it where the site holds the key.
+# A round only starts when the ratings contract says the last one is 25 minutes old, so they never double up.
+
 on:
   schedule:
     - cron: "*/30 * * * *"
@@ -12,31 +19,39 @@ permissions:
 env:
   SITE: https://mercury-ten-brown.vercel.app
   # Alert when the last round published onchain is older than this.
-  STALE_MINUTES: 75
+  STALE_MINUTES: 90
 
 jobs:
   crank:
     runs-on: ubuntu-latest
     steps:
-      - name: Run a round if one is due
-        id: round
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run a round here if this repository holds the key
+        env:
+          KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
+        run: pnpm --filter web keeper || echo "::warning::The round run from this workflow failed."
+
+      - name: Ask the site to run a round if one is still due
         run: |
           code=$(curl -sS --max-time 290 -o round.json -w '%{http_code}' "$SITE/api/keeper/run" || echo 000)
-          echo "HTTP $code"; cat round.json || true; echo
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "HTTP $code"; head -c 2000 round.json 2>/dev/null || true; echo
 
-      - name: Check the keeper is healthy
+      - name: Check the last round onchain
         id: health
         run: |
-          curl -fsS --max-time 60 "$SITE/api/keeper" -o status.json
-          cat status.json; echo
-          last=$(jq -r '.lastRoundAt // 0' status.json)
-          age=$(( ( $(date +%s) - last ) / 60 ))
+          pnpm --silent --filter web keeper -- --status | tail -n 1 > status.json
+          cat status.json
+          age=$(jq -r '.ageMinutes // "none"' status.json)
           problem=""
-          if [ "${{ steps.round.outputs.code }}" != "200" ]; then
-            problem="The round endpoint answered HTTP ${{ steps.round.outputs.code }}: $(jq -r '.error // .skipped // "no detail"' round.json 2>/dev/null || echo 'no body')"
-          elif [ "$last" = "0" ]; then
-            problem="No keeper round has been published onchain yet."
+          if [ "$age" = "none" ]; then
+            problem="No keeper round has been published to the current ratings contract yet."
           elif [ "$age" -gt "$STALE_MINUTES" ]; then
             problem="The last keeper round was published $age minutes ago (alert after $STALE_MINUTES)."
           fi
@@ -54,10 +69,15 @@ jobs:
           open=$(gh issue list --label keeper-alert --state open --json number -q '.[0].number')
           body="$PROBLEM
 
-          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          Status: $SITE/api/keeper"
+          The keeper needs its key in one of two places: the site's KEEPER_SECRET, or this repository's KEEPER_SECRET secret.
+
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body "$body"
+            # One comment a day is enough while it stays down.
+            last=$(gh issue view "$open" --json comments -q '.comments[-1].createdAt // ""')
+            if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt 86400 ]; then
+              gh issue comment "$open" --body "$body"
+            fi
           else
             gh issue create --title "Keeper alert: rounds are failing or late" --label keeper-alert --body "$body"
           fi

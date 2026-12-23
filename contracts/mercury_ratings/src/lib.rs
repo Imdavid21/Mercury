@@ -5,6 +5,12 @@
 //! can publish. Anyone, including other contracts, can read.
 //!
 //! Grades: 0 = D, 1 = CCC, 2 = B, 3 = BB, 4 = BBB, 5 = A, 6 = AA, 7 = AAA.
+//!
+//! A cut takes effect at once. A raise waits out `upgrade_delay` first, and so
+//! does a market's first grade. Contracts that act on grades move money
+//! towards a market when its grade rises, so a stolen rater key, or a rater
+//! that is wrong, gets no instant way to pull funds into a bad market. Moving
+//! money away from one is never delayed.
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error, symbol_short, Address,
@@ -41,7 +47,14 @@ pub struct Rating {
     /// SHA-256 of the canonical JSON inputs, so anyone can recompute the score.
     pub inputs_hash: BytesN<32>,
     pub timestamp: u64,
+    /// The grade in force until `effective_at`. `NO_GRADE` for a market that had none.
+    pub prior_grade: u32,
+    /// When `grade` takes effect. 0 when it already has.
+    pub effective_at: u64,
 }
+
+/// `prior_grade` of a market with no earlier grade: readers get None until the first grade takes effect.
+pub const NO_GRADE: u32 = u32::MAX;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -68,6 +81,8 @@ enum DataKey {
     Rater,
     Rating(MarketKey),
     Markets,
+    UpgradeDelay,
+    Latest,
 }
 
 #[contract]
@@ -116,18 +131,37 @@ impl MercuryRatings {
         bump_instance(&env);
     }
 
+    /// Seconds a raised grade waits before it takes effect. 0 means raises are instant.
+    pub fn upgrade_delay(env: Env) -> u64 {
+        env.storage().instance().get(&DataKey::UpgradeDelay).unwrap_or(0)
+    }
+
+    /// Admin only. Applies to grades published from now on.
+    pub fn set_upgrade_delay(env: Env, seconds: u64) {
+        Self::admin(env.clone()).require_auth();
+        env.storage().instance().set(&DataKey::UpgradeDelay, &seconds);
+        bump_instance(&env);
+    }
+
+    /// When the rater last published anything. 0 before the first publication.
+    pub fn latest(env: Env) -> u64 {
+        env.storage().instance().get(&DataKey::Latest).unwrap_or(0)
+    }
+
+    /// The record as published, including a raise that is still waiting.
     pub fn get(env: Env, market: MarketKey) -> Option<Rating> {
         env.storage().persistent().get(&DataKey::Rating(market))
     }
 
-    /// The grade, or None if the market is unrated or its rating is older than `max_age` seconds.
+    /// The grade in force, or None if the market is unrated, its first grade is still waiting,
+    /// or its rating is older than `max_age` seconds.
     pub fn grade_of(env: Env, market: MarketKey, max_age: u64) -> Option<u32> {
         let rating: Rating = env.storage().persistent().get(&DataKey::Rating(market))?;
         let now = env.ledger().timestamp();
         if now > rating.timestamp && now - rating.timestamp > max_age {
             return None;
         }
-        Some(rating.grade)
+        in_force(&rating, now)
     }
 
     /// Every market that has ever been rated.
@@ -144,15 +178,38 @@ fn write(env: &Env, input: RatingInput) {
         panic_with_error!(env, RatingsError::InvalidScore);
     }
     let key = DataKey::Rating(input.market.clone());
-    let is_new = !env.storage().persistent().has(&key);
+    let previous: Option<Rating> = env.storage().persistent().get(&key);
+    let is_new = previous.is_none();
+    let now = env.ledger().timestamp();
+    let delay: u64 = env.storage().instance().get(&DataKey::UpgradeDelay).unwrap_or(0);
+
+    // What readers are told right now, before this publication.
+    let current = previous.as_ref().and_then(|r| in_force(r, now));
+    let raises = match current {
+        Some(g) => input.grade > g,
+        None => true,
+    };
+    let (prior_grade, effective_at) = if !raises || delay == 0 {
+        // A cut, or no change: in force at once, and any raise that was waiting is dropped.
+        (input.grade, 0)
+    } else {
+        match &previous {
+            // The same raise published again, or a smaller one: the clock that is already running stands.
+            Some(r) if r.effective_at > now && input.grade <= r.grade => (r.prior_grade, r.effective_at),
+            _ => (current.unwrap_or(NO_GRADE), now + delay),
+        }
+    };
     let rating = Rating {
         grade: input.grade,
         score: input.score,
         version: input.version,
         inputs_hash: input.inputs_hash,
-        timestamp: env.ledger().timestamp(),
+        timestamp: now,
+        prior_grade,
+        effective_at,
     };
     env.storage().persistent().set(&key, &rating);
+    env.storage().instance().set(&DataKey::Latest, &now);
     env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND);
     if is_new {
         let mut markets: Vec<MarketKey> =
@@ -163,8 +220,21 @@ fn write(env: &Env, input: RatingInput) {
     #[allow(deprecated)]
     env.events().publish(
         (symbol_short!("rating"), input.market.pool, input.market.asset),
-        (rating.grade, rating.score, rating.version),
+        (rating.grade, rating.score, rating.version, rating.effective_at),
     );
+}
+
+/// The grade a reader acts on at `now`: the published one once it has taken effect, the earlier one until then.
+fn in_force(rating: &Rating, now: u64) -> Option<u32> {
+    if rating.effective_at > now {
+        if rating.prior_grade == NO_GRADE {
+            None
+        } else {
+            Some(rating.prior_grade)
+        }
+    } else {
+        Some(rating.grade)
+    }
 }
 
 fn bump_instance(env: &Env) {

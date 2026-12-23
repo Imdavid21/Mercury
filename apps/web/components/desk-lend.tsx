@@ -2,7 +2,6 @@
 
 import { fromUnits7 as num, money } from "@/lib/format";
 import { useCallback, useState } from "react";
-import { getTestFunds } from "@/lib/test-funds";
 import { deskId, txUrl, usdcId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
@@ -99,7 +98,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
                 Lend
               </Action>
             ) : (
-              <Action primary disabled={busy} onClick={() => act("Test funds added", () => getTestFunds(me))}>
+              <Action primary disabled={busy} onClick={() => act("Test funds added", () => w.fund((text) => setMsg({ ok: true, text })))}>
                 Get test funds
               </Action>
             )}

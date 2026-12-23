@@ -40,7 +40,7 @@ async function main() {
   for (const m of fresh) {
     const i = m.inputs;
     console.log(
-      `${pad(m.grade, 4)} ${String(m.score).padStart(3)}  ${pad(i.protocol, 16)} ${pad(i.poolName, 26)} $${Math.round(i.market.suppliedUsd).toLocaleString().padStart(12)}  ` +
+      `[${pad(m.grade, 3)}] ${String(m.score).padStart(3)}  ${pad(i.protocol, 16)} ${pad(i.poolName, 26)} $${Math.round(i.market.suppliedUsd).toLocaleString().padStart(12)}  ` +
         `${pad(i.control?.label ?? "-", 28)} ${pad(i.oracleInfo?.label ?? "-", 26)}`,
     );
     for (const c of i.collateral.filter((x) => x.cFactor > 0)) {
@@ -49,6 +49,10 @@ async function main() {
           `${c.priceSource?.maxDev !== undefined ? ` dev ${c.priceSource.maxDev}%` : ""}${c.dexVolumeUsd !== undefined ? `  dex/day ${c.dexVolumeUsd === null ? "?" : "$" + Math.round(c.dexVolumeUsd).toLocaleString()}` : ""}`,
       );
     }
+    console.log(
+      `          factors: ${m.factors.map((f) => `${f.key} ${f.score === null ? "n/a" : Math.round(f.score)}`).join(", ")}; raw ${m.rawScore}; ` +
+        `utilization ${(i.market.utilization * 100).toFixed(1)}%; backstop $${Math.round(i.backstop.valueUsd).toLocaleString()} (queued ${(i.backstop.q4wShare * 100).toFixed(1)}%) vs pool debt $${Math.round(i.pool_totals.borrowedUsd).toLocaleString()}; status ${i.status}`,
+    );
     for (const c of m.caps) console.log(`          cap ${c.grade}: ${c.reason}`);
     if (m.stress) console.log(`          stress: absorbs a ${(m.stress.breakEven * 100).toFixed(0)}% fall, buffer $${Math.round(m.stress.buffer).toLocaleString()}`);
     console.log(`          standards: ${(m.standards ?? []).map((s) => `${s.key}=${s.status}`).join(" ")}`);

@@ -4,7 +4,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mark } from "./mark";
-import { useWallet } from "./wallet/wallet";
+import { SESSION_LABEL, useWallet } from "./wallet/wallet";
 
 const icon = (d: React.ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -54,7 +54,7 @@ function AccountButton() {
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[230px] rounded-xl bg-surface p-1.5 text-[15px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
-            <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
+            <div className="font-medium">{SESSION_LABEL[w.session.kind]}</div>
             <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />

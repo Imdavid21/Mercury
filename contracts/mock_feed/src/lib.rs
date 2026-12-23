@@ -25,7 +25,12 @@ enum DataKey {
     Admin,
     Decimals,
     Price(Asset),
+    /// A reference price that reads as fresh at every ledger.
+    Pinned(Asset),
 }
+
+/// About 170 days at 5 seconds a ledger, just under the longest a ledger entry may live.
+const PIN_TTL: u32 = 3_000_000;
 
 #[contract]
 pub struct MockFeed;
@@ -48,6 +53,22 @@ impl MockFeed {
         env.storage().instance().extend_ttl(100_000, 500_000);
     }
 
+    /// Pin a reference price for a test asset whose price does not move. It reads as fresh at every ledger, so
+    /// a testnet deployment keeps working when nobody is there to refresh it. `set_price` still takes precedence
+    /// for an asset that has been unpinned.
+    pub fn pin(env: Env, asset: Asset, price: i128) {
+        Self::admin(env.clone()).require_auth();
+        let key = DataKey::Pinned(asset);
+        env.storage().persistent().set(&key, &price);
+        env.storage().persistent().extend_ttl(&key, PIN_TTL, PIN_TTL);
+        env.storage().instance().extend_ttl(PIN_TTL, PIN_TTL);
+    }
+
+    pub fn unpin(env: Env, asset: Asset) {
+        Self::admin(env.clone()).require_auth();
+        env.storage().persistent().remove(&DataKey::Pinned(asset));
+    }
+
     pub fn admin(env: Env) -> Address {
         env.storage().instance().get(&DataKey::Admin).unwrap()
     }
@@ -58,6 +79,9 @@ impl MockFeed {
     }
 
     pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
+        if let Some(price) = env.storage().persistent().get::<_, i128>(&DataKey::Pinned(asset.clone())) {
+            return Some(PriceData { price, timestamp: env.ledger().timestamp() });
+        }
         env.storage().persistent().get(&DataKey::Price(asset))
     }
 
@@ -68,5 +92,50 @@ impl MockFeed {
     /// SEP-40 resolution in seconds.
     pub fn resolution(_env: Env) -> u32 {
         300
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::testutils::{Address as _, Ledger};
+
+    fn setup() -> (Env, MockFeedClient<'static>, Asset) {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(1_000);
+        let admin = Address::generate(&env);
+        let id = env.register(MockFeed, (admin, 14u32));
+        let asset = Asset::Stellar(Address::generate(&env));
+        (env.clone(), MockFeedClient::new(&env, &id), asset)
+    }
+
+    #[test]
+    fn a_set_price_keeps_its_timestamp_and_goes_stale() {
+        let (env, feed, asset) = setup();
+        feed.set_price(&asset, &105, &0);
+        env.ledger().set_timestamp(90_000);
+        assert_eq!(feed.lastprice(&asset), Some(PriceData { price: 105, timestamp: 1_000 }));
+    }
+
+    #[test]
+    fn a_pinned_price_reads_as_fresh_until_unpinned() {
+        let (env, feed, asset) = setup();
+        feed.set_price(&asset, &105, &0);
+        feed.pin(&asset, &110);
+        env.ledger().set_timestamp(90_000);
+        assert_eq!(feed.lastprice(&asset), Some(PriceData { price: 110, timestamp: 90_000 }));
+        feed.unpin(&asset);
+        assert_eq!(feed.lastprice(&asset), Some(PriceData { price: 105, timestamp: 1_000 }));
+    }
+
+    #[test]
+    #[should_panic]
+    fn only_the_admin_can_pin() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let id = env.register(MockFeed, (admin, 14u32));
+        let asset = Asset::Stellar(Address::generate(&env));
+        MockFeedClient::new(&env, &id).pin(&asset, &1);
     }
 }

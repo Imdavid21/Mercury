@@ -29,9 +29,11 @@ export const deskAssets = () => TESTNET.desk?.assets ?? {};
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
-/** OpenZeppelin smart account values Stellar publishes for testnet, used by passkey sign-in. */
+/**
+ * OpenZeppelin smart account (stellar-accounts v0.8.0) and its WebAuthn verifier on testnet, as published with
+ * smart-account-kit. v0.8.0 is the build that carries the fix for GHSA-jpg9-m7w4-c7wc.
+ */
 export const PASSKEY = {
-  accountWasmHash: "1b5f4534a76322da2ad7c745f6900857a6802b0ca79850c35a03561df997785a",
+  accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
   webauthnVerifierAddress: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
-  relayerUrl: "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
 };

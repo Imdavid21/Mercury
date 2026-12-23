@@ -201,6 +201,24 @@ fn lenders_cannot_pull_lent_out_cash() {
 }
 
 #[test]
+fn inflating_lender_shares_costs_far_more_than_it_takes() {
+    let s = setup();
+    let attacker = Address::generate(&s.env);
+    s.usdc.mint(&attacker, &(1_001 * U));
+    s.desk.lend(&attacker, &1);
+    let donation = 1_000 * U;
+    soroban_sdk::token::Client::new(&s.env, &s.usdc.address).transfer(&attacker, &s.desk.address, &donation);
+
+    let victim = Address::generate(&s.env);
+    s.usdc.mint(&victim, &(1_900 * U));
+    let shares = s.desk.lend(&victim, &(1_900 * U));
+    let victim_loss = 1_900 * U - s.desk.preview_redeem(&shares);
+    assert!(victim_loss <= 1_900 * U / 1_000, "victim lost {}", victim_loss);
+    let attacker_loss = donation + 1 - s.desk.preview_redeem(&s.desk.shares_of(&attacker));
+    assert!(attacker_loss > 100 * victim_loss);
+}
+
+#[test]
 fn rejects_unknown_collateral() {
     let s = setup();
     let who = Address::generate(&s.env);
