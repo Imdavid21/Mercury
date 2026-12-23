@@ -137,6 +137,8 @@ export interface FactorResult {
 export interface Cap {
   grade: Grade;
   reason: string;
+  /** What would lift the cap, in one sentence a pool operator can act on. */
+  fix?: string;
 }
 
 export interface MarketRating {

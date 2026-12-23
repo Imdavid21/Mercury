@@ -15,7 +15,7 @@ const SECURITY = [
       "font-src 'self' data:",
       "connect-src 'self' https: wss:",
       "frame-src 'self' https:",
-      "frame-ancestors 'self' https://claude.ai https://*.claude.ai",
+      "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; "),
@@ -24,6 +24,9 @@ const SECURITY = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The repository keeps one AGENTS.md at its root. Next would otherwise write a second one here on every run.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY }];
   },

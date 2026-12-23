@@ -3,6 +3,7 @@
 import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
+import { vaultError } from "@/lib/errors";
 import { vaultNext } from "@/lib/flow";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
@@ -31,6 +32,8 @@ export interface VaultInfo {
   apy: number;
   /** False when no market meets the floor and the vault holds cash. */
   lending: boolean;
+  /** "ready" when the floor is met and the keeper has not allocated yet; "unread" when testnet did not answer. */
+  state?: "lending" | "ready" | "cash" | "unread";
 }
 
 type Key = (typeof VAULTS)[number]["key"];
@@ -69,8 +72,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       setAmount("");
       await refresh();
     } catch (e) {
-      const msg = (e as Error)?.message ?? String(e);
-      setStatus({ kind: "error", message: msg.length > 180 ? `${msg.slice(0, 180)}…` : msg });
+      setStatus({ kind: "error", message: vaultError(e) });
     }
   };
 
@@ -136,10 +138,18 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       <div className="mt-6">
         {!w.session ? (
           <div>
-            <p className="text-fg-2">Runs on testnet with free test USDC.</p>
-            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5 w-full">
-              Sign in to deposit
+            <p className="text-fg-2">Runs on testnet with free test USDC. A demo account deposits and withdraws in under a minute.</p>
+            <button type="button" disabled={w.busy} onClick={() => void w.startDemo()} className="btn btn-primary mt-5 w-full">
+              {w.busy ? "Opening a testnet account…" : "Start with a demo account"}
             </button>
+            <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-2.5 w-full">
+              Use a passkey or a wallet
+            </button>
+            {w.error && (
+              <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
+                {w.error}
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -147,9 +157,14 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
               <Stat k="In your account" v={pos ? money(pos.usdc) : "…"} />
               <Stat k={`In ${vault.name}`} v={pos ? money(pos.value) : "…"} />
             </dl>
-            {here && !here.lending && (
+            {here?.state === "cash" && (
               <p role="note" className="mt-5 rounded-lg bg-weak-tint px-4 py-3 text-[15px] text-weak">
                 {vault.name} is holding cash. No market meets its {vault.floor} floor, so a deposit earns nothing until one does.
+              </p>
+            )}
+            {here?.state === "ready" && (
+              <p role="note" className="mt-5 rounded-lg bg-fill px-4 py-3 text-[15px] text-fg-2">
+                {vault.name} can lend. The keeper moves deposits into the pool on its next round, within 30 minutes.
               </p>
             )}
 

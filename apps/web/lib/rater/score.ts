@@ -94,6 +94,8 @@ const SOURCE_QUALITY: Record<PriceSourceKind, number> = {
 export const STALE_PRICE_SECONDS = 24 * 3600;
 /** Backstop cover under this caps the grade at BBB, and under a quarter of it at BB. */
 export const MIN_BACKSTOP_COVER = 0.01;
+/** Where SDF published the standards the check below reads each market against. */
+export const SDF_STANDARDS_URL = "https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices";
 /** SDF's DeFi security standards give about 5% of user liabilities as the benchmark for first-loss capital. */
 export const SDF_BUFFER_BENCHMARK = 0.05;
 /** A DEX-priced asset needs at least this much daily volume, or 2% of the borrowing it backs if that is more. */
@@ -349,7 +351,7 @@ export function backstopFactor(i: MarketInputs): FactorResult {
       { label: "Queued to withdraw", value: pct(i.backstop.q4wShare) },
       { label: "Pool borrowed", value: usd(i.pool_totals.borrowedUsd) },
       { label: "Cover after queued withdrawals", value: cover === Infinity ? "no borrowing" : pct(cover) },
-      ...(st ? [{ label: "Sudden fall in risky collateral it absorbs", value: st.breakEven >= 1 ? "Any" : pct(st.breakEven, 0) }] : []),
+      ...(st ? [{ label: "Sudden fall in risky collateral before lenders lose", value: st.breakEven >= 1 ? "Any" : pct(st.breakEven, 0) }] : []),
     ],
     note: "Backstop value net of queued withdrawals, against everything borrowed from the pool. 1% cover scores 40, the 5% benchmark in SDF's DeFi security standards scores 80, 10% scores 100. The last line is a worst case: every borrower at the limit and no time to liquidate.",
   };
@@ -485,53 +487,127 @@ function unread(key: FactorResult["key"], name: string, weight: number, score: n
   };
 }
 
+/** The date twelve months after an incident, when its cap lifts. */
+const lifts = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+};
+
 export function caps(i: MarketInputs): Cap[] {
   const out: Cap[] = [];
   const s = statusLabel(i.status);
-  if (s === "Frozen") out.push({ grade: "D", reason: "Pool is frozen and refuses new deposits" });
-  if (s === "Setup") out.push({ grade: "D", reason: "Pool is still in setup" });
-  if (s === "On ice") out.push({ grade: "B", reason: "Pool is on ice and refuses new borrowing" });
+  if (s === "Frozen") out.push({ grade: "D", reason: "Pool is frozen and refuses new deposits", fix: "Lifts when the pool takes deposits again." });
+  if (s === "Setup") out.push({ grade: "D", reason: "Pool is still in setup", fix: "Lifts when the pool's admin switches it on." });
+  if (s === "On ice") out.push({ grade: "B", reason: "Pool is on ice and refuses new borrowing", fix: "Lifts when the pool allows new borrowing again." });
   const col = activeCollateral(i.collateral);
+  const names = (list: CollateralInput[]) => list.map((c) => c.symbol).join(", ");
   const unpriced = col.filter((c) => c.priceAge === null);
-  if (unpriced.length) out.push({ grade: "B", reason: `No oracle price for ${unpriced.map((c) => c.symbol).join(", ")}` });
+  if (unpriced.length) out.push({ grade: "B", reason: `No oracle price for ${names(unpriced)}`, fix: `Lifts when the pool's oracle prices ${names(unpriced)}.` });
   const stale = col.filter((c) => c.priceAge !== null && c.priceAge > STALE_PRICE_SECONDS);
-  if (stale.length) out.push({ grade: "B", reason: `Price older than 24 hours for ${stale.map((c) => c.symbol).join(", ")}` });
+  if (stale.length) out.push({ grade: "B", reason: `Price older than 24 hours for ${names(stale)}`, fix: `Lifts when the oracle updates ${names(stale)}.` });
   if (i.backstopRead === false) {
     // counted in the partial-data cap below
   } else if (i.hasBackstop !== false) {
     const cover = backstopCover(i);
-    if (cover < MIN_BACKSTOP_COVER / 4) out.push({ grade: "BB", reason: `Backstop covers ${pct(cover)} of borrowing, under 0.25%` });
-    else if (cover < MIN_BACKSTOP_COVER) out.push({ grade: "BBB", reason: `Backstop covers ${pct(cover)} of borrowing, under 1%` });
+    const effective = i.backstop.valueUsd * (1 - i.backstop.q4wShare);
+    const short = (target: number) => usd(Math.max(0, target * i.pool_totals.borrowedUsd - effective));
+    if (cover < MIN_BACKSTOP_COVER / 4)
+      out.push({
+        grade: "BB",
+        reason: `Backstop covers ${pct(cover)} of borrowing, under 0.25%`,
+        fix: `Needs ${short(MIN_BACKSTOP_COVER / 4)} more in the backstop to reach 0.25% of borrowing, and ${short(MIN_BACKSTOP_COVER)} more to reach 1%.`,
+      });
+    else if (cover < MIN_BACKSTOP_COVER)
+      out.push({
+        grade: "BBB",
+        reason: `Backstop covers ${pct(cover)} of borrowing, under 1%`,
+        fix: `Needs ${short(MIN_BACKSTOP_COVER)} more in the backstop to reach 1% of borrowing.`,
+      });
   } else if (!i.supplyOnly) {
-    out.push({ grade: "BB", reason: "No backstop stands in front of lenders" });
+    out.push({ grade: "BB", reason: "No backstop stands in front of lenders", fix: "Lifts when the protocol puts first-loss capital in front of lenders." });
   }
   // Checked for every listed asset, supplied or not: the YieldBlox attacker brought the collateral with them.
   for (const c of listedCollateral(i.collateral).filter(isThin)) {
     out.push({
       grade: "B",
       reason: `${c.symbol} is priced from Stellar DEX trades and only ${usd(c.dexVolumeUsd ?? 0)} a day trades there, so one order can set its price`,
+      fix: `Lifts when ${c.symbol} trades ${usd(thinFloor(c))} a day on the Stellar DEX, when the pool prices it from a feed that does not depend on those trades, or when it stops counting as collateral.`,
     });
   }
-  if (col.some((c) => c.priceSource?.kind === "test")) out.push({ grade: "A", reason: "Collateral is priced by a test feed that one key sets" });
-  if (i.official === false) out.push({ grade: "BB", reason: `${i.protocol.replace(/ testnet$/, "")} has not listed this market as official` });
-  if (i.fullData === false) out.push({ grade: "BB", reason: "Oracle and collateral are not yet read onchain for this protocol" });
+  if (col.some((c) => c.priceSource?.kind === "test"))
+    out.push({ grade: "A", reason: "Collateral is priced by a test feed that one key sets", fix: "Lifts when the pool reads a production price feed." });
+  const protocol = i.protocol.replace(/ testnet$/, "");
+  if (i.official === false) out.push({ grade: "BB", reason: `${protocol} has not listed this market as official`, fix: `Lifts when ${protocol} lists the market as official.` });
+  if (i.fullData === false)
+    out.push({ grade: "BB", reason: "Oracle and collateral are not yet read onchain for this protocol", fix: "Lifts when Mercury reads this protocol's oracle and collateral from chain." });
   for (const g of i.network === "testnet" ? [] : SIZE_GATES) {
     if (i.market.suppliedUsd < g.usd) {
-      out.push({ grade: g.grade, reason: `${usd(i.market.suppliedUsd)} of USDC supplied, under the ${usd(g.usd)} needed to rate above ${g.grade}` });
+      out.push({
+        grade: g.grade,
+        reason: `${usd(i.market.suppliedUsd)} of USDC supplied, under the ${usd(g.usd)} needed to rate above ${g.grade}`,
+        fix: `Needs ${usd(g.usd - i.market.suppliedUsd)} more USDC supplied.`,
+      });
       break;
     }
   }
   const p = profileFor(i.protocol);
   if (p) {
-    if (p.audits.length === 0) out.push({ grade: "BB", reason: p.forkOf ? `No audit of its own; it forks ${p.forkOf}` : "No public audit" });
+    if (p.audits.length === 0)
+      out.push({ grade: "BB", reason: p.forkOf ? `No audit of its own; it forks ${p.forkOf}` : "No public audit", fix: "Lifts when an audit of this code is published." });
     for (const h of recentIncidents(p, i.pool, i.poolName, i.readAt)) {
       out.push(
         h.scope === "protocol"
-          ? { grade: "BB", reason: `Protocol incident on ${h.date}` }
-          : { grade: "BBB", reason: `Exploited on ${h.date}; held at BBB for twelve months` },
+          ? { grade: "BB", reason: `Protocol incident on ${h.date}`, fix: `Lifts on ${lifts(h.date)}, twelve months after the incident.` }
+          : { grade: "BBB", reason: `Exploited on ${h.date}; held at BBB for twelve months`, fix: `Lifts on ${lifts(h.date)}.` },
       );
     }
   }
+  return out;
+}
+
+export interface Step {
+  kind: "cap" | "score";
+  title: string;
+  fix: string;
+  /** For a cap, the grade it holds the market to. For the score step, the grade the score earns today. */
+  grade: Grade;
+  /** False for a cap that does not lower the grade at this score but would stop it rising past its own grade. */
+  binding: boolean;
+}
+
+/** Caps that hold the grade below what the weighted score earns, tightest first. */
+export function bindingCaps(m: Pick<MarketRating, "caps" | "rawScore">): Cap[] {
+  const free = gradeFromScore(m.rawScore);
+  return m.caps.filter((c) => gradeIndex(c.grade) < gradeIndex(free)).sort((a, b) => gradeIndex(a.grade) - gradeIndex(b.grade));
+}
+
+/**
+ * What stands between a market and a better grade, in the order it has to be dealt with: the caps that bind
+ * now, tightest first, then the points of score the next grade needs, then the caps that would bind once the
+ * score rises. No factor score moves the grade while a cap holds it, which is why caps come first.
+ */
+export function path(m: MarketRating): Step[] {
+  const free = gradeFromScore(m.rawScore);
+  const binding = bindingCaps(m);
+  const waiting = m.caps.filter((c) => !binding.includes(c)).sort((a, b) => gradeIndex(a.grade) - gradeIndex(b.grade));
+  const out: Step[] = binding.map((c) => ({ kind: "cap", title: c.reason, fix: c.fix ?? "", grade: c.grade, binding: true }));
+  if (free !== "AAA") {
+    const next = GRADES[gradeIndex(free) + 1];
+    const need = GRADE_FLOOR[next] - m.rawScore;
+    const measured = m.factors.filter((f) => f.measured && f.score !== null);
+    // The factor with the most weighted points left to gain.
+    const best = measured.slice().sort((a, b) => b.weight * (100 - (b.score as number)) - a.weight * (100 - (a.score as number)))[0];
+    if (best && need > 0)
+      out.push({
+        kind: "score",
+        title: `${need} more ${need === 1 ? "point" : "points"} of weighted score for ${next}`,
+        fix: `${best.name} scores ${Math.round(best.score as number)} and carries ${best.weight}% of the grade, so it has the most to give.`,
+        grade: free,
+        binding: false,
+      });
+  }
+  for (const c of waiting) out.push({ kind: "cap", title: c.reason, fix: c.fix ?? "", grade: c.grade, binding: false });
   return out;
 }
 
@@ -614,7 +690,9 @@ export function standards(i: MarketInputs): StandardCheck[] {
       evidence: thin.length
         ? `${thin.map((c) => c.symbol).join(", ")} priced from a DEX market that trades ${usd(Math.min(...thin.map((c) => c.dexVolumeUsd ?? 0)))} a day.`
         : weak.length
-          ? `${weak.map((c) => c.symbol).join(", ")}: ${[...new Set(weak.map((c) => SOURCE_NAME[c.priceSource?.kind ?? "unknown"].toLowerCase()))].join(", ")}.`
+          ? `${[...new Set(weak.map((c) => c.priceSource?.kind ?? "unknown"))]
+              .map((kind) => `${weak.filter((c) => (c.priceSource?.kind ?? "unknown") === kind).map((c) => c.symbol).join(", ")}: ${SOURCE_NAME[kind]}`)
+              .join(". ")}.`
           : unguarded.length
             ? `${unguarded.map((c) => c.symbol).join(", ")} has no limit on price jumps.`
             : `${[...new Set(col.map((c) => c.priceSource!.label))].join("; ")}.`,
@@ -658,7 +736,7 @@ export function standards(i: MarketInputs): StandardCheck[] {
     key: "roles",
     title: "Privileged roles",
     status: control.kind === "multisig" || control.kind === "dao" || control.kind === "locked" ? "pass" : control.kind === "single" ? "fail" : "unknown",
-    evidence: control.detail ?? control.label,
+    evidence: control.kind === "unknown" ? "Mercury has not read who holds the admin role for this protocol." : (control.detail ?? control.label),
   });
 
   // 6. Audits.
@@ -667,7 +745,7 @@ export function standards(i: MarketInputs): StandardCheck[] {
     key: "audits",
     title: "Published audits",
     status: own > 0 ? "pass" : p?.forkOf ? "partial" : "fail",
-    evidence: own > 0 ? p!.audits.map((a) => `${a.by.split(",")[0]}, ${a.when}`).join("; ") : p?.forkOf ? `None of its own. It forks ${p.forkOf}, which is audited.` : "None found.",
+    evidence: own > 0 ? p!.audits.map((a) => `${a.by.replace(/,(?![^(]*\)).*$/, "")}, ${a.when}`).join("; ") : p?.forkOf ? `None of its own. It forks ${p.forkOf}, which is audited.` : "None found.",
   });
 
   // 7. Incident history.

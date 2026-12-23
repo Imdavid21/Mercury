@@ -67,7 +67,7 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
             { label: "Price sources", value: String(p.priceSources.length) },
           ]}
           flags={[...(r.caps.length > 1 ? r.caps.map((c) => `${c.reason}, capped at ${c.grade}`) : []), ...(r.eligible ? [] : [`Only wallets the issuer approves can hold ${p.symbol}, so it cannot be posted yet.`])]}
-          factors={r.factors.map((f) => ({ name: f.name, score: f.score, weight: f.weight, note: f.note }))}
+          factors={r.factors.map((f) => ({ name: f.name, score: f.score, weight: f.weight, lines: [], note: f.note }))}
         />
       </section>
 

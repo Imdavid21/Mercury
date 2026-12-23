@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classify } from "./classify";
-import { coverScore, gradeFromScore, isThin, priceAgeScore, rate, sourceQuality, stress, thinFloor } from "./score";
+import { coverScore, gradeFromScore, isThin, path, priceAgeScore, rate, sourceQuality, stress, thinFloor } from "./score";
 import type { MarketInputs } from "./types";
 
 function inputs(over: Partial<MarketInputs> = {}): MarketInputs {
@@ -108,6 +108,10 @@ describe("helpers", () => {
     expect(classify("XLM")).toBe("major");
     expect(classify("USTRY")).toBe("rwa");
     expect(classify("BLND")).toBe("governance");
+    // A euro stablecoin is not a dollar: against USDC debt it carries the exchange rate.
+    expect(classify("EURC")).toBe("fx");
+    expect(classify("AQUA")).toBe("governance");
+    expect(classify("USDY")).toBe("rwa");
     expect(classify("FOO")).toBe("unknown");
   });
 });
@@ -263,5 +267,42 @@ describe("v0.4: SDF standards check", () => {
     const r = rate(inputs({ protocol: "Slender", fullData: false, backstopRead: false }));
     expect(r.standards!.find((s) => s.key === "oracle")!.status).toBe("unknown");
     expect(r.standards!.find((s) => s.key === "buffer")!.status).toBe("unknown");
+  });
+});
+
+describe("v0.4: the way to a better grade", () => {
+  it("tells a pool with a thin backstop how many dollars it is short", () => {
+    // $20K of cover against $4M of borrowing is 0.5%: under 1%, so the cap is BBB and the gap is $20K.
+    const r = rate(inputs({ backstop: { valueUsd: 20_000, q4wShare: 0 } }));
+    const cap = r.caps.find((c) => /Backstop covers/.test(c.reason))!;
+    expect(cap.grade).toBe("BBB");
+    expect(cap.fix).toContain("$20.0K more");
+  });
+
+  it("gives every cap a fix", () => {
+    const r = rate(inputs({ status: 3, official: false, hasBackstop: false, market: { ...inputs().market, suppliedUsd: 10_000 } }));
+    expect(r.caps.length).toBeGreaterThan(2);
+    for (const c of r.caps) expect(c.fix, c.reason).toBeTruthy();
+  });
+
+  it("lists binding caps first, tightest first, then the score, then caps that wait", () => {
+    const r = rate(inputs({ status: 3, official: false }));
+    const steps = path(r);
+    expect(steps[0]).toMatchObject({ kind: "cap", grade: "B", binding: true });
+    expect(steps[0].title).toMatch(/on ice/);
+    expect(steps[1]).toMatchObject({ kind: "cap", grade: "BB", binding: true });
+    expect(steps.findIndex((s) => s.kind === "score")).toBe(2);
+    // A cap at the grade the score already earns does not lower it, but it would stop it rising.
+    const low = rate(inputs({ official: false, backstop: { valueUsd: 0, q4wShare: 0 }, market: { ...inputs().market, utilization: 0.99 }, pool_totals: { suppliedUsd: 12_000_000, borrowedUsd: 11_900_000 } }));
+    const waiting = path(low).filter((s) => s.kind === "cap" && !s.binding);
+    for (const w of waiting) expect(["BB", "BBB", "A", "AA"]).toContain(w.grade);
+    expect(path(low).every((s, k, all) => k === 0 || !(s.binding && !all[k - 1].binding))).toBe(true);
+  });
+
+  it("names the points still needed for the next grade when the score is short of AAA", () => {
+    const r = rate(inputs());
+    const step = path(r).find((s) => s.kind === "score");
+    if (r.rawScore < 90) expect(step?.title).toMatch(/more points? of weighted score for/);
+    else expect(step).toBeUndefined();
   });
 });

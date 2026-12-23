@@ -8,6 +8,11 @@ type Deployments = {
   transactions: { label: string; hash: string }[];
   accounts?: Record<string, string>;
   desk?: { assets: Record<string, string> } | null;
+  /** Settings of this deployment, in seconds. */
+  params?: { upgradeDelay: number; vaultMaxRatingAge: number; deskMaxRatingAge: number };
+  /** SHA-256 of each deployed WASM. */
+  wasm?: Record<string, string>;
+  source?: string;
 };
 
 export const TESTNET = deployments as Deployments;
