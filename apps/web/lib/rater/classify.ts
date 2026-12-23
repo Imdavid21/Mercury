@@ -3,7 +3,11 @@ import type { AssetClass } from "./types";
 const STABLE = new Set(["USDC", "EURC", "PYUSD", "USDT", "USDT0", "USDE", "SUSDE", "USDGLO", "USDX", "AUDD", "MGUSD", "YLDS", "USDY"]);
 const FX = new Set(["MXNE", "BRLE", "ARST", "EUROB", "NGNC", "KES", "TRYB"]);
 const MAJOR = new Set(["XLM", "BTC", "WBTC", "ETH", "WETH", "SOL", "AQUA"]);
-const RWA = new Set(["USTRY", "CETES", "TESOURO", "GILTS", "KTB", "BENJI", "IBENJI", "SAFO", "SWEEP", "JQQQ", "OUSG", "JTRSY", "DEJTRSY", "DEJAAA", "SPKCC"]);
+const RWA = new Set([
+  "USTRY", "CETES", "TESOURO", "GILTS", "KTB", "BENJI", "IBENJI", "SAFO", "SWEEP", "JQQQ", "OUSG", "JTRSY", "DEJTRSY", "DEJAAA", "SPKCC",
+  // Coinshift USD Private Credit, a NAV-based credit fund, and Avant's staked avUSD, a senior tranche token.
+  "USPC", "IUSPC", "SAVUSD", "HINC",
+]);
 const GOVERNANCE = new Set(["BLND", "SHX", "VELO", "YBX"]);
 
 export function classify(symbol: string): AssetClass {

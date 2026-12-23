@@ -8,8 +8,12 @@ import {
   type CollateralInput,
   type FactorResult,
   type Grade,
+  type Control,
   type MarketInputs,
   type MarketRating,
+  type PriceSourceKind,
+  type StandardCheck,
+  type Stress,
 } from "./types";
 
 export const WEIGHTS = {
@@ -72,9 +76,28 @@ const PRICING_EASE: Record<AssetClass, number> = {
   unknown: 0.7,
 };
 
+/**
+ * How far a price can be trusted by where it comes from. Applied in place of the class discount once the
+ * source is read from the oracle contract. A Stellar DEX feed is judged separately, by how much actually trades.
+ */
+const SOURCE_QUALITY: Record<PriceSourceKind, number> = {
+  exchanges: 1,
+  median: 1,
+  fx: 0.95,
+  test: 1,
+  dex: 0.9,
+  fixed: 0.85,
+  unknown: 0.7,
+};
+
 export const STALE_PRICE_SECONDS = 24 * 3600;
 /** Backstop cover under this caps the grade at BBB, and under a quarter of it at BB. */
 export const MIN_BACKSTOP_COVER = 0.01;
+/** SDF's DeFi security standards give about 5% of user liabilities as the benchmark for first-loss capital. */
+export const SDF_BUFFER_BENCHMARK = 0.05;
+/** A DEX-priced asset needs at least this much daily volume, or 2% of the borrowing it backs if that is more. */
+export const THIN_MARKET_USD = 50_000;
+export const THIN_MARKET_SHARE = 0.02;
 /** Size gates: a market must be at least this large to be rated above the grade next to it. */
 export const SIZE_GATES: { usd: number; grade: Grade }[] = [
   { usd: 25_000, grade: "B" },
@@ -96,6 +119,11 @@ export function gradeFromScore(score: number): Grade {
 }
 
 export const gradeIndex = (g: Grade) => GRADES.indexOf(g);
+
+/** Assets the pool accepts as collateral, supplied or not. Anyone can deposit one and borrow against it. */
+export function listedCollateral(c: CollateralInput[]) {
+  return c.filter((x) => x.cFactor > 0);
+}
 
 /** Collateral that can back a loan: enabled as collateral and actually supplied. */
 export function activeCollateral(c: CollateralInput[]) {
@@ -121,11 +149,51 @@ function weighted(items: { w: number; v: number }[], empty: number) {
   return items.reduce((a, b) => a + b.w * b.v, 0) / total;
 }
 
+/** Daily DEX volume a DEX-priced asset needs before one trade stops being able to set its price. */
+export function thinFloor(c: CollateralInput) {
+  return Math.max(THIN_MARKET_USD, borrowingPower(c) * THIN_MARKET_SHARE);
+}
+
+/**
+ * True when an asset's price comes from Stellar DEX trades and too little of it trades there.
+ * XLM is the DEX's own base asset and is not measured.
+ */
+export function isThin(c: CollateralInput) {
+  if (c.priceSource?.kind !== "dex" || c.symbol.toUpperCase() === "XLM") return false;
+  return c.dexVolumeUsd !== null && c.dexVolumeUsd !== undefined && c.dexVolumeUsd < thinFloor(c);
+}
+
+/** 0 to 1: how far to trust the way this asset's price reaches the pool. */
+export function sourceQuality(c: CollateralInput): number {
+  const src = c.priceSource;
+  if (!src) return PRICING_EASE[c.cls];
+  if (src.kind === "unknown") return SOURCE_QUALITY.unknown * PRICING_EASE[c.cls];
+  if (src.kind === "fixed") return c.cls === "stable" ? SOURCE_QUALITY.fixed : 0.4;
+  let q = SOURCE_QUALITY[src.kind];
+  if (src.kind === "dex" && c.symbol.toUpperCase() !== "XLM") {
+    if (isThin(c)) q = 0.2;
+    else if (c.dexVolumeUsd === null || c.dexVolumeUsd === undefined) q = 0.6;
+  }
+  // No limit on how far a price may jump between two readings.
+  if (src.maxDev === 0 && src.kind !== "test") q *= 0.95;
+  return q;
+}
+
+const SOURCE_NAME: Record<PriceSourceKind, string> = {
+  exchanges: "Exchange feed",
+  median: "Median of several sources",
+  fx: "Fiat rates feed",
+  dex: "Stellar DEX trades",
+  fixed: "Fixed price",
+  test: "Test feed",
+  unknown: "Not identified",
+};
+
 export function oracleFactor(i: MarketInputs): FactorResult {
   if (i.fullData === false) return unread("oracle", "Oracle integrity", WEIGHTS.oracle, i.supplyOnly ? 70 : 40);
   const col = activeCollateral(i.collateral);
   const score = weighted(
-    col.map((c) => ({ w: borrowingPower(c), v: priceAgeScore(c.priceAge) * PRICING_EASE[c.cls] })),
+    col.map((c) => ({ w: borrowingPower(c), v: priceAgeScore(c.priceAge) * sourceQuality(c) })),
     100,
   );
   const oldest = col.reduce<number | null>(
@@ -133,19 +201,30 @@ export function oracleFactor(i: MarketInputs): FactorResult {
     null,
   );
   const unpriced = col.filter((c) => c.priceAge === null).length;
+  const kinds = [...new Set(col.map((c) => c.priceSource?.kind).filter(Boolean))] as PriceSourceKind[];
+  const thin = listedCollateral(i.collateral).filter(isThin);
+  const guards = col.map((c) => c.priceSource?.maxDev).filter((d): d is number => d !== undefined);
+  const lines = [
+    { label: "Pool oracle", value: i.oracleInfo ? `${i.oracleInfo.label} ${short(i.oracle)}` : short(i.oracle) },
+    ...(kinds.length ? [{ label: "Prices come from", value: kinds.map((k) => SOURCE_NAME[k]).join(", ") }] : []),
+    ...(i.oracleInfo?.minSources ? [{ label: "Sources behind each price", value: `${i.oracleInfo.minSources} or more` }] : []),
+    ...(i.oracleInfo?.maxAge ? [{ label: "Oldest price the oracle accepts", value: age(i.oracleInfo.maxAge) }] : []),
+    ...(guards.length
+      ? [{ label: "Largest jump accepted between readings", value: guards.every((d) => d === 0) ? "No limit" : `${Math.min(...guards.filter((d) => d > 0))}% to ${Math.max(...guards)}%` }]
+      : []),
+    { label: "Collateral assets priced", value: `${col.length - unpriced} of ${col.length}` },
+    { label: "Oldest collateral price", value: age(oldest) },
+    ...thin.map((c) => ({ label: `${c.symbol} traded on the DEX`, value: `${usd(c.dexVolumeUsd ?? 0)} a day` })),
+  ];
   return {
     key: "oracle",
     name: "Oracle integrity",
     weight: WEIGHTS.oracle,
     score: clamp(score),
     measured: true,
-    lines: [
-      { label: "Pool oracle", value: short(i.oracle) },
-      { label: "Collateral assets priced", value: `${col.length - unpriced} of ${col.length}` },
-      { label: "Oldest collateral price", value: age(oldest) },
-    ],
+    lines,
     note:
-      "Scores how fresh the pool's collateral prices are, weighted by borrowing power, and discounts assets that are hard to price from thin markets. Cross-feed deviation is added when Price Guard goes live on mainnet.",
+      "Each collateral price is scored for freshness and for where it comes from, read from the oracle contract itself. A price built from several exchanges or a median of sources keeps full marks. A price taken from Stellar DEX trades is checked against how much of the asset trades there, because one order can set the price of a thin market.",
   };
 }
 
@@ -155,11 +234,13 @@ export function collateralFactor(i: MarketInputs): FactorResult {
   const score = weighted(
     col.map((c) => ({
       w: borrowingPower(c),
-      v: clamp(CLASS_BASE[c.cls] - Math.max(0, c.cFactor - CLASS_SAFE_CF[c.cls]) * 200),
+      v: clamp(CLASS_BASE[c.cls] - Math.max(0, c.cFactor - CLASS_SAFE_CF[c.cls]) * 200 - (noExit(c) ? NO_EXIT_PENALTY : 0)),
     })),
     100,
   );
   const total = col.reduce((a, c) => a + borrowingPower(c), 0);
+  const top = col.reduce<CollateralInput | null>((a, c) => (!a || borrowingPower(c) > borrowingPower(a) ? c : a), null);
+  const stuck = col.filter(noExit);
   const mix = (cls: AssetClass[]) =>
     total > 0 ? col.filter((c) => cls.includes(c.cls)).reduce((a, c) => a + borrowingPower(c), 0) / total : 0;
   return {
@@ -172,9 +253,18 @@ export function collateralFactor(i: MarketInputs): FactorResult {
       { label: "Collateral assets", value: col.length ? col.map((c) => c.symbol).join(", ") : "none" },
       { label: "Stablecoin share of borrowing power", value: pct(mix(["stable", "fx"]), 0) },
       { label: "RWA, governance and unknown share", value: pct(mix(["rwa", "governance", "unknown"]), 0) },
+      ...(top && total > 0 ? [{ label: "Largest single asset", value: `${top.symbol}, ${pct(borrowingPower(top) / total, 0)}` }] : []),
+      ...stuck.map((c) => ({ label: `${c.symbol} sold on the DEX, last 7 days`, value: "None" })),
     ],
-    note: "Each collateral asset scores by class, minus points when its collateral factor is aggressive for that class. Weighted by borrowing power.",
+    note: "Each collateral asset scores by class, minus points when its collateral factor is aggressive for that class, and minus points when nothing of it has traded on the Stellar DEX in a week, because a liquidator then depends on the issuer to redeem it. Weighted by borrowing power.",
   };
+}
+
+const NO_EXIT_PENALTY = 8;
+
+/** A tokenized asset that did not trade at all on the Stellar DEX in the last week. */
+export function noExit(c: CollateralInput) {
+  return (c.cls === "rwa" || c.cls === "unknown") && c.dexVolumeUsd === 0;
 }
 
 export function backstopCover(i: MarketInputs) {
@@ -183,14 +273,51 @@ export function backstopCover(i: MarketInputs) {
   return effective / i.pool_totals.borrowedUsd;
 }
 
-/** 1% cover scores 40, 5% scores 75, 10% or more scores 100. */
+/** 1% cover scores 40, the 5% SDF benchmark scores 80, 10% or more scores 100. */
 export function coverScore(cover: number) {
   if (cover === Infinity) return 100;
   if (cover <= 0) return 0;
   if (cover >= 0.1) return 100;
-  if (cover >= 0.05) return 75 + ((cover - 0.05) / 0.05) * 25;
-  if (cover >= 0.01) return 40 + ((cover - 0.01) / 0.04) * 35;
+  if (cover >= SDF_BUFFER_BENCHMARK) return 80 + ((cover - 0.05) / 0.05) * 20;
+  if (cover >= 0.01) return 40 + ((cover - 0.01) / 0.04) * 40;
   return (cover / 0.01) * 40;
+}
+
+/**
+ * Gap stress. Assume every dollar borrowed sits at its limit against the pool's riskiest collateral, then let
+ * that collateral fall at once, before anyone can liquidate. The loss is what the collateral no longer covers.
+ * `breakEven` is the fall at which that loss equals the first-loss capital. It is a bound, not a forecast.
+ */
+export function stress(i: MarketInputs): Stress | null {
+  if (i.fullData === false || i.supplyOnly) return null;
+  const debt = i.pool_totals.borrowedUsd;
+  if (debt <= 1) return null;
+  const risky = activeCollateral(i.collateral)
+    .filter((c) => c.cls !== "stable" && c.cls !== "fx")
+    .sort((a, b) => b.cFactor - a.cFactor);
+  if (!risky.length) return null;
+  const buffer = i.hasBackstop === false || i.backstopRead === false ? 0 : i.backstop.valueUsd * (1 - i.backstop.q4wShare);
+  const loss = (fall: number) => {
+    let left = debt;
+    let total = 0;
+    for (const c of risky) {
+      const used = Math.min(left, borrowingPower(c));
+      if (used <= 0) break;
+      total += (used / c.cFactor) * Math.max(0, c.cFactor - (1 - fall));
+      left -= used;
+    }
+    return total;
+  };
+  const lossAtHalf = loss(0.5);
+  if (loss(1) <= buffer) return { breakEven: 1, lossAtHalf, buffer };
+  let lo = 0;
+  let hi = 1;
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (loss(mid) > buffer) hi = mid;
+    else lo = mid;
+  }
+  return { breakEven: lo, lossAtHalf, buffer };
 }
 
 export function backstopFactor(i: MarketInputs): FactorResult {
@@ -209,6 +336,7 @@ export function backstopFactor(i: MarketInputs): FactorResult {
     };
   }
   const cover = backstopCover(i);
+  const st = stress(i);
   return {
     key: "backstop",
     name: "Backstop coverage",
@@ -220,8 +348,9 @@ export function backstopFactor(i: MarketInputs): FactorResult {
       { label: "Queued to withdraw", value: pct(i.backstop.q4wShare) },
       { label: "Pool borrowed", value: usd(i.pool_totals.borrowedUsd) },
       { label: "Cover after queued withdrawals", value: cover === Infinity ? "no borrowing" : pct(cover) },
+      ...(st ? [{ label: "Sudden fall in risky collateral it absorbs", value: st.breakEven >= 1 ? "Any" : pct(st.breakEven, 0) }] : []),
     ],
-    note: "Backstop value net of queued withdrawals, against everything borrowed from the pool. 1% cover scores 40, 5% scores 75, 10% scores 100.",
+    note: "Backstop value net of queued withdrawals, against everything borrowed from the pool. 1% cover scores 40, the 5% benchmark in SDF's DeFi security standards scores 80, 10% scores 100. The last line is a worst case: every borrower at the limit and no time to liquidate.",
   };
 }
 
@@ -271,8 +400,8 @@ export function securityFactor(i: MarketInputs): FactorResult {
   const s = statusLabel(i.status);
   if (s === "On ice") score -= 25;
   if (s === "Frozen" || s === "Setup") score = 0;
-  const singleKey = i.admin.startsWith("G");
-  if (singleKey) score -= 10;
+  const control = controlOf(i);
+  score -= CONTROL_PENALTY[control.kind];
   const hits = recentIncidents(p, i.pool, i.poolName, now);
   for (const h of hits) score -= h.scope === "protocol" ? 35 : 25;
 
@@ -280,7 +409,8 @@ export function securityFactor(i: MarketInputs): FactorResult {
     { label: "Audits", value: own ? p.audits.map((a) => a.by.split(",")[0]).join("; ") : p.forkOf ? `None of its own, forks ${p.forkOf}` : "None found" },
     { label: "Formal verification", value: formal ? "Yes" : "No" },
     { label: "In production", value: `${Math.floor(months)} months` },
-    { label: "Pool admin", value: i.admin ? `${singleKey ? "Single account" : "Contract"} ${short(i.admin)}` : "Not read" },
+    { label: "Who can change the pool", value: control.label },
+    ...(i.admin ? [{ label: "Admin address", value: short(i.admin) }] : []),
     { label: "Incidents, last 12 months", value: hits.length ? hits.map((h) => h.date).join(", ") : "None" },
   );
   return {
@@ -290,8 +420,24 @@ export function securityFactor(i: MarketInputs): FactorResult {
     score: clamp(score),
     measured: true,
     lines,
-    note: "Audits and formal verification set the base. Each month in production adds up to 20 points. A pool run by one key, a paused pool, and any incident in the last year take points off.",
+    note: "Audits and formal verification set the base. Each month in production adds up to 20 points. Mercury follows the admin address down to the keys behind it: a pool one key can change loses 10 points, a multisig, a DAO with a timelock or a locked admin lose none. A paused pool and any incident in the last year take points off.",
   };
+}
+
+const CONTROL_PENALTY: Record<Control["kind"], number> = {
+  locked: 0,
+  multisig: 0,
+  dao: 0,
+  contract: 3,
+  unknown: 3,
+  single: 10,
+};
+
+/** Control as read from chain, or the old guess from the address type for records without it. */
+export function controlOf(i: MarketInputs): Control {
+  if (i.control) return i.control;
+  if (!i.admin) return { kind: "unknown", label: "Not read" };
+  return i.admin.startsWith("G") ? { kind: "single", label: "Single account" } : { kind: "contract", label: "Contract" };
 }
 
 /** Market size on a log scale: $10K scores 0, $1M about 54, $50M or more 100. */
@@ -358,6 +504,14 @@ export function caps(i: MarketInputs): Cap[] {
   } else if (!i.supplyOnly) {
     out.push({ grade: "BB", reason: "No backstop stands in front of lenders" });
   }
+  // Checked for every listed asset, supplied or not: the YieldBlox attacker brought the collateral with them.
+  for (const c of listedCollateral(i.collateral).filter(isThin)) {
+    out.push({
+      grade: "B",
+      reason: `${c.symbol} is priced from Stellar DEX trades and only ${usd(c.dexVolumeUsd ?? 0)} a day trades there, so one order can set its price`,
+    });
+  }
+  if (i.official === false) out.push({ grade: "BB", reason: `${i.protocol.replace(/ testnet$/, "")} has not listed this market as official` });
   if (i.fullData === false) out.push({ grade: "BB", reason: "Oracle and collateral are not yet read onchain for this protocol" });
   for (const g of i.network === "testnet" ? [] : SIZE_GATES) {
     if (i.market.suppliedUsd < g.usd) {
@@ -411,7 +565,118 @@ export function rate(i: MarketInputs, inputsHash = ""): MarketRating {
     gradeIndex: gradeIndex(grade),
     methodology: METHODOLOGY_VERSION,
     inputsHash,
+    standards: standards(i),
+    stress: stress(i),
   };
+}
+
+/**
+ * The market against the seven areas of SDF's DeFi security standards that can be checked from public data.
+ * This is a reading of evidence, not a certification: "pass" means Mercury found what the standard asks for.
+ */
+export function standards(i: MarketInputs): StandardCheck[] {
+  const out: StandardCheck[] = [];
+  const col = activeCollateral(i.collateral);
+  const p = profileFor(i.protocol);
+
+  // 1. First-loss capital, about 5% of liabilities.
+  if (i.backstopRead === false) out.push({ key: "buffer", title: "First-loss capital", status: "unknown", evidence: "Mercury cannot read this protocol's backstop yet." });
+  else if (i.hasBackstop === false)
+    out.push({
+      key: "buffer",
+      title: "First-loss capital",
+      status: i.supplyOnly ? "partial" : "fail",
+      evidence: i.supplyOnly ? "None, and borrowing is switched off, so there is no debt to cover." : "None. A loss lands on lenders in the same transaction.",
+    });
+  else {
+    const cover = backstopCover(i);
+    out.push({
+      key: "buffer",
+      title: "First-loss capital",
+      status: cover >= SDF_BUFFER_BENCHMARK ? "pass" : cover >= MIN_BACKSTOP_COVER ? "partial" : "fail",
+      evidence: cover === Infinity ? "Nothing is borrowed, so there is nothing to cover." : `Backstop covers ${pct(cover)} of borrowing. The benchmark is 5%.`,
+    });
+  }
+
+  // 2. Oracle design.
+  if (i.fullData === false) out.push({ key: "oracle", title: "Oracle design", status: "unknown", evidence: "Mercury cannot read this protocol's oracle yet." });
+  else if (!listedCollateral(i.collateral).length) out.push({ key: "oracle", title: "Oracle design", status: "pass", evidence: "No collateral is priced, so no price can be attacked." });
+  else {
+    const thin = listedCollateral(i.collateral).filter(isThin);
+    const weak = col.filter((c) => !c.priceSource || ["unknown", "fixed", "dex"].includes(c.priceSource.kind));
+    const unguarded = col.filter((c) => c.priceSource?.maxDev === 0);
+    out.push({
+      key: "oracle",
+      title: "Oracle design",
+      status: thin.length ? "fail" : weak.length || unguarded.length ? "partial" : "pass",
+      evidence: thin.length
+        ? `${thin.map((c) => c.symbol).join(", ")} priced from a DEX market that trades ${usd(Math.min(...thin.map((c) => c.dexVolumeUsd ?? 0)))} a day.`
+        : weak.length
+          ? `${weak.map((c) => c.symbol).join(", ")}: ${[...new Set(weak.map((c) => SOURCE_NAME[c.priceSource?.kind ?? "unknown"].toLowerCase()))].join(", ")}.`
+          : unguarded.length
+            ? `${unguarded.map((c) => c.symbol).join(", ")} has no limit on price jumps.`
+            : `${[...new Set(col.map((c) => c.priceSource!.label))].join("; ")}.`,
+    });
+  }
+
+  // 3. Stress.
+  const st = stress(i);
+  if (i.fullData === false) out.push({ key: "stress", title: "Stress resilience", status: "unknown", evidence: "Needs collateral data Mercury cannot read yet." });
+  else if (!st) out.push({ key: "stress", title: "Stress resilience", status: "pass", evidence: "No borrowing against volatile collateral." });
+  else
+    out.push({
+      key: "stress",
+      title: "Stress resilience",
+      status: st.breakEven >= 0.3 ? "pass" : st.breakEven >= 0.15 ? "partial" : "fail",
+      evidence:
+        st.breakEven >= 1
+          ? "First-loss capital covers a total loss of the risky collateral."
+          : `Worst case, lenders start losing after a sudden ${pct(st.breakEven, 0)} fall in risky collateral.`,
+    });
+
+  // 4. Concentration.
+  const total = col.reduce((a, c) => a + borrowingPower(c), 0);
+  const risky = col.filter((c) => c.cls !== "stable" && c.cls !== "fx");
+  const top = risky.reduce<CollateralInput | null>((a, c) => (!a || borrowingPower(c) > borrowingPower(a) ? c : a), null);
+  if (i.fullData === false) out.push({ key: "concentration", title: "Concentration", status: "unknown", evidence: "Needs collateral data Mercury cannot read yet." });
+  else if (!top || total <= 0) out.push({ key: "concentration", title: "Concentration", status: "pass", evidence: "No volatile asset backs borrowing." });
+  else {
+    const share = borrowingPower(top) / total;
+    out.push({
+      key: "concentration",
+      title: "Concentration",
+      status: share <= 0.6 ? "pass" : share <= 0.9 ? "partial" : "fail",
+      evidence: `${top.symbol} is ${pct(share, 0)} of borrowing power.`,
+    });
+  }
+
+  // 5. Privileged roles.
+  const control = controlOf(i);
+  out.push({
+    key: "roles",
+    title: "Privileged roles",
+    status: control.kind === "multisig" || control.kind === "dao" || control.kind === "locked" ? "pass" : control.kind === "single" ? "fail" : "unknown",
+    evidence: control.detail ?? control.label,
+  });
+
+  // 6. Audits.
+  const own = p?.audits.length ?? 0;
+  out.push({
+    key: "audits",
+    title: "Published audits",
+    status: own > 0 ? "pass" : p?.forkOf ? "partial" : "fail",
+    evidence: own > 0 ? p!.audits.map((a) => `${a.by.split(",")[0]}, ${a.when}`).join("; ") : p?.forkOf ? `None of its own. It forks ${p.forkOf}, which is audited.` : "None found.",
+  });
+
+  // 7. Incident history.
+  const hits = p ? recentIncidents(p, i.pool, i.poolName, i.readAt) : [];
+  out.push({
+    key: "incidents",
+    title: "Incident history",
+    status: hits.length ? "fail" : p ? "pass" : "unknown",
+    evidence: hits.length ? hits.map((h) => `${h.date}: ${h.summary}`).join(" ") : p ? "No incident in the last 12 months." : "No public record found.",
+  });
+  return out;
 }
 
 export function short(id: string) {

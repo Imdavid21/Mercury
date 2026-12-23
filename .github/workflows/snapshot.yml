@@ -1,0 +1,45 @@
+name: Snapshot
+
+# Reads every tracked mainnet market and commits the inputs to apps/web/lib/snapshot.mainnet.json.
+# The app falls back to that file when no RPC endpoint answers, and `pnpm judge` checks grades against it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "wip/**"]
+    paths:
+      - "apps/web/lib/rater/**"
+      - "apps/web/scripts/snapshot.ts"
+      - ".github/workflows/snapshot.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read mainnet
+        run: pnpm --filter web snapshot
+      - name: Commit the snapshot
+        run: |
+          git config user.name "mercury-snapshot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/lib/snapshot.mainnet.json
+          if git diff --cached --quiet; then
+            echo "Snapshot unchanged."
+          else
+            git commit -m "Refresh the mainnet snapshot"
+            git push
+          fi
