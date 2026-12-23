@@ -107,20 +107,29 @@ async function slender(rpcUrl: string): Promise<MarketInputs> {
   return base({ pool: SLENDER_POOL, poolName: "Slender USDC", protocol: "Slender", supplied: n(held) + borrowed, borrowed });
 }
 
-export async function readOtherProtocols(rpcUrl: string, hash: (i: MarketInputs) => string) {
-  const jobs: { label: string; run: () => Promise<MarketInputs | null> }[] = [
-    { label: "peridot", run: () => peridot(rpcUrl) },
-    ...ALULA_MARKETS.map((m) => ({ label: `alula ${m.id.slice(0, 5)}`, run: () => alula(rpcUrl, m) })),
-    { label: "slender", run: () => slender(rpcUrl) },
-    ...BLNT_POOLS.map((p) => ({ label: `blnt ${p.id.slice(0, 5)}`, run: () => blnt(rpcUrl, p) })),
+export async function readOtherProtocols(rpcUrls: string[], hash: (i: MarketInputs) => string) {
+  const jobs: { label: string; run: (rpcUrl: string) => Promise<MarketInputs | null> }[] = [
+    { label: "peridot", run: (u) => peridot(u) },
+    ...ALULA_MARKETS.map((m) => ({ label: `alula ${m.id.slice(0, 5)}`, run: (u: string) => alula(u, m) })),
+    { label: "slender", run: (u) => slender(u) },
+    ...BLNT_POOLS.map((p) => ({ label: `blnt ${p.id.slice(0, 5)}`, run: (u: string) => blnt(u, p) })),
   ];
   const markets: MarketRating[] = [];
   const errors: { pool: string; error: string }[] = [];
-  const once = (fn: () => Promise<MarketInputs | null>) => fn().catch(async () => {
-    await new Promise((r) => setTimeout(r, 1500));
-    return fn();
-  });
-  const settled = await Promise.allSettled(jobs.map((j) => once(j.run)));
+  /** Each protocol starts on a different endpoint and moves to the next when one refuses, so no endpoint takes the whole burst. */
+  const rotate = async (job: (typeof jobs)[number], start: number) => {
+    let last: unknown;
+    for (let k = 0; k < Math.max(2, rpcUrls.length); k++) {
+      try {
+        return await job.run(rpcUrls[(start + k) % rpcUrls.length]);
+      } catch (e) {
+        last = e;
+        await new Promise((r) => setTimeout(r, 800 + Math.random() * 700));
+      }
+    }
+    throw last;
+  };
+  const settled = await Promise.allSettled(jobs.map((j, i) => rotate(j, i)));
   settled.forEach((r, i) => {
     if (r.status === "fulfilled") {
       if (r.value && r.value.market.suppliedUsd > 0) markets.push(rate(r.value, hash(r.value)));

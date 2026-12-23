@@ -1,6 +1,6 @@
 import "server-only";
 import { Address, Contract, rpc } from "@stellar/stellar-sdk";
-import { viewOn } from "@/lib/chain/mainnet";
+import { SimulationError, viewOn } from "@/lib/chain/mainnet";
 import {
   TEMPLAR_INFO,
   TEMPLAR_SOURCE,
@@ -32,11 +32,34 @@ async function timed<T>(p: Promise<T>, ms = 8000): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 }
 
+/**
+ * A contract that refuses a call has answered the question ("I am not that kind of contract"). An endpoint that
+ * times out or rate-limits has not, and must never be mistaken for it, or a busy RPC would change a grade.
+ */
+async function ask<T>(call: Promise<T>): Promise<T | undefined> {
+  try {
+    return await timed(call);
+  } catch (e) {
+    if (e instanceof SimulationError) return undefined;
+    throw e;
+  }
+}
+
+/** Horizon is asked three times. After that the caller records the answer as unread. */
 async function getJson<T>(url: string): Promise<T | null> {
-  const res = await timed(fetch(url, { cache: "no-store", headers: { accept: "application/json" } }));
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
-  return (await res.json()) as T;
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await timed(fetch(url, { cache: "no-store", headers: { accept: "application/json" } }));
+      if (res.status === 404) return null;
+      if (res.ok) return (await res.json()) as T;
+      last = new Error(`${new URL(url).host} ${res.status}`);
+    } catch (e) {
+      last = e;
+    }
+    await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+  }
+  throw last;
 }
 
 // ---------- oracle ----------
@@ -57,29 +80,19 @@ export async function readOracle(rpcUrl: string, oracleId: string): Promise<Orac
   if (direct) return { info: direct.info, source: () => direct.source };
 
   // Blend's oracle aggregator lists its feeds and which one prices each asset.
-  try {
-    const [oracles, configs, maxAge] = await timed(
-      Promise.all([
-        viewOn<AggregatorRead["oracles"]>(rpcUrl, oracleId, "oracles"),
-        viewOn<AggregatorRead["configs"]>(rpcUrl, oracleId, "asset_configs"),
-        viewOn<bigint | number>(rpcUrl, oracleId, "max_age").catch(() => undefined),
-      ]),
-    );
-    if (Array.isArray(oracles) && configs && typeof configs === "object") {
-      const read: AggregatorRead = { oracles, configs, maxAge: maxAge === undefined ? undefined : Number(maxAge) };
-      return { info: aggregatorInfo(read), source: (assetId) => aggregatorSource(read, assetId) };
-    }
-  } catch {
-    // not an aggregator
+  const [oracles, configs] = await Promise.all([
+    ask(viewOn<AggregatorRead["oracles"]>(rpcUrl, oracleId, "oracles")),
+    ask(viewOn<AggregatorRead["configs"]>(rpcUrl, oracleId, "asset_configs")),
+  ]);
+  if (Array.isArray(oracles) && configs && typeof configs === "object") {
+    const maxAge = await ask(viewOn<bigint | number>(rpcUrl, oracleId, "max_age"));
+    const read: AggregatorRead = { oracles, configs, maxAge: maxAge === undefined ? undefined : Number(maxAge) };
+    return { info: aggregatorInfo(read), source: (assetId) => aggregatorSource(read, assetId) };
   }
 
   // Templar's adapter exposes the proxy it reads.
-  try {
-    const config = await timed(viewOn<{ parent_oracle?: string }>(rpcUrl, oracleId, "config"));
-    if (config?.parent_oracle) return { info: TEMPLAR_INFO, source: () => TEMPLAR_SOURCE };
-  } catch {
-    // not a Templar adapter
-  }
+  const config = await ask(viewOn<{ parent_oracle?: string }>(rpcUrl, oracleId, "config"));
+  if (config && typeof config === "object" && config.parent_oracle) return { info: TEMPLAR_INFO, source: () => TEMPLAR_SOURCE };
   return UNKNOWN;
 }
 
@@ -95,21 +108,20 @@ const OWNER_KEYS = ["Owner", "Council", "Admin", "admin", "owner"];
 
 export async function readControl(network: "mainnet" | "testnet", rpcUrl: string, admin: string): Promise<Control> {
   const horizon = HORIZON[network];
-  try {
-    if (admin.startsWith("G")) return await accountOf(horizon, admin);
-    if (!admin.startsWith("C")) return { kind: "unknown", label: "Not read" };
+  if (admin.startsWith("G")) return accountOf(horizon, admin).catch(() => NOT_READ);
+  if (!admin.startsWith("C")) return NOT_READ;
 
-    const res = await timed(new rpc.Server(rpcUrl).getLedgerEntries(new Contract(admin).getFootprint()));
-    const entry = res.entries[0];
-    if (!entry) return { kind: "contract", label: "Contract, type not identified" };
-    const storage = instanceStorage(JSON.parse(JSON.stringify(entry.val)));
-    const ownerKey = OWNER_KEYS.find((k) => typeof storage[k] === "string" && /^G[A-Z2-7]{55}$/.test(storage[k] as string));
-    const owner = ownerKey ? await accountOf(horizon, storage[ownerKey] as string).catch(() => null) : null;
-    return contractControl(admin, storage, owner);
-  } catch {
-    return { kind: "unknown", label: "Not read" };
-  }
+  // An RPC failure here is thrown, so the pool is read again on another endpoint.
+  const res = await timed(new rpc.Server(rpcUrl).getLedgerEntries(new Contract(admin).getFootprint()));
+  const entry = res.entries[0];
+  if (!entry) return { kind: "contract", label: "Contract, type not identified" };
+  const storage = instanceStorage(JSON.parse(JSON.stringify(entry.val)));
+  const ownerKey = OWNER_KEYS.find((k) => typeof storage[k] === "string" && /^G[A-Z2-7]{55}$/.test(storage[k] as string));
+  const owner = ownerKey ? await accountOf(horizon, storage[ownerKey] as string).catch(() => null) : null;
+  return contractControl(admin, storage, owner);
 }
+
+const NOT_READ: Control = { kind: "unknown", label: "Not read" };
 
 // ---------- how much of an asset trades ----------
 
@@ -150,20 +162,20 @@ async function sevenDayCounterVolume(horizon: string, base: { code: string; issu
  * Only mainnet has a market worth measuring.
  */
 export async function readDepth(rpcUrl: string, assetId: string, symbol: string, xlmUsd: number): Promise<Depth> {
+  if (symbol.toUpperCase() === "XLM") return { classic: "native", dexVolumeUsd: null };
+  const name = await ask(viewOn<string>(rpcUrl, assetId, "name"));
+  const classic = classicOf(String(name ?? ""));
+  if (!classic) return { classic: null, dexVolumeUsd: null };
+  const id = `${classic.code}:${classic.issuer}`;
+  if (classic.code === "USDC" && classic.issuer === MAINNET_USDC_ISSUER) return { classic: id, dexVolumeUsd: null };
   try {
-    if (symbol.toUpperCase() === "XLM") return { classic: "native", dexVolumeUsd: null };
-    const name = await timed(viewOn<string>(rpcUrl, assetId, "name"));
-    const classic = classicOf(String(name));
-    if (!classic) return { classic: null, dexVolumeUsd: null };
-    const id = `${classic.code}:${classic.issuer}`;
-    if (classic.code === "USDC" && classic.issuer === MAINNET_USDC_ISSUER) return { classic: id, dexVolumeUsd: null };
     const [usdc, xlm] = await Promise.all([
       sevenDayCounterVolume(HORIZON.mainnet, classic, "USDC"),
       sevenDayCounterVolume(HORIZON.mainnet, classic, "XLM"),
     ]);
     return { classic: id, dexVolumeUsd: (usdc + xlm * xlmUsd) / 7 };
   } catch {
-    return { classic: null, dexVolumeUsd: null };
+    return { classic: id, dexVolumeUsd: null };
   }
 }
 

@@ -84,27 +84,51 @@ const MAINNET_RPCS = [
   "https://rpc.lightsail.network/",
 ].filter(Boolean) as string[];
 
-let chosenRpc: string | null = null;
-
 export async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 }
 
-export async function mainnet(): Promise<Network> {
-  if (chosenRpc) return { rpc: chosenRpc, passphrase: Networks.PUBLIC, maxConcurrentRequests: 6 };
+const net = (url: string): Network => ({ rpc: url, passphrase: Networks.PUBLIC, maxConcurrentRequests: 4 });
+
+let live: { at: number; urls: string[] } | null = null;
+
+/**
+ * Every public endpoint that answers right now, in order of preference. Reads rotate across them, because each
+ * one rate-limits on its own and a full round makes a few hundred calls.
+ */
+export async function mainnetRpcs(): Promise<string[]> {
+  if (live && Date.now() - live.at < 10 * 60_000) return live.urls;
   if (process.env.MERCURY_OFFLINE === "1") throw new Error("Offline mode: live reads are switched off");
-  // Ask every endpoint at once and keep the first that answers, so a dead one costs nothing.
-  try {
-    chosenRpc = await Promise.any(
-      MAINNET_RPCS.map(async (url) => {
-        await withTimeout(new rpc.Server(url).getLatestLedger(), 6000);
-        return url;
-      }),
-    );
-  } catch {
-    throw new Error("No mainnet Soroban RPC endpoint answered");
+  const answers = await Promise.all(
+    MAINNET_RPCS.map((url) =>
+      withTimeout(new rpc.Server(url).getLatestLedger(), 5000).then(
+        () => url,
+        () => null,
+      ),
+    ),
+  );
+  const urls = answers.filter((u): u is string => !!u);
+  if (!urls.length) throw new Error("No mainnet Soroban RPC endpoint answered");
+  live = { at: Date.now(), urls };
+  return urls;
+}
+
+export async function mainnet(): Promise<Network> {
+  return net((await mainnetRpcs())[0]);
+}
+
+/** Run a read against each endpoint in turn until one answers, starting at `offset` to spread the load. */
+export async function tryEach<T>(networks: Network[], offset: number, fn: (network: Network) => Promise<T>): Promise<T> {
+  let last: unknown;
+  for (let k = 0; k < networks.length; k++) {
+    try {
+      return await fn(networks[(offset + k) % networks.length]);
+    } catch (e) {
+      last = e;
+      await new Promise((r) => setTimeout(r, 600 + Math.random() * 400));
+    }
   }
-  return { rpc: chosenRpc, passphrase: Networks.PUBLIC, maxConcurrentRequests: 6 };
+  throw last;
 }
 
 export function testnet(): Network {
@@ -307,7 +331,7 @@ export interface Snapshot {
 
 async function readMarkets(
   networkName: "mainnet" | "testnet",
-  network: Network,
+  networks: Network[],
   backstopSources: BackstopSource[],
   pools: string[],
   useRewardZones: boolean,
@@ -320,9 +344,9 @@ async function readMarkets(
 
   const backstops = new Map<string, { backstop: Backstop | null; protocol: string }>();
   const candidates = new Set<string>(pools);
-  for (const b of backstopSources) {
+  for (const [n, b] of backstopSources.entries()) {
     try {
-      const backstop = await retry(() => Backstop.load(network, b.id));
+      const backstop = await tryEach(networks, n, (network) => retry(() => Backstop.load(network, b.id), 2));
       backstops.set(b.id, { backstop, protocol: b.protocol });
       if (useRewardZones) backstop.config.rewardZone.forEach((p) => candidates.add(p));
     } catch (e) {
@@ -338,8 +362,8 @@ async function readMarkets(
     const batch = list.slice(i, i + 2);
     results.push(
       ...(await Promise.allSettled(
-        batch.map((p) =>
-          retry(async () => {
+        batch.map((p, k) =>
+          tryEach(networks, i + k, async (network) => {
             const meta = await PoolMetadata.load(network, p);
             const owner = backstops.get(meta.backstop);
             if (!owner) throw new Error(`pool uses an unrecognised backstop ${meta.backstop}`);
@@ -366,11 +390,12 @@ async function readMarkets(
     (a, b) =>
       b.gradeIndex - a.gradeIndex || b.score - a.score || b.inputs.market.suppliedUsd - a.inputs.market.suppliedUsd,
   );
-  return { network: networkName, markets, scanned, errors, rpc: network.rpc, readAt: Math.floor(Date.now() / 1000) };
+  return { network: networkName, markets, scanned, errors, rpc: networks[0].rpc, readAt: Math.floor(Date.now() / 1000) };
 }
 
 export async function readMainnet(previous: Snapshot | null) {
-  const network = await mainnet();
+  const networks = (await mainnetRpcs()).map(net);
+  const network = networks[0];
   let precept: PreceptSources = { backstops: [], pools: [], adminLabels: new Map() };
   const extraErrors: Snapshot["errors"] = [];
   try {
@@ -380,7 +405,7 @@ export async function readMainnet(previous: Snapshot | null) {
   }
   const snap = await readMarkets(
     "mainnet",
-    network,
+    networks,
     [...BLEND_BACKSTOPS, ...precept.backstops],
     [...BLEND_LISTED_POOLS, ...precept.pools],
     true,
@@ -389,7 +414,7 @@ export async function readMainnet(previous: Snapshot | null) {
   );
   snap.errors.push(...extraErrors);
   try {
-    const others = await readOtherProtocols(network.rpc, hashInputs);
+    const others = await readOtherProtocols(networks.map((n) => n.rpc), hashInputs);
     snap.markets.push(...others.markets);
     snap.errors.push(...others.errors);
   } catch (e) {
@@ -419,5 +444,5 @@ export async function readTestnet(previous: Snapshot | null): Promise<Snapshot> 
   if (!d.deployed || !backstop || !pool) {
     return { network: "testnet", markets: [], scanned: [], errors: [], rpc: testnet().rpc, readAt: Math.floor(Date.now() / 1000) };
   }
-  return readMarkets("testnet", testnet(), [{ id: backstop, protocol: "Blend v2" }], [pool], false, previous);
+  return readMarkets("testnet", [testnet()], [{ id: backstop, protocol: "Blend v2" }], [pool], false, previous);
 }
