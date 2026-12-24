@@ -47,7 +47,14 @@ test.describe("Markets", () => {
 
   test("issuer icons load through our own route", async ({ page }) => {
     await page.goto("/");
-    const icon = page.locator('img[src^="/api/icon/"]').filter({ visible: true }).first();
+    const icon = page.locator('img[src^="/api/icon/"]').first();
+    // Phones show two icons a row, both kept in the repo, so there the route is asked directly.
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      const res = await page.request.get((await icon.getAttribute("src"))!);
+      expect(res.ok()).toBe(true);
+      expect(res.headers()["content-type"]).toMatch(/^image\//);
+      return;
+    }
     await icon.scrollIntoViewIfNeeded();
     await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   });
