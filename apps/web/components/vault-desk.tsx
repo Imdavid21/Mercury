@@ -3,11 +3,11 @@
 import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
+import { vaultError } from "@/lib/errors";
 import { vaultNext } from "@/lib/flow";
-import { getTestFunds } from "@/lib/test-funds";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
-import { useWallet } from "./wallet/wallet";
+import { useWallet, waitText } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
 
@@ -25,13 +25,15 @@ interface Position {
   wait: number;
 }
 
-type Status = { kind: "idle" } | { kind: "working"; label: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
+type Status = { kind: "idle" } | { kind: "working"; label: string; note?: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
 export interface VaultInfo {
   /** Yield the vault earns now, as a fraction. */
   apy: number;
   /** False when no market meets the floor and the vault holds cash. */
   lending: boolean;
+  /** "ready" when the floor is met and the keeper has not allocated yet; "unread" when testnet did not answer. */
+  state?: "lending" | "ready" | "cash" | "unread";
 }
 
 type Key = (typeof VAULTS)[number]["key"];
@@ -62,27 +64,33 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
 
   useRefresh(refresh);
 
+  const [typed, setTyped] = useState(false);
   const act = async (label: string, fn: () => Promise<string>) => {
     setStatus({ kind: "working", label });
     try {
       const hash = await fn();
       setStatus({ kind: "done", label, hash });
       setAmount("");
+      setTyped(false);
       await refresh();
     } catch (e) {
-      const msg = (e as Error)?.message ?? String(e);
-      setStatus({ kind: "error", message: msg.length > 180 ? `${msg.slice(0, 180)}…` : msg });
+      setStatus({ kind: "error", message: vaultError(e) });
     }
   };
 
   const step = vaultNext({ signedIn: !!w.session, usdc: pos?.usdc ?? 0, deposited: pos?.value ?? 0 });
-  // Prefill the amount each time the suggested next step changes; the person can still type over it.
+  // Prefill the suggested amount until the person types one. Balances load after the panel appears, so without
+  // the check a slow read would overwrite what they had already typed.
   const prefill = `${step.step}:${step.amount}`;
   const [prefilled, setPrefilled] = useState("");
   if (prefilled !== prefill) {
     setPrefilled(prefill);
-    setAmount(step.amount > 0 ? String(step.amount) : "");
+    if (!typed) setAmount(step.amount > 0 ? String(step.amount) : "");
   }
+  const type = (v: string) => {
+    setTyped(v !== "");
+    setAmount(v);
+  };
 
   const units = toUnits(amount);
   const canDeposit = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.usdc;
@@ -102,7 +110,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       return w.call(vid, "withdraw", { from: w.session!.address, shares });
     });
 
-  const claim = () => act("Test funds added", () => getTestFunds(w.session!.address));
+  const claim = () => act("Test funds added", () => w.fund((note) => setStatus({ kind: "working", label: "Test funds added", note })));
   const here = info[vault.key];
 
   if (!vid) {
@@ -137,10 +145,18 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       <div className="mt-6">
         {!w.session ? (
           <div>
-            <p className="text-fg-2">Runs on testnet with free test USDC.</p>
-            <button type="button" onClick={w.openDialog} className="btn btn-primary mt-5 w-full">
-              Sign in to deposit
+            <p className="text-fg-2">Runs on testnet with free test USDC. A demo account deposits and withdraws in under a minute.</p>
+            <button type="button" disabled={w.busy} onClick={() => void w.startDemo()} className="btn btn-primary mt-5 w-full">
+              {w.busy ? "Opening a testnet account…" : "Start with a demo account"}
             </button>
+            <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-2.5 w-full">
+              Use a passkey or a wallet
+            </button>
+            {w.error && (
+              <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
+                {w.error}
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -148,9 +164,14 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
               <Stat k="In your account" v={pos ? money(pos.usdc) : "…"} />
               <Stat k={`In ${vault.name}`} v={pos ? money(pos.value) : "…"} />
             </dl>
-            {here && !here.lending && (
+            {here?.state === "cash" && (
               <p role="note" className="mt-5 rounded-lg bg-weak-tint px-4 py-3 text-[15px] text-weak">
                 {vault.name} is holding cash. No market meets its {vault.floor} floor, so a deposit earns nothing until one does.
+              </p>
+            )}
+            {here?.state === "ready" && (
+              <p role="note" className="mt-5 rounded-lg bg-fill px-4 py-3 text-[15px] text-fg-2">
+                {vault.name} can lend. The keeper moves deposits into the pool on its next round.
               </p>
             )}
 
@@ -168,10 +189,10 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                     inputMode="decimal"
                     placeholder="Amount"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                    onChange={(e) => type(e.target.value.replace(/[^\d.]/g, ""))}
                     className="num h-16 w-full bg-transparent text-[28px] font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3"
                   />
-                  <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
+                  <button type="button" className="chip hover:text-fg" onClick={() => type(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
                     Max
                   </button>
                 </label>
@@ -206,7 +227,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                   }`}
                   role="status"
                 >
-                  {status.kind === "working" && (status.label === "Test funds added" ? "Sending test funds. About 20 seconds." : "Confirm in your wallet, then wait a few seconds.")}
+                  {status.kind === "working" && (status.note ?? waitText(w.session?.kind))}
                   {status.kind === "done" && (
                     <>
                       {status.label}.{" "}

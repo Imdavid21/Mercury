@@ -4,7 +4,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mark } from "./mark";
-import { useWallet } from "./wallet/wallet";
+import { SESSION_LABEL, useWallet } from "./wallet/wallet";
 
 const icon = (d: React.ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -14,10 +14,10 @@ const icon = (d: React.ReactNode) => (
 
 // Markets is the default tab: the prerendered home page does not always report "/" as its path.
 const NAV = [
-  { href: "/", label: "Markets", match: (p: string) => !["/borrow", "/earn", "/methodology", "/account"].some((x) => p.startsWith(x)), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
+  { href: "/", label: "Markets", match: (p: string) => !["/borrow", "/earn", "/methodology", "/account", "/risk"].some((x) => p.startsWith(x)), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
   { href: "/borrow", label: "Borrow", match: (p: string) => p.startsWith("/borrow"), glyph: icon(<><rect x="4" y="9" width="16" height="11" rx="3" /><path d="M8 9V7a4 4 0 0 1 8 0v2" /></>) },
   { href: "/earn", label: "Earn", match: (p: string) => p.startsWith("/earn"), glyph: icon(<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z" />) },
-  { href: "/methodology", label: "Methodology", match: (p: string) => p.startsWith("/methodology"), glyph: null },
+  { href: "/methodology", label: "Methodology", match: (p: string) => p.startsWith("/methodology") || p.startsWith("/risk"), glyph: null },
 ];
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -54,7 +54,7 @@ function AccountButton() {
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[230px] rounded-xl bg-surface p-1.5 text-[15px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
-            <div className="font-medium">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</div>
+            <div className="font-medium">{SESSION_LABEL[w.session.kind]}</div>
             <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />

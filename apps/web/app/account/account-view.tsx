@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Avatar, short } from "@/components/site-header";
 import { TokenIcon } from "@/components/token-icon";
-import { getTestFunds } from "@/lib/test-funds";
-import { useWallet } from "@/components/wallet/wallet";
+import { DemoButton } from "@/components/wallet/sign-in";
+import { SESSION_LABEL, useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
-
 
 interface State {
   usdc: number;
@@ -94,10 +93,18 @@ export function AccountView() {
     return (
       <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
         <h1 className="display text-[48px] sm:text-[72px]">Account</h1>
-        <p className="mt-5 text-[19px] text-fg-2">Sign in to see your balances, deposits and loans.</p>
-        <button type="button" onClick={w.openDialog} className="btn btn-primary mt-8">
-          Sign in
-        </button>
+        <p className="mt-5 text-[19px] text-fg-2">Your balances, deposits and loans on testnet, in one place.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <DemoButton className="btn btn-primary">Start with a demo account</DemoButton>
+          <button type="button" onClick={w.openDialog} className="btn btn-secondary">
+            Use a passkey or a wallet
+          </button>
+        </div>
+        {w.error && (
+          <p role="alert" className="mt-5 max-w-[32rem] rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
+            {w.error}
+          </p>
+        )}
       </div>
     );
   }
@@ -107,7 +114,7 @@ export function AccountView() {
     setBusy(true);
     setMsg(null);
     try {
-      const last = await getTestFunds(me);
+      const last = await w.fund((text) => setMsg({ ok: true, text }));
       setMsg({ ok: true, text: "Test funds added: 1,000 USDC and 1,000 of each collateral token.", hash: last });
       await load();
     } catch (e) {
@@ -124,7 +131,7 @@ export function AccountView() {
     <div className="mx-auto max-w-[640px] px-5 pt-12">
       <div className="flex flex-col items-center text-center">
         <Avatar address={me} size={72} />
-        <h1 className="display mt-5 text-[32px]">{w.session.kind === "passkey" ? "Passkey account" : "Stellar wallet"}</h1>
+        <h1 className="display mt-5 text-[32px]">{SESSION_LABEL[w.session.kind]}</h1>
         <button
           type="button"
           onClick={() => {
@@ -159,7 +166,7 @@ export function AccountView() {
 
       <Group title="Test funds">
         <button type="button" disabled={busy} onClick={() => void claimAll()} className="block w-full px-6 py-4 text-left font-semibold text-brand transition-colors hover:bg-raised disabled:text-fg-3">
-          {busy ? "Sending test funds. About 20 seconds." : "Get test funds"}
+          {busy ? "Adding test funds…" : "Get test funds"}
         </button>
       </Group>
       {msg && (
@@ -175,7 +182,9 @@ export function AccountView() {
 
       <Group title="Session">
         <Row left="Network" right="Stellar testnet" />
-        <Row left="Signed in with" right={w.session.kind === "passkey" ? "Passkey" : "Wallet"} />
+        <Row left="Signed in with" right={SESSION_LABEL[w.session.kind]} />
+        {w.session.kind === "demo" && <Row left="Where the key lives" right="This browser only" />}
+        {w.session.kind === "passkey" && <Row left="Network fees" right="Paid by a testnet key in this browser" />}
         <button type="button" onClick={() => void w.signOut()} className="block w-full px-6 py-4 text-left font-semibold text-bad transition-colors hover:bg-raised">
           Sign out
         </button>

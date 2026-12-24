@@ -151,7 +151,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                 },
                 {
-                  "i128": "400000000"
+                  "i128": "400000000000"
                 }
               ]
             }
@@ -352,7 +352,7 @@
               },
               "durability": "persistent",
               "val": {
-                "i128": "600000000"
+                "i128": "600000000000"
               }
             }
           },
@@ -562,7 +562,7 @@
                         ]
                       },
                       "val": {
-                        "i128": "600000000"
+                        "i128": "600000000000"
                       }
                     }
                   ]

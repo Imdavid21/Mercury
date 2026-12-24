@@ -1,9 +1,8 @@
 import type { AssetRow, BoardRow } from "@/components/ratings-board";
 import type { AssetRating } from "@/lib/assets/score";
-import type { History } from "@/lib/history";
 import { profileFor } from "@/lib/rater/protocols";
-import { activeCollateral, backstopCover, statusLabel } from "@/lib/rater/score";
-import { GRADES, type MarketRating } from "@/lib/rater/types";
+import { activeCollateral, backstopCover, bindingCaps, statusLabel } from "@/lib/rater/score";
+import type { MarketRating } from "@/lib/rater/types";
 
 /** Onchain pool names keep a " - " separator ("Precept - XLM/USDC"); show the pair, with the curator where there is one. */
 export function displayName(name: string) {
@@ -14,14 +13,14 @@ export function displayName(name: string) {
     .trim();
 }
 
-export function toRow(m: MarketRating, history?: History): BoardRow {
+export function toRow(m: MarketRating): BoardRow {
   const cover = backstopCover(m.inputs);
   return {
     id: m.id,
     name: displayName(m.inputs.poolName),
     protocol: `${m.inputs.protocol}${m.inputs.network === "testnet" ? " testnet" : ""}`,
     logo: profileFor(m.inputs.protocol)?.logo ?? null,
-    spark: (history?.series[m.id] ?? []).slice(-48).map((p) => p.score),
+    checks: (m.standards ?? []).map((c) => ({ title: c.title, status: c.status, evidence: c.evidence })),
     stale: m.stale ? `last read ${Math.max(1, Math.round((Date.now() / 1000 - m.inputs.readAt) / 60))} min ago` : undefined,
     grade: m.grade,
     gradeIndex: m.gradeIndex,
@@ -45,8 +44,9 @@ function topCollateral(m: MarketRating) {
 
 /** A few words on what holds the grade down: the binding cap, or the weakest factor. */
 export function mainRisk(m: MarketRating) {
-  if (m.caps.length) {
-    const r = m.caps.slice().sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade))[0].reason;
+  const binding = bindingCaps(m);
+  if (binding.length) {
+    const r = binding[0].reason;
     if (/on ice/i.test(r)) return "Borrowing paused";
     if (/frozen|setup/i.test(r)) return "Pool not live";
     if (/No backstop/i.test(r)) return "No backstop";
@@ -57,6 +57,9 @@ export function mainRisk(m: MarketRating) {
     if (/Protocol incident/i.test(r)) return "Protocol incident";
     if (/audit/i.test(r)) return "No own audit";
     if (/not yet read/i.test(r)) return "Partial data";
+    if (/DEX trades/i.test(r)) return "Thin-market price";
+    if (/not listed/i.test(r)) return "Not an official market";
+    if (/test feed/i.test(r)) return "Test price feed";
     return r;
   }
   const weakest = m.factors.filter((f) => f.measured && f.score !== null).sort((a, b) => (a.score as number) - (b.score as number))[0];
@@ -80,15 +83,20 @@ export function toAssetRow(r: AssetRating): AssetRow {
   };
 }
 
+/** Lowercases a cap's first word for use mid-sentence, unless it opens with a name, a symbol or a figure. */
+export function midSentence(reason: string) {
+  return /^(Pool|No|Backstop|Price|Collateral|Oracle|Exploited|Protocol)\b/.test(reason) ? `${reason.charAt(0).toLowerCase()}${reason.slice(1)}` : reason;
+}
+
 /** One plain sentence on why a market has its grade. */
 export function rationale(m: MarketRating) {
   const measured = m.factors.filter((f) => f.measured && f.score !== null);
   const weakest = measured.slice().sort((a, b) => (a.score as number) - (b.score as number))[0];
   const strongest = measured.slice().sort((a, b) => (b.score as number) - (a.score as number))[0];
-  if (m.caps.length) {
-    const cap = m.caps.slice().sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade))[0];
+  const cap = bindingCaps(m)[0];
+  if (cap) {
     const tail = m.rawScore !== m.score ? ` Without the cap the weighted score would be ${m.rawScore}.` : "";
-    return `Held to ${m.grade} because ${cap.reason.charAt(0).toLowerCase()}${cap.reason.slice(1)}.${tail}`;
+    return `Held to ${m.grade} because ${midSentence(cap.reason)}.${tail}`;
   }
   return `Scores ${m.score} of 100. ${strongest.name} is the strongest factor at ${Math.round(strongest.score as number)}, and ${weakest.name.toLowerCase()} the weakest at ${Math.round(weakest.score as number)}.`;
 }

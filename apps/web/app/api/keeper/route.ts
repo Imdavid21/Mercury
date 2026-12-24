@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { getHistory } from "@/lib/history";
+import { lastRoundAt } from "@/lib/keeper/last";
 import { status } from "@/lib/keeper/run";
 
 export const dynamic = "force-dynamic";
 
-/** Keeper status. The last round's time comes from the ratings contract, so it is right on every server instance. */
+/** Keeper status. The last round's time is read from the ratings contract on every request, never from a cache. */
 export async function GET() {
-  const s = status();
-  const h = await getHistory();
-  return NextResponse.json({ ...s, lastRoundAt: h.latest });
+  const latest = await lastRoundAt();
+  return NextResponse.json({
+    ...status(),
+    lastRoundAt: latest,
+    ageSeconds: latest === null ? null : Math.max(0, Math.floor(Date.now() / 1000) - latest),
+  });
 }

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "wip/**"]
   pull_request:
 
 jobs:
@@ -13,7 +13,7 @@ jobs:
         working-directory: contracts
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.97.0
         with:
           targets: wasm32v1-none
       - uses: Swatinem/rust-cache@v2
@@ -25,6 +25,12 @@ jobs:
         run: cargo build --target wasm32v1-none --release
       - name: WASM sizes
         run: ls -l target/wasm32v1-none/release/*.wasm
+      - name: The WASM on testnet is this source
+        working-directory: .
+        run: bash scripts/verify-wasm.sh
+      - name: Test the integration example
+        working-directory: examples/grade_gate
+        run: cargo test --target-dir ../../contracts/target
 
   web:
     runs-on: ubuntu-latest

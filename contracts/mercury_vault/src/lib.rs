@@ -26,6 +26,13 @@ const BPS: i128 = 10_000;
 const MAX_REBALANCE_LOSS_BPS: i128 = 10;
 /// Withdrawal shortfall forgiven for rounding inside lending pools, in stroops.
 const ROUNDING_DUST: i128 = 100;
+/// Shares and assets counted on top of the real ones in every conversion. Without them the first depositor could
+/// mint one share, send the vault a large amount directly, and round the next deposit down to almost nothing.
+/// With them a donation is shared with a thousand shares nobody owns, so the attack costs more than it takes.
+/// A share therefore has three more decimals than the asset.
+const VIRTUAL_SHARES: i128 = 1_000;
+const VIRTUAL_ASSETS: i128 = 1;
+const SHARE_DECIMALS: u32 = 10;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -397,7 +404,7 @@ impl token::TokenInterface for MercuryVault {
     }
 
     fn decimals(_env: Env) -> u32 {
-        7
+        SHARE_DECIMALS
     }
 
     fn name(env: Env) -> String {
@@ -445,22 +452,14 @@ fn total_assets(env: &Env) -> i128 {
     total
 }
 
+/// Rounds down, in the vault's favour.
 fn to_shares(env: &Env, amount: i128, assets: i128) -> i128 {
-    let supply = shares::total(env);
-    if supply == 0 || assets == 0 {
-        amount
-    } else {
-        amount * supply / assets
-    }
+    amount * (shares::total(env) + VIRTUAL_SHARES) / (assets + VIRTUAL_ASSETS)
 }
 
+/// Rounds down, in the vault's favour.
 fn to_assets(env: &Env, shares_amount: i128, assets: i128) -> i128 {
-    let supply = shares::total(env);
-    if supply == 0 {
-        0
-    } else {
-        shares_amount * assets / supply
-    }
+    shares_amount * (assets + VIRTUAL_ASSETS) / (shares::total(env) + VIRTUAL_SHARES)
 }
 
 fn grade(env: &Env, config: &Config, market: &Address) -> Option<u32> {

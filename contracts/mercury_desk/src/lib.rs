@@ -21,6 +21,10 @@ const BPS: i128 = 10_000;
 const YEAR: i128 = 31_536_000;
 const TTL_THRESHOLD: u32 = 500_000;
 const TTL_EXTEND: u32 = 3_000_000;
+/// Shares and assets counted on top of the real ones when lenders' shares are priced, so the first lender cannot
+/// inflate the share price with a direct transfer and round the next one down. Same guard as the vault.
+const VIRTUAL_SHARES: i128 = 1_000;
+const VIRTUAL_ASSETS: i128 = 1;
 
 // ---- external interfaces -------------------------------------------------
 
@@ -218,12 +222,10 @@ impl MercuryDesk {
         env.storage().instance().get(&DataKey::TotalShares).unwrap_or(0)
     }
 
+    /// USDC a number of lender shares is worth now. Rounds down.
     pub fn preview_redeem(env: Env, shares: i128) -> i128 {
         let ts = Self::total_shares(env.clone());
-        if ts == 0 {
-            return shares;
-        }
-        shares * Self::total_assets(env) / ts
+        shares * (Self::total_assets(env) + VIRTUAL_ASSETS) / (ts + VIRTUAL_SHARES)
     }
 
     pub fn debt_of(env: Env, who: Address) -> i128 {
@@ -243,7 +245,8 @@ impl MercuryDesk {
         accrue(&env);
         let total = Self::total_assets(env.clone());
         let ts = Self::total_shares(env.clone());
-        let shares = if ts == 0 || total == 0 { amount } else { amount * ts / total };
+        let shares = amount * (ts + VIRTUAL_SHARES) / (total + VIRTUAL_ASSETS);
+        positive(&env, shares);
         let cfg = Self::config(env.clone());
         token::Client::new(&env, &cfg.usdc).transfer(&from, &env.current_contract_address(), &amount);
         set_shares(&env, &from, Self::shares_of(env.clone(), from.clone()) + shares);

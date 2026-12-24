@@ -14,6 +14,10 @@ export interface VaultCard {
   floor: Grade;
   apy: number;
   lending: boolean;
+  /** Lending now, allowed to lend but not yet allocated, holding cash under its floor, or not read. */
+  state: "lending" | "ready" | "cash" | "unread";
+  /** Why the vault is lending or holding cash, in a few words. */
+  why: string;
   total: number | null;
   lentShare: number;
   admits: number;
@@ -25,11 +29,13 @@ export interface VaultCard {
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+const STATE_WORD = { lending: "Lending", ready: "Ready to lend", cash: "Holding cash", unread: "Not read" } as const;
+const STATE_TONE = { lending: "text-good", ready: "text-fg", cash: "text-weak", unread: "text-fg-3" } as const;
 
 /** Vault cards and the deposit panel share one selection: pick a card, and the panel is that vault. */
 export function EarnVaults({ cards }: { cards: VaultCard[] }) {
   const [sel, setSel] = useState<Key>("core");
-  const info: Record<string, VaultInfo> = Object.fromEntries(cards.map((c) => [c.key, { apy: c.apy, lending: c.lending }]));
+  const info: Record<string, VaultInfo> = Object.fromEntries(cards.map((c) => [c.key, { apy: c.apy, lending: c.lending, state: c.state }]));
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="flex flex-col gap-4" role="radiogroup" aria-label="Vaults">
@@ -53,29 +59,30 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                   </span>
                 </span>
                 <span className="w-full sm:w-auto sm:text-right">
-                  <span className={`figure block text-[28px] leading-none ${c.mainnetApy === null ? "text-fg-3" : "text-brand"}`}>
-                    {c.mainnetApy === null ? "None" : `${(c.mainnetApy * 100).toFixed(2)}%`}
-                  </span>
-                  <span className="mt-1.5 block text-[14px] text-fg-2">{c.mainnetApy === null ? "No mainnet market clears this floor" : "APY on mainnet at this floor"}</span>
+                  <span className={`figure block text-[28px] leading-none ${c.lending && c.apy > 0 ? "text-brand" : "text-fg-3"}`}>{c.total === null ? "n/a" : `${(c.apy * 100).toFixed(2)}%`}</span>
+                  <span className="mt-1.5 block text-[14px] text-fg-2">APY now, on testnet</span>
                 </span>
               </div>
               <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
                 <div>
-                  <dt className="text-[14px] text-fg-2">Test vault</dt>
-                  <dd className="mt-1 font-semibold">{c.total === null ? "Not read" : `${fmt(c.total)} USDC`}</dd>
+                  <dt className="text-[14px] text-fg-2">In the vault</dt>
+                  <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${fmt(c.total)} USDC`}</dd>
                 </div>
                 <div>
                   <dt className="text-[14px] text-fg-2">Lent out</dt>
-                  <dd className="mt-1 font-semibold">{Math.round(c.lentShare * 100)}%</dd>
+                  <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${Math.round(c.lentShare * 100)}%`}</dd>
                 </div>
                 <div>
                   <dt className="text-[14px] text-fg-2">Status</dt>
-                  <dd className={`mt-1 whitespace-nowrap font-semibold ${c.lending ? "text-good" : "text-weak"}`}>{c.lending ? "Lending" : "Holding cash"}</dd>
+                  <dd className={`mt-1 font-semibold ${STATE_TONE[c.state]}`}>{STATE_WORD[c.state]}</dd>
                 </div>
               </dl>
-              <p className="mt-5 text-[14px] text-fg-2">
-                {c.of > 0 && `Admits ${c.admits} of ${c.of} mainnet markets${c.admits ? `, ${c.admitsUsd} between them` : ""}. `}
-                {c.caps}
+              <p className="mt-5 text-[14px] leading-relaxed text-fg-2">
+                {c.why}. {c.caps}
+                {c.of > 0 &&
+                  (c.admits
+                    ? ` On mainnet today this floor admits ${c.admits} of ${c.of} markets holding ${c.admitsUsd}${c.mainnetApy === null ? "" : `, paying ${(c.mainnetApy * 100).toFixed(2)}%`}.`
+                    : ` On mainnet today no market of ${c.of} clears this floor.`)}
               </p>
             </button>
           );

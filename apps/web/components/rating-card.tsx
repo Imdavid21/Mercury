@@ -6,13 +6,16 @@ export interface CardFactor {
   name: string;
   score: number | null;
   weight: number;
+  /** Every reading the score was built from. */
+  lines: { label: string; value: string }[];
+  /** How the factor is scored. */
   note: string;
 }
 
 const toneFor = (s: number | null) => (s === null ? "bg-fill-2" : s >= 75 ? "bg-good" : s >= 55 ? "bg-fair" : s >= 35 ? "bg-weak" : "bg-bad");
 const BAND_BG = { good: "bg-good", fair: "bg-fair", weak: "bg-weak", bad: "bg-bad" } as const;
 
-/** The grade as the report's centrepiece, then the factors that built it. */
+/** The grade as the report's centrepiece, then the factors that built it. Each factor opens to its evidence. */
 export function RatingCard({
   grade,
   score,
@@ -71,34 +74,43 @@ export function RatingCard({
         </ul>
       )}
 
-      <div className="border-t border-line">
-        <table className="table w-full text-[15px]" aria-label="Factor scores">
-          <thead>
-            <tr>
-              <th className="!pl-6 sm:!pl-8">Factor</th>
-              <th className="!text-right">Weight</th>
-              <th className="w-[34%]">Score</th>
-              <th className="hidden !pr-6 md:table-cell sm:!pr-8">Evidence</th>
-            </tr>
-          </thead>
-          <tbody>
-            {factors.map((f) => (
-              <tr key={f.name}>
-                <td className="!pl-6 font-semibold sm:!pl-8">{f.name}</td>
-                <td className="num text-right text-fg-2">{f.weight}%</td>
-                <td>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <Bar score={f.score} tone={toneFor(f.score)} />
+      <div className="border-t border-line" role="list" aria-label="Factor scores">
+        <div className="grid grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] items-center gap-4 border-b border-line px-6 py-3 text-[13px] text-fg-3 sm:px-8" aria-hidden>
+          <span>Factor</span>
+          <span className="text-right">Weight</span>
+          <span>Score</span>
+          <span />
+        </div>
+        {factors.map((f) => (
+          <details key={f.name} role="listitem" className="group border-b border-line last:border-b-0">
+            <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] items-center gap-4 px-6 py-4 text-[15px] transition-colors hover:bg-raised sm:px-8 [&::-webkit-details-marker]:hidden">
+              <span className="font-semibold">{f.name}</span>
+              <span className="num text-right text-fg-2">{f.weight}%</span>
+              <span className="flex items-center gap-3">
+                <span className="block flex-1">
+                  <Bar score={f.score} tone={toneFor(f.score)} />
+                </span>
+                <span className="num w-8 text-right font-semibold">{f.score === null ? "n/a" : Math.round(f.score)}</span>
+              </span>
+              <svg viewBox="0 0 16 16" className="size-4 text-fg-3 transition-transform group-open:rotate-180" aria-hidden>
+                <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </summary>
+            <div className="px-6 pb-6 pt-1 sm:px-8">
+              {f.lines.length > 0 && (
+                <dl className="grid gap-x-10 sm:grid-cols-2">
+                  {f.lines.map((l) => (
+                    <div key={l.label} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 text-[14px]">
+                      <dt className="text-fg-2">{l.label}</dt>
+                      <dd className="text-right font-semibold text-fg">{l.value}</dd>
                     </div>
-                    <span className="num w-8 text-right font-semibold">{f.score === null ? "n/a" : Math.round(f.score)}</span>
-                  </div>
-                </td>
-                <td className="hidden !pr-6 text-[14px] leading-snug text-fg-2 md:table-cell sm:!pr-8">{f.note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  ))}
+                </dl>
+              )}
+              {f.note && <p className="mt-4 max-w-[52rem] text-[14px] leading-relaxed text-fg-2">{f.note}</p>}
+            </div>
+          </details>
+        ))}
       </div>
     </div>
   );

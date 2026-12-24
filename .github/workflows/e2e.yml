@@ -1,28 +1,29 @@
 name: End-to-end
 
-# Runs the browser tests against the live site after every push to main (once that commit is live),
-# once a day, and on demand.
+# Builds this commit, starts it, and runs the browser tests against it: pages and APIs on desktop and mobile,
+# then the money flows on Stellar testnet. A manual run can point at a deployed site instead.
 on:
   push:
-    branches: [main]
+    branches: [main, "wip/**"]
+    paths: ["apps/web/**", ".github/workflows/e2e.yml"]
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
     inputs:
       base_url:
-        description: "Site to test"
-        default: "https://mercury-ten-brown.vercel.app"
+        description: "Deployed site to test. Empty builds and tests this commit."
+        default: ""
 
 concurrency:
-  group: e2e
+  group: e2e-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
-      E2E_BASE_URL: ${{ inputs.base_url || 'https://mercury-ten-brown.vercel.app' }}
+      E2E_BASE_URL: ${{ inputs.base_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,23 +31,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Wait until the site serves this commit
-        if: github.event_name == 'push'
-        run: |
-          for i in $(seq 1 40); do
-            live=$(curl -fsS --max-time 20 "$E2E_BASE_URL/api/version" | jq -r '.commit // ""' || true)
-            [ "$live" = "$GITHUB_SHA" ] && { echo "Live: $live"; exit 0; }
-            echo "Waiting for $GITHUB_SHA (live: ${live:-none})"; sleep 30
-          done
-          echo "::error::Production did not serve $GITHUB_SHA within 20 minutes"; exit 1
       - run: pnpm install --frozen-lockfile
+      - name: Check every claim against testnet
+        run: pnpm judge
       - name: Install Chromium
+        if: always()
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Pages and APIs, desktop and mobile
-        run: pnpm --filter web exec playwright test --project=desktop --project=mobile
-      - name: Passkey money flow on testnet
         if: always()
-        run: pnpm --filter web exec playwright test --project=passkey
+        run: pnpm --filter web exec playwright test --project=desktop --project=mobile
+      - name: Money flows on testnet, demo account and passkey
+        if: always()
+        run: pnpm --filter web exec playwright test --project=money
       - name: Show what the page looked like where a test failed
         if: failure()
         run: |

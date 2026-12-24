@@ -4,11 +4,12 @@
  * 1. Test USDC (a SEP-41 token with a public faucet) and BLND (issued by a fresh account).
  * 2. A Blend v2 deployment built from the WASMs Blend publishes in
  *    blend-contract-sdk: emitter, Comet BLND:USDC pool, backstop, pool factory,
- *    and one lending pool with a USDC reserve, activated through the backstop.
- * 3. Mercury: mock feeds, Price Guard, Ratings, three vaults and their Blend adapters.
+ *    and one lending pool with a USDC reserve and a test XLM collateral reserve, activated through the
+ *    backstop. A borrower account borrows USDC against test XLM, so the market has real utilization and a rate.
+ * 3. Mercury: test feeds with pinned prices, Price Guard, Ratings, three vaults and their Blend adapters.
  * 4. Demo: deposit, rebalance into the pool, withdraw, downgrade, exit_market, restore.
- *
- * 5. Hands admin, keeper and rater roles to the persistent keeper key, when one is set.
+ * 5. Collateral desk and its demo: lend, borrow, downgrade, liquidate, restore.
+ * 6. Turns on the ratings upgrade delay, then hands admin, keeper and rater roles to the persistent keeper key.
  *
  * Writes every contract ID and transaction hash to lib/deployments.testnet.json.
  *
@@ -62,7 +63,13 @@ const record = {
   network: "testnet",
   deployed: false,
   deployedAt: "",
-  note: "Test USDC is a faucet token anyone can claim. BLND is issued by the deploy script. Price feeds are mock_feed contracts. The demo downgrade is set by the script; after handover, grades come from the live rater.",
+  note: "Test tokens are faucet tokens anyone can claim. BLND is issued by the deploy script. Price feeds are mock_feed contracts with pinned reference prices. The demo downgrades are set by the script; after handover, grades come from the live rater.",
+  /** Settings a reader would otherwise have to look up onchain. Seconds. */
+  params: { upgradeDelay: 3_600, vaultMaxRatingAge: 86_400, deskMaxRatingAge: 30 * 86_400 },
+  /** Hash of the contract sources and this script (scripts/source-hash.sh). A deployment is skipped when it is unchanged. */
+  source: process.env.SOURCE_HASH ?? "",
+  /** SHA-256 of each uploaded WASM, as the network stores it. CI rebuilds the contracts and compares. */
+  wasm: {} as Record<string, string>,
   keeper: null as string | null,
   desk: null as null | { assets: Record<string, string> },
   accounts: {} as Record<string, string>,
@@ -142,7 +149,9 @@ async function view(contract: string, fn: string, args: xdr.ScVal[], source: Key
 async function upload(kp: Keypair, file: string) {
   const wasm = readFileSync(file);
   const r = await send(kp, Operation.uploadContractWasm({ wasm }), `upload ${path.basename(file)}`);
-  return Buffer.from(r.value as Uint8Array);
+  const wasmHash = Buffer.from(r.value as Uint8Array);
+  record.wasm[path.basename(file, ".wasm")] = wasmHash.toString("hex");
+  return wasmHash;
 }
 
 async function deploy(kp: Keypair, wasmHash: Buffer, args: xdr.ScVal[], label: string, salt = randomBytes(32)) {
@@ -187,8 +196,9 @@ async function main() {
   const issuer = Keypair.random();
   const deployer = Keypair.random(); // admin, keeper and rater for the demo
   const user = Keypair.random();
-  await Promise.all([fund(issuer), fund(deployer), fund(user)]);
-  record.accounts = { issuer: issuer.publicKey(), deployer: deployer.publicKey(), demoUser: user.publicKey() };
+  const borrower = Keypair.random(); // gives the pool and the desk real utilization
+  await Promise.all([fund(issuer), fund(deployer), fund(user), fund(borrower)]);
+  record.accounts = { issuer: issuer.publicKey(), deployer: deployer.publicKey(), demoUser: user.publicKey(), borrower: borrower.publicKey() };
   const D = deployer.publicKey();
 
   // 1. Tokens. Mercury WASMs are uploaded first because test USDC is one of them.
@@ -254,7 +264,11 @@ async function main() {
 
   // Pool oracle: a mock feed with 7 decimals.
   const poolOracle = await deploy(deployer, feedHash, [addr(D), u32(7)], "Pool oracle (mock)");
-  await invoke(deployer, poolOracle, "set_price", [enumVariant("Stellar", addr(USDC)), i128(UNIT), u64(0)], "oracle price USDC");
+  await invoke(deployer, poolOracle, "pin", [enumVariant("Stellar", addr(USDC)), i128(UNIT)], "oracle price USDC");
+  // Test XLM: the collateral a borrower posts, so the pool lends and pays a rate.
+  const TXLM = await deploy(deployer, usdcHash, [addr(D), str("Mercury Test XLM"), str("tXLM")], "Test XLM");
+  const XLM_PRICE = (UNIT * 11n) / 100n; // 0.11 USD
+  await invoke(deployer, poolOracle, "pin", [enumVariant("Stellar", addr(TXLM)), i128(XLM_PRICE)], "oracle price tXLM");
 
   const pool = (await invoke(deployer, factory, "deploy", [
     addr(D),
@@ -284,6 +298,24 @@ async function main() {
   });
   await invoke(deployer, pool, "queue_set_reserve", [addr(USDC), reserveConfig], "queue USDC reserve");
   await invoke(deployer, pool, "set_reserve", [addr(USDC)], "set USDC reserve");
+  // Collateral only: a liability factor of zero means it cannot be borrowed.
+  const xlmConfig = struct({
+    c_factor: u32(7_500_000),
+    decimals: u32(7),
+    enabled: bool(true),
+    index: u32(1),
+    l_factor: u32(0),
+    max_util: u32(9_500_000),
+    r_base: u32(100_000),
+    r_one: u32(500_000),
+    r_three: u32(15_000_000),
+    r_two: u32(5_000_000),
+    reactivity: u32(20),
+    supply_cap: i128(100_000_000n * UNIT),
+    util: u32(7_500_000),
+  });
+  await invoke(deployer, pool, "queue_set_reserve", [addr(TXLM), xlmConfig], "queue tXLM reserve");
+  await invoke(deployer, pool, "set_reserve", [addr(TXLM)], "set tXLM reserve");
   await invoke(deployer, backstop, "deposit", [addr(D), addr(pool), i128(50_000n * UNIT)], "backstop deposit", true);
   await invoke(deployer, pool, "set_status", [u32(3)], "pool leave setup");
   await invoke(deployer, pool, "update_status", [], "pool activate", true);
@@ -296,12 +328,24 @@ async function main() {
     vec([struct({ address: addr(USDC), amount: i128(90_000n * UNIT), request_type: u32(0) })]),
   ], "seed pool supply", true);
 
+  // A borrower posts 1,200,000 test XLM (132,000 USD) and borrows 60,000 USDC: about two thirds of the market.
+  await invoke(deployer, TXLM, "mint", [addr(borrower.publicKey()), i128(1_200_000n * UNIT)], "mint tXLM borrower");
+  await invoke(borrower, pool, "submit", [
+    addr(borrower.publicKey()),
+    addr(borrower.publicKey()),
+    addr(borrower.publicKey()),
+    vec([
+      struct({ address: addr(TXLM), amount: i128(1_200_000n * UNIT), request_type: u32(2) }),
+      struct({ address: addr(USDC), amount: i128(60_000n * UNIT), request_type: u32(4) }),
+    ]),
+  ], "borrower posts test XLM and borrows 60,000 USDC from the pool", true);
+
   // 3. Mercury
   const feedA = await deploy(deployer, feedHash, [addr(D), u32(14)], "Price feed A (mock)");
   const feedB = await deploy(deployer, feedHash, [addr(D), u32(14)], "Price feed B (mock)");
   const ONE14 = 100_000_000_000_000n;
-  await invoke(deployer, feedA, "set_price", [enumVariant("Stellar", addr(USDC)), i128(ONE14), u64(0)], "feed A price");
-  await invoke(deployer, feedB, "set_price", [enumVariant("Stellar", addr(USDC)), i128(ONE14 + ONE14 / 2000n), u64(0)], "feed B price");
+  await invoke(deployer, feedA, "pin", [enumVariant("Stellar", addr(USDC)), i128(ONE14)], "feed A price");
+  await invoke(deployer, feedB, "pin", [enumVariant("Stellar", addr(USDC)), i128(ONE14 + ONE14 / 2000n)], "feed B price");
   const guard = await deploy(deployer, guardHash, [addr(D)], "Price Guard");
   await invoke(deployer, guard, "set_config", [
     addr(USDC),
@@ -335,7 +379,7 @@ async function main() {
         buffer_bps: u32(t.buffer),
         floor: u32(t.floor),
         max_market_bps: u32(t.maxMarket),
-        max_rating_age: u64(86_400),
+        max_rating_age: u64(record.params.vaultMaxRatingAge),
         max_share_bps: u32(t.maxShare),
         ratings: addr(ratings),
       }),
@@ -366,7 +410,8 @@ async function main() {
   await invoke(deployer, core, "rebalance", [
     vec([struct({ amount: i128(400n * UNIT), market: addr(pool) })]),
   ], "keeper moves 400 USDC into the pool", true);
-  await invoke(user, core, "withdraw", [addr(user.publicKey()), i128(700n * UNIT)], "user withdraws 700, vault pulls from the pool", true);
+  // Vault shares carry three more decimals than USDC.
+  await invoke(user, core, "withdraw", [addr(user.publicKey()), i128(700n * UNIT * 1_000n)], "user withdraws 700, vault pulls from the pool", true);
   await publish(2, 44, "downgrade to B");
   await invoke(user, core, "exit_market", [addr(pool)], "anyone exits the downgraded market", true);
   await publish(5, 74, "restore grade A");
@@ -380,7 +425,9 @@ async function main() {
       liq_bonus_bps: u32(300),
       liq_buffer_bps: u32(500),
       ltv_bps: vec(LTV_BPS.map((v) => u32(v))),
-      max_rating_age: u64(86_400),
+      // Asset grades change with an issuer's terms, not by the hour. Thirty days lets the testnet desk keep
+      // lending through a keeper outage. Vaults, which follow market grades, accept one day.
+      max_rating_age: u64(record.params.deskMaxRatingAge),
       rate_bps: u32(600),
       ratings: addr(ratings),
       usdc: addr(USDC),
@@ -392,8 +439,8 @@ async function main() {
     const token = await deploy(deployer, usdcHash, [addr(D), str(`Mercury Test ${a.symbol}`), str(`t${a.symbol}`)], `Test ${a.symbol}`);
     deskAssets[a.symbol] = token;
     const p = price14(a.price);
-    await invoke(deployer, feedA, "set_price", [enumVariant("Stellar", addr(token)), i128(p), u64(0)], `feed A ${a.symbol}`);
-    await invoke(deployer, feedB, "set_price", [enumVariant("Stellar", addr(token)), i128(p + p / 4000n), u64(0)], `feed B ${a.symbol}`);
+    await invoke(deployer, feedA, "pin", [enumVariant("Stellar", addr(token)), i128(p)], `feed A ${a.symbol}`);
+    await invoke(deployer, feedB, "pin", [enumVariant("Stellar", addr(token)), i128(p + p / 4000n)], `feed B ${a.symbol}`);
     await invoke(deployer, guard, "set_config", [
       addr(token),
       struct({
@@ -422,6 +469,14 @@ async function main() {
   await invoke(deployer, desk, "liquidate", [addr(D), addr(user.publicKey()), addr(usdy), i128(200n * UNIT)], "anyone liquidates part of the loan above the new line", true);
   const r = rateAsset(PROFILES.find((p) => p.symbol === "USDY")!);
   await publishAsset(deployer, ratings, desk, usdy, r.gradeIndex, r.score, `restore tUSDY to ${r.grade}`, true);
+
+  // A larger loan, so the desk's lenders earn a visible rate: 30,000 USDC against 40,000 tUSDY.
+  await invoke(deployer, usdy, "mint", [addr(borrower.publicKey()), i128(40_000n * UNIT)], "mint tUSDY borrower");
+  await invoke(borrower, desk, "post", [addr(borrower.publicKey()), addr(usdy), i128(40_000n * UNIT)], "borrower posts 40,000 tUSDY");
+  await invoke(borrower, desk, "borrow", [addr(borrower.publicKey()), i128(30_000n * UNIT)], "borrower takes 30,000 USDC from the desk", true);
+
+  // From here on a raised grade waits an hour before contracts act on it. A cut still applies at once.
+  await invoke(deployer, ratings, "set_upgrade_delay", [u64(record.params.upgradeDelay)], "turn on the one hour upgrade delay", true);
 
   // 6. Hand every role to the persistent keeper, so the live rater and keeper can sign.
   const K = keeperPublic();

@@ -96,6 +96,138 @@ fn only_rater_can_publish() {
     ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
 }
 
+// ---------- a raise waits, a cut does not ----------
+
+const SIX_HOURS: u64 = 6 * 3_600;
+
+fn market(env: &Env) -> (Address, Address, MarketKey) {
+    let pool = Address::generate(env);
+    let usdc = Address::generate(env);
+    let key = MarketKey { pool: pool.clone(), asset: usdc.clone() };
+    (pool, usdc, key)
+}
+
+#[test]
+fn a_raise_waits_out_the_delay() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_BBB, 63));
+    ratings.set_upgrade_delay(&SIX_HOURS);
+
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+    // The record shows the raise, readers still get the old grade.
+    let r = ratings.get(&key).unwrap();
+    assert_eq!((r.grade, r.prior_grade, r.effective_at), (GRADE_A, GRADE_BBB, 10_000 + SIX_HOURS));
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_BBB));
+
+    env.ledger().set_timestamp(10_000 + SIX_HOURS - 1);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_BBB));
+    env.ledger().set_timestamp(10_000 + SIX_HOURS);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_A));
+}
+
+#[test]
+fn a_cut_is_immediate_and_cancels_a_waiting_raise() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_BBB, 63));
+    ratings.set_upgrade_delay(&SIX_HOURS);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_AA, 84));
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_BBB));
+
+    env.ledger().set_timestamp(10_000 + 3_600);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_B, 41));
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_B));
+
+    // Nothing of the old raise is left to mature.
+    env.ledger().set_timestamp(10_000 + 2 * SIX_HOURS);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_B));
+}
+
+#[test]
+fn publishing_the_same_raise_again_does_not_restart_the_clock() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_BBB, 63));
+    ratings.set_upgrade_delay(&SIX_HOURS);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+
+    // The keeper republishes every half hour.
+    for round in 1..=11u64 {
+        env.ledger().set_timestamp(10_000 + round * 1_800);
+        ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+        assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_BBB));
+    }
+    env.ledger().set_timestamp(10_000 + SIX_HOURS);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_A));
+}
+
+#[test]
+fn a_further_raise_starts_its_own_clock() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_BBB, 63));
+    ratings.set_upgrade_delay(&SIX_HOURS);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+
+    env.ledger().set_timestamp(10_000 + 3_600);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_AA, 84));
+    // The first clock no longer applies: at its end the market is still BBB.
+    env.ledger().set_timestamp(10_000 + SIX_HOURS);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_BBB));
+    env.ledger().set_timestamp(10_000 + 3_600 + SIX_HOURS);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_AA));
+}
+
+#[test]
+fn a_new_market_has_no_grade_until_the_delay_passes() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    ratings.set_upgrade_delay(&SIX_HOURS);
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_AAA, 95));
+    assert_eq!(ratings.grade_of(&key, &86_400), None);
+    assert_eq!(ratings.get(&key).unwrap().prior_grade, NO_GRADE);
+    env.ledger().set_timestamp(10_000 + SIX_HOURS);
+    assert_eq!(ratings.grade_of(&key, &86_400), Some(GRADE_AAA));
+}
+
+#[test]
+fn a_waiting_raise_still_goes_stale() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    let (pool, usdc, key) = market(&env);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_BBB, 63));
+    ratings.set_upgrade_delay(&SIX_HOURS);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+    // The rater stops publishing. The raise matures, but an old rating lends nothing.
+    env.ledger().set_timestamp(10_000 + 86_401);
+    assert_eq!(ratings.grade_of(&key, &86_400), None);
+}
+
+#[test]
+fn records_when_the_rater_last_published() {
+    let (env, ratings, _, _) = setup();
+    env.mock_all_auths();
+    assert_eq!(ratings.latest(), 0);
+    let (pool, usdc, _) = market(&env);
+    env.ledger().set_timestamp(12_345);
+    ratings.publish(&input(&env, &pool, &usdc, GRADE_A, 74));
+    assert_eq!(ratings.latest(), 12_345);
+}
+
+#[test]
+#[should_panic]
+fn only_admin_can_set_the_delay() {
+    let (_env, ratings, _, _) = setup();
+    ratings.set_upgrade_delay(&0);
+}
+
 fn assert_err<T: core::fmt::Debug, C: core::fmt::Debug>(
     res: Result<Result<T, C>, Result<soroban_sdk::Error, soroban_sdk::InvokeError>>,
     expected: RatingsError,

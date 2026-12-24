@@ -1,6 +1,6 @@
 /**
  * What Mercury knows about each lending protocol's code and history, with the public source for every line.
- * Reviewed 16 Dec 2026. Onchain data cannot tell us any of this, so it is kept here, versioned with the methodology.
+ * Reviewed 23 Dec 2026. Onchain data cannot tell us any of this, so it is kept here, versioned with the methodology.
  */
 
 export interface Audit {
@@ -33,6 +33,8 @@ export interface ProtocolProfile {
   /** True for protocols whose pools Mercury reads without a backstop or full oracle view. */
   partialData?: boolean;
   incidents: Incident[];
+  /** What the protocol's own documentation says that changes how a lender should read its markets. */
+  facts?: { label: string; value: string; url: string }[];
   site: string;
   logo: string;
 }
@@ -47,6 +49,19 @@ const BLEND_AUDITS: Audit[] = [
   { by: "Code4rena mitigation review", when: "Apr 2025", url: "https://code4rena.com/audits/2025-04-blend-v2-mitigation-review" },
 ];
 
+const BLEND_FACTS = [
+  {
+    label: "Who takes a loss",
+    value: "Backstop depositors first. They earn a share of borrower interest for it, bad debt is paid by auctioning their deposits, and they wait 17 days to withdraw.",
+    url: "https://docs.blend.capital/users/backstopping",
+  },
+  {
+    label: "Who sets risk",
+    value: "Each pool's own admin picks its oracle and collateral factors. The YieldBlox loss came from one pool's oracle choice, not from Blend's contracts.",
+    url: "https://docs.blend.capital/pool-creators/selecting-an-oracle",
+  },
+];
+
 const YIELDBLOX: Incident = {
   date: "2026-02-22",
   scope: "pool",
@@ -56,12 +71,16 @@ const YIELDBLOX: Incident = {
   url: "https://rekt.news/yieldblox-rekt",
 };
 
+/** When these records were last checked against their sources. */
+export const PROTOCOLS_REVIEWED = "2026-12-23";
+
 export const PROTOCOLS: Record<string, ProtocolProfile> = {
   "Blend v2": {
     name: "Blend v2",
     live: "2025-04",
     audits: BLEND_AUDITS,
     incidents: [YIELDBLOX],
+    facts: BLEND_FACTS,
     site: "https://www.blend.capital",
     logo: "/protocols/blend.jpg",
   },
@@ -70,17 +89,45 @@ export const PROTOCOLS: Record<string, ProtocolProfile> = {
     live: "2025-09",
     audits: BLEND_AUDITS,
     incidents: [YIELDBLOX],
+    facts: BLEND_FACTS,
     site: "https://www.blend.capital",
     logo: "/protocols/blend.jpg",
   },
   "Templar Precept": {
     name: "Templar Precept",
-    live: "2026-04",
+    live: "2026-10",
     forkOf: "Blend v2",
     audits: [
-      { by: "Halborn, Templar Soroban vault", when: "2026", url: "https://www.halborn.com/audits/templar-protocol/smart-contract-assessment-0669c5" },
+      {
+        by: "Guardian, review of the Precept fork",
+        when: "Oct 2026",
+        url: "https://github.com/Templar-Protocol/precept/blob/main/docs/security.md",
+      },
+      {
+        by: "Machine-checked proofs of seven safety invariants (Kani, Certora, Verus)",
+        when: "2026",
+        formal: true,
+        url: "https://github.com/Templar-Protocol/precept/blob/main/VERIFICATION.md",
+      },
     ],
     incidents: [],
+    facts: [
+      {
+        label: "Who takes a loss",
+        value: "Lenders of the reserve, pro rata, in the same transaction. There is no insurance fund, and the backstop contract holds nothing for the pool.",
+        url: "https://github.com/Templar-Protocol/precept/blob/main/docs/lending-economics.md",
+      },
+      {
+        label: "Official markets",
+        value: "None listed yet. Templar's registry records what it has deployed, not what is official.",
+        url: "https://github.com/Templar-Protocol/precept/blob/main/docs/official-markets.md",
+      },
+      {
+        label: "Prices",
+        value: "A proxy needs three or more independent sources per asset and returns their low-middle median. The pool's adapter has no owner and cannot be upgraded.",
+        url: "https://github.com/Templar-Protocol/precept/blob/main/docs/lending-economics.md",
+      },
+    ],
     site: "https://www.templarfi.org",
     logo: "/protocols/templar.jpg",
   },
