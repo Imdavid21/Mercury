@@ -128,29 +128,39 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     return secret;
   }, []);
 
-  const loadPasskeyKit = useCallback(
-    async (fundFees = false) => {
-      if (passkeyKit.current) {
-        if (fundFees) await feeSecret(true);
-        return passkeyKit.current;
-      }
-      const deployerSecret = await feeSecret(fundFees);
-      const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
-      passkeyKit.current = new SmartAccountKit({
-        rpcUrl: TESTNET_RPC,
-        networkPassphrase: TESTNET_PASSPHRASE,
-        accountWasmHash: PASSKEY.accountWasmHash,
-        webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
-        deployerSecret,
-        indexerUrl: false,
-        storage: new IndexedDBStorage(),
-        rpName: "Mercury",
-        timeoutInSeconds: 60,
-      });
-      return passkeyKit.current;
-    },
-    [feeSecret],
-  );
+  /**
+   * The passkey kit. An account's address comes from its passkey and nothing else, so a passkey synced to another
+   * device opens the same account there. The kit's shared deployer only signs that address into being. It never
+   * pays: this browser's own fee account sources and pays for every transaction.
+   */
+  const loadPasskeyKit = useCallback(async () => {
+    if (passkeyKit.current) return passkeyKit.current;
+    const { SmartAccountKit, IndexedDBStorage } = await import("smart-account-kit");
+    const kit = new SmartAccountKit({
+      rpcUrl: TESTNET_RPC,
+      networkPassphrase: TESTNET_PASSPHRASE,
+      accountWasmHash: PASSKEY.accountWasmHash,
+      webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
+      indexerUrl: false,
+      storage: new IndexedDBStorage(),
+      rpName: "Mercury",
+      timeoutInSeconds: 60,
+    });
+    (kit as AnyKit).relayer = {
+      isConfigured: true,
+      send: async (func: string, auth: string[]) => {
+        try {
+          const { payFees } = await import("@/lib/passkey-fees");
+          return { success: true, hash: await payFees(await feeSecret(false), func, auth) };
+        } catch (e) {
+          return { success: false, error: (e as Error).message };
+        }
+      },
+      sendXdr: async () => ({ success: false, error: "Not used" }),
+    };
+    passkeyKit.current = kit;
+    return passkeyKit.current;
+  }, [feeSecret]);
 
   const loadWalletsKit = useCallback(async () => {
     const [{ StellarWalletsKit }, { defaultModules }] = await Promise.all([
@@ -235,7 +245,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     guard(async () => {
       if (typeof window.PublicKeyCredential !== "function") throw new Error(NO_WEBAUTHN);
       // The fee account is filled first, so a passkey is never made for an account that cannot be deployed.
-      const kit = await loadPasskeyKit(true);
+      await feeSecret(true);
+      const kit = await loadPasskeyKit();
       const r = await kit.createWallet("Mercury", `Mercury account ${new Date().toISOString().slice(0, 10)}`, {
         autoSubmit: true,
       });
@@ -255,8 +266,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     guard(async () => {
       if (typeof window.PublicKeyCredential !== "function") throw new Error(NO_WEBAUTHN);
       const kit = await loadPasskeyKit();
-      const r = await kit.connectWallet({ prompt: true });
+      let r: { contractId?: string } | null = null;
+      try {
+        r = await kit.connectWallet({ prompt: true });
+      } catch (e) {
+        const id = /not found on-chain for credential ([\w-]+)/.exec((e as Error)?.message ?? "")?.[1];
+        if (!id) throw e;
+        // The passkey is real but its account never reached the chain. If this browser made it, finish the job.
+        const pending = (await kit.credentials.getPending().catch(() => [])) as { credentialId: string }[];
+        if (pending.some((c) => c.credentialId === id)) {
+          await feeSecret(true);
+          const d = await kit.credentials.deploy(id, { autoSubmit: true }).catch(() => null);
+          if (d?.submitResult?.success) r = { contractId: d.contractId };
+        }
+        if (!r) {
+          store.set(HAS_PASSKEY, "");
+          throw new Error("That passkey is left over from a sign-up that never finished, so there is no account behind it. Create a new one with a passkey.");
+        }
+      }
       if (!r?.contractId) throw new Error("No Mercury account was found for that passkey. Create one instead.");
+      store.set(HAS_PASSKEY, "1");
       remember({ kind: "passkey", address: r.contractId });
     });
 
@@ -341,7 +370,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             throw new Error("Your passkey session ended. Sign in again.");
           }
         }
-        const client = await clientFor(contractId, kit.deployerPublicKey);
+        const { Keypair } = await import("@stellar/stellar-sdk");
+        // The fee account sources the transaction. The passkey authorizes the call inside it.
+        const client = await clientFor(contractId, Keypair.fromSecret(await feeSecret(false)).publicKey());
         const tx = await client[method](args);
         const r = await kit.signAndSubmit(tx);
         if (!r?.success) throw new Error(r?.error ?? "The transaction failed.");
@@ -361,7 +392,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       });
       return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
     },
-    [session, callWithKey, clientFor, loadPasskeyKit, loadWalletsKit],
+    [session, callWithKey, clientFor, feeSecret, loadPasskeyKit, loadWalletsKit],
   );
 
   const fund = useCallback(

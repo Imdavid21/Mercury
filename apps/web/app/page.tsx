@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
-import { BuildOnIt } from "@/components/home/build";
 import { MercuryHero } from "@/components/home/mercury-hero";
-import { Findings } from "@/components/home/findings";
 import { GradeMark } from "@/components/grade";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
@@ -36,13 +34,9 @@ export default async function Home() {
   const markets = live?.markets ?? [];
   const byId = new Map(markets.map((m) => [m.id, m]));
   const supplied = markets.reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
-  const igUsd = markets.filter((m) => m.gradeIndex >= 4).reduce((a, m) => a + m.inputs.market.suppliedUsd, 0);
-  const igApy = igUsd > 0 ? markets.filter((m) => m.gradeIndex >= 4).reduce((a, m) => a + m.inputs.market.supplyApy * m.inputs.market.suppliedUsd, 0) / igUsd : null;
   const assets = PROFILES.map(rateAsset).sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score);
 
   const last = history.actions.find((a) => byId.has(a.pool));
-
-  const best = assets.filter((a) => a.eligible)[0];
 
   return (
     <>
@@ -131,41 +125,6 @@ export default async function Home() {
           </p>
         )}
       </section>
-
-      {markets.length > 0 && (
-        <section className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
-          <h2 className="display mb-6 text-[32px] sm:text-[40px]">What the last read found</h2>
-          <Findings markets={markets} />
-        </section>
-      )}
-
-      <section className="mx-auto mt-16 max-w-[1240px] px-5 sm:px-8">
-        <h2 className="display mb-6 text-[32px] sm:text-[40px]">What a grade does</h2>
-      </section>
-      <section className="mx-auto grid max-w-[1240px] gap-6 px-5 sm:px-8 md:grid-cols-2">
-        <div className="card flex flex-col items-start p-7 sm:p-8">
-          <h3 className="text-[24px] font-bold tracking-[-0.03em]">Vaults that hold a grade floor</h3>
-          <p className="figure mt-6 text-[40px] leading-none text-brand">{igApy === null ? "0.00%" : fmtPct(igApy)}</p>
-          <p className="mt-3 text-fg-2">Mainnet supply APY today across live markets rated BBB or better. The vaults themselves run on testnet.</p>
-          <Link href="/earn" className="btn btn-secondary btn-sm mt-7">
-            Open Earn
-          </Link>
-        </div>
-        <div className="card flex flex-col items-start p-7 sm:p-8">
-          <h3 className="text-[24px] font-bold tracking-[-0.03em]">Loans sized by grade</h3>
-          <p className="figure mt-6 text-[40px] leading-none text-brand">{best ? `${Math.round(best.ltv * 100)}%` : "0%"}</p>
-          <p className="mt-3 text-fg-2">
-            {best ? `Borrow limit against ${best.symbol}, rated ${best.grade}. A downgrade lowers it at once.` : "No collateral is accepted right now."}
-          </p>
-          <Link href="/borrow" className="btn btn-secondary btn-sm mt-7">
-            Open Borrow
-          </Link>
-        </div>
-      </section>
-
-      <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6 px-5 sm:px-8">
-        <BuildOnIt />
-      </div>
     </>
   );
 }

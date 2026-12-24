@@ -81,7 +81,7 @@ export function SignInDialog() {
                   title={busy("passkey") ? "Waiting for your device…" : "Create an account with a passkey"}
                   note="Face ID, fingerprint or PIN. No seed phrase, nothing to install."
                 />
-                <Choice disabled={w.busy} onClick={go("passkey", w.usePasskey)} title="Sign in with a passkey" note="For an account made in this browser." />
+                <Choice disabled={w.busy} onClick={go("passkey", w.usePasskey)} title="Sign in with a passkey" note="On this device or any other your passkey syncs to." />
               </>
             )}
             <Choice
@@ -101,7 +101,7 @@ export function SignInDialog() {
 
           {w.error && (
             <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
-              {noAccount ? "No account in this browser uses that passkey. Create one with a passkey above." : w.error}
+              {noAccount ? "No account uses that passkey. Create one with a passkey above." : w.error}
             </p>
           )}
 

@@ -34,4 +34,37 @@ test("a passkey account borrows, repays, deposits and withdraws", async ({ page 
   await page.goto("/borrow");
   await page.getByRole("button", { name: "Continue with a passkey" }).click();
   await expect.poll(session, { timeout: 60_000 }).toBe(address);
+
+  // Another device the passkey synced to: nothing of Mercury's is stored there, only the passkey.
+  await page.evaluate(async () => {
+    localStorage.clear();
+    for (const d of await indexedDB.databases()) if (d.name) indexedDB.deleteDatabase(d.name);
+  });
+  await page.goto("/earn");
+  await page.getByRole("button", { name: "More ways to sign in" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Sign in with a passkey/ }).click();
+  await expect.poll(session, { timeout: 90_000 }).toBe(address);
+  await vaultFlow(page);
+});
+
+test("a passkey with no account behind it says what to do", async ({ page }) => {
+  await virtualPasskey(page);
+  await page.goto("/borrow");
+  // A passkey left over from a sign-up that never reached the chain.
+  await page.evaluate(() =>
+    navigator.credentials.create({
+      publicKey: {
+        challenge: new Uint8Array(32),
+        rp: { name: "Mercury" },
+        user: { id: new Uint8Array(16), name: "left over", displayName: "left over" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "More ways to sign in" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Sign in with a passkey/ }).click();
+  await expect(dialog.getByRole("alert")).toContainText("sign-up that never finished", { timeout: 60_000 });
+  await expect(dialog.getByRole("alert")).not.toContainText("on-chain");
 });
