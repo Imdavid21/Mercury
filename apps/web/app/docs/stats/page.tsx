@@ -106,7 +106,7 @@ function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
         <b className="font-semibold text-fg">
           {whole(s.accounts.simulated)} of {whole(s.accounts.total)} accounts are our own test bots.
         </b>{" "}
-        We run them day and night, at a random pace, to put the contracts under load. They made {whole(s.transactions.simulated)} of the {whole(s.transactions.total)} transactions.
+        We ran them on 24 December 2026 to put the contracts under load, and that test is over. They made {whole(s.transactions.simulated)} of the {whole(s.transactions.total)} transactions.
         {others > 0 && ` The other ${whole(others)} ${others === 1 ? "account is a visitor or one" : "accounts are visitors and some"} of our automated checks.`}
       </p>
       <Figures

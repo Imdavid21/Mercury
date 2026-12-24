@@ -43,7 +43,7 @@ pnpm judge    # checks the claims in this file against Stellar testnet
 | Grade publishing | One keeper key signs every grade. It needs `KEEPER_SECRET` in the host or in GitHub Actions. While it is not running, no new grades reach the contract and vaults stop lending after a day. The desk accepts asset grades for 30 days. |
 | Demo account | A testnet key kept in your browser, funded by friendbot. |
 | Passkey account | A real OpenZeppelin smart account. A second testnet key in the browser pays its fees, where mainnet would use a relayer. One approval opens an hour without prompts: a temporary key that the Session Guard contract holds to Mercury's own contracts. |
-| Testnet activity | **Mostly our own bots.** A workflow opens accounts and uses the contracts at a random pace until the deadline, to load test them. [Stats](https://mercury-ten-brown.vercel.app/docs/stats) counts them apart from everyone else, and every bot address is listed on the `stats` branch. They are not users. |
+| Testnet activity | **Mostly our own bots.** We load tested the contracts on 24 December 2026 with accounts of our own. The test is over. [Stats](https://mercury-ten-brown.vercel.app/docs/stats) counts them apart from everyone else, and every bot address is listed on the `stats` branch. They are not users. |
 | YieldBlox replay | A reconstruction. Inputs the public record leaves out are swept over 108 combinations. |
 
 The full list of privileged roles, limits and dependencies is on the app's `/docs/risk` page.

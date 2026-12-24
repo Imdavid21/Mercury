@@ -1,86 +1,52 @@
 name: Bots
 
-# Our own accounts using the testnet products around the clock, at a random pace, until END.
+# A load test: our own accounts using the testnet products. It ran on 24 December 2026 and is over.
 #
-# Each shift opens a random number of fresh accounts for four to five hours, then starts the next shift. GitHub's
-# schedule runs hours late, so it is only the backup. One shift runs at a time.
-#
-# Every account opened is listed in simulated.testnet.json, and the stats page counts them apart from everyone else.
-# The totals go to the "stats" branch, which the site reads, so nothing has to be redeployed.
-# To stop: Actions, Bots, "Disable workflow", then cancel the shift that is running.
+# Started by hand it only counts again, unless it is given a number of accounts to open. Every account opened is
+# listed in simulated.testnet.json, and the stats page counts them apart from everyone else. The totals go to the
+# "stats" branch, which the site reads.
 on:
   push:
     branches: [main]
     paths: [".github/workflows/bots.yml"]
-  schedule:
-    - cron: "17 */2 * * *"
   workflow_dispatch:
+    inputs:
+      accounts:
+        description: "Accounts to open. 0 only counts."
+        default: "0"
+      minutes:
+        description: "Minutes to run"
+        default: "30"
 
 concurrency:
   group: bots
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: write
-  actions: write
-
-env:
-  # The hackathon's deadline.
-  END: "2026-12-29T20:00:00Z"
 
 jobs:
-  shift:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - name: How long is left?
-        id: left
-        run: |
-          left=$(( ($(date -d "$END" +%s) - $(date +%s)) / 60 ))
-          minutes=$(( 240 + RANDOM % 61 ))
-          [ "$left" -lt "$minutes" ] && minutes=$left
-          echo "accounts=$(( 18 + RANDOM % 23 ))" >> "$GITHUB_OUTPUT"
-          echo "minutes=$minutes" >> "$GITHUB_OUTPUT"
-          [ "$left" -gt 20 ] && echo "go=true" >> "$GITHUB_OUTPUT" || echo "The bots have stopped for good."
       - uses: actions/checkout@v4
-        if: steps.left.outputs.go
-        with:
-          ref: main
       - uses: pnpm/action-setup@v4
-        if: steps.left.outputs.go
       - uses: actions/setup-node@v4
-        if: steps.left.outputs.go
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        if: steps.left.outputs.go
+      - run: bash scripts/bot-stats.sh fetch
       - name: Use Mercury
-        id: use
-        if: steps.left.outputs.go
+        if: inputs.accounts && inputs.accounts != '0'
         env:
           LIVE: "1"
-          ACCOUNTS: ${{ steps.left.outputs.accounts }}
-          MINUTES: ${{ steps.left.outputs.minutes }}
+          ACCOUNTS: ${{ inputs.accounts }}
+          MINUTES: ${{ inputs.minutes }}
           PAUSE: "240"
-          SEED: ${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          bash scripts/bot-stats.sh fetch
-          # The list of accounts is written before any of them is opened, so no count can miss them.
-          (sleep 240; while true; do bash scripts/bot-stats.sh publish || echo "::warning::This count failed."; sleep 600; done) &
-          counting=$!
-          code=0
-          pnpm --filter web simulate || code=$?
-          kill $counting || true
-          sleep 20
-          bash scripts/bot-stats.sh publish
-          exit $code
-      - name: Start the next shift
-        if: always() && steps.left.outputs.go
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # After a failure, leave a gap rather than trying over and over.
-          [ "${{ steps.use.outcome }}" = success ] || sleep 900
-          sleep $(( RANDOM % 240 ))
-          gh workflow run bots.yml --ref main -R "$GITHUB_REPOSITORY"
+          SEED: ${{ github.run_id }}
+        run: pnpm --filter web simulate
+      - name: Count and publish
+        if: ${{ !cancelled() }}
+        run: sleep 20 && bash scripts/bot-stats.sh publish
