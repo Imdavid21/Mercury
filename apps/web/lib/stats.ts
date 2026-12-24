@@ -1,76 +1,99 @@
-import raw from "./stats.testnet.json";
-import { TESTNET } from "./testnet";
+/** What happened on Mercury's testnet contracts, added up from the events those contracts emit. */
 
-export type StatAction = "deposit" | "withdraw" | "post" | "take_back" | "borrow" | "repay" | "lend" | "claim";
-/** A total, and how much of it came from accounts Mercury runs itself. */
-export interface Share {
-  total: number;
-  simulated: number;
-}
-export interface HourStat {
-  t: number;
-  count: number;
-  usd: number;
-}
+export const ACTIONS = ["deposit", "withdraw", "post", "take_back", "borrow", "repay", "lend", "claim"] as const;
+export type Action = (typeof ACTIONS)[number];
+export type Venue = "vault" | "desk" | "pool" | "token";
 
-/** Use of the testnet contracts, counted from their events and committed as lib/stats.testnet.json. Times are in ms. */
-export interface TestnetStats {
+export interface Stats {
   generatedAt: number;
-  /** The deployment these events belong to, as in deployments.testnet.json. */
   deployedAt: string;
   fromLedger: number;
   toLedger: number;
-  accounts: Share;
-  transactions: Share;
-  volumeUsd: Share;
-  byAction: { action: StatAction; count: number; usd: number }[];
-  byHour: HourStat[];
+  accounts: { total: number; simulated: number };
+  /** Transactions, each counted once however many things it did. */
+  transactions: { total: number; simulated: number };
+  /** Every amount moved, added up. Faucet claims are left out. */
+  volumeUsd: { total: number; simulated: number };
+  byAction: { action: Action; count: number; usd: number }[];
+  byHour: { t: number; count: number; usd: number }[];
   byVenue: { name: string; address: string; count: number; usd: number }[];
   latest: { hash: string; t: number; action: string; usd: number; account: string }[];
 }
 
-/** The last count, or null when nothing has been counted. `old` is true when the contracts were redeployed since. */
-export function getStats(from: TestnetStats = raw as TestnetStats, deployedAt = TESTNET.deployedAt): { stats: TestnetStats; old: boolean } | null {
-  if (!from.generatedAt || !from.transactions.total) return null;
-  return { stats: from, old: from.deployedAt !== deployedAt };
+const NAMES: Record<Venue, Record<string, Action>> = {
+  vault: { deposit: "deposit", withdraw: "withdraw" },
+  // Someone who pays down another account's loan is repaying it, whatever they receive for it.
+  desk: { lend: "lend", redeem: "withdraw", post: "post", unpost: "take_back", borrow: "borrow", repay: "repay", liquidate: "repay" },
+  pool: { supply: "lend", withdraw: "withdraw", supply_collateral: "post", withdraw_collateral: "take_back", borrow: "borrow", repay: "repay" },
+  token: { claim: "claim" },
+};
+
+export interface Read {
+  action: Action;
+  account: string;
+  /** The token that moved. Null means the venue's own USDC. */
+  asset: string | null;
+  /** Units with 7 decimals. */
+  units: bigint;
 }
 
-const ACTION: Record<StatAction, string> = {
-  deposit: "Deposit in a vault",
-  withdraw: "Withdraw",
-  post: "Add collateral",
-  take_back: "Take back collateral",
-  borrow: "Borrow",
-  repay: "Repay",
-  lend: "Lend",
-  claim: "Claim test tokens",
-};
-export const actionName = (a: string) => ACTION[a as StatAction] ?? a.replace(/_/g, " ");
+/** One contract event as an action, or null when it is not something an account did. */
+export function readEvent(venue: Venue, topics: unknown[], value: unknown): Read | null {
+  const name = String(topics[0]);
+  const action = Object.hasOwn(NAMES[venue], name) ? NAMES[venue][name] : undefined;
+  if (!action) return null;
+  // Blend names the asset first and the account second. Everything else names the account first.
+  const account = venue === "pool" ? topics[2] : topics[1];
+  const asset = venue === "pool" ? topics[1] : name === "post" || name === "unpost" ? topics[2] : null;
+  // Some events carry (amount, shares). The amount always comes first.
+  const units = Array.isArray(value) ? value[0] : value;
+  if (typeof account !== "string" || typeof units !== "bigint" || units < 0n) return null;
+  if (asset !== null && typeof asset !== "string") return null;
+  return { action, account, asset, units };
+}
+
+export interface Done {
+  /** The event's id, which sorts in chain order. */
+  id: string;
+  hash: string;
+  t: number;
+  venue: string;
+  action: Action;
+  account: string;
+  usd: number;
+}
 
 const HOUR = 3_600_000;
-const STEPS = [1, 2, 3, 6, 12, 24];
+const cents = (n: number) => Math.round(n * 100) / 100;
 
-/** Hours with nothing in them count as zero, and long spans are grouped so there are never more than `max` columns. */
-export function columns(byHour: HourStat[], max = 48): { step: number; cols: HourStat[] } {
-  if (!byHour.length) return { step: 1, cols: [] };
-  const first = Math.min(...byHour.map((h) => h.t));
-  const last = Math.max(...byHour.map((h) => h.t));
-  const count = (step: number) => Math.floor(last / (step * HOUR)) - Math.floor(first / (step * HOUR)) + 1;
-  const step = STEPS.find((s) => count(s) <= max) ?? Math.ceil((last - first) / HOUR / (max - 1) / 24) * 24;
-  const width = step * HOUR;
-  const start = Math.floor(first / width);
-  const cols = Array.from({ length: count(step) }, (_, i) => ({ t: (start + i) * width, count: 0, usd: 0 }));
-  for (const h of byHour) {
-    const c = cols[Math.floor(h.t / width) - start];
-    c.count += h.count;
-    c.usd += h.usd;
-  }
-  return { step, cols };
-}
-
-/** The top of an axis: the next round number, always even so its middle is whole. */
-export function axisTop(value: number) {
-  if (value <= 2) return 2;
-  const unit = 10 ** Math.floor(Math.log10(value));
-  return ([1, 2, 4, 6, 8, 10].find((k) => k * unit >= value) ?? 10) * unit;
+export function addUp(
+  done: Done[],
+  simulated: ReadonlySet<string>,
+  venues: { name: string; address: string }[],
+  meta: Pick<Stats, "generatedAt" | "deployedAt" | "fromLedger" | "toLedger">,
+): Stats {
+  const usd = (rows: Done[]) => cents(rows.reduce((n, r) => n + (r.action === "claim" ? 0 : r.usd), 0));
+  const txs = (rows: Done[]) => new Set(rows.map((r) => r.hash)).size;
+  const people = (rows: Done[]) => new Set(rows.map((r) => r.account)).size;
+  const made = done.filter((d) => simulated.has(d.account));
+  const hours = Map.groupBy(done, (d) => Math.floor(d.t / HOUR) * HOUR);
+  return {
+    ...meta,
+    accounts: { total: people(done), simulated: people(made) },
+    transactions: { total: txs(done), simulated: txs(made) },
+    volumeUsd: { total: usd(done), simulated: usd(made) },
+    byAction: ACTIONS.map((action) => {
+      const rows = done.filter((d) => d.action === action);
+      return { action, count: rows.length, usd: usd(rows) };
+    }),
+    byHour: [...hours].sort(([a], [b]) => a - b).map(([t, rows]) => ({ t, count: txs(rows), usd: usd(rows) })),
+    byVenue: venues.map(({ name, address }) => {
+      const rows = done.filter((d) => d.venue === address);
+      return { name, address, count: rows.length, usd: usd(rows) };
+    }),
+    latest: [...done]
+      .sort((a, b) => b.t - a.t || (a.id < b.id ? 1 : -1))
+      .slice(0, 20)
+      .map((d) => ({ hash: d.hash, t: d.t, action: d.action, usd: d.action === "claim" ? 0 : cents(d.usd), account: d.account })),
+  };
 }

@@ -12,7 +12,9 @@
     "snapshot": "node --conditions=react-server --import tsx scripts/snapshot.ts",
     "keeper": "node --conditions=react-server --import tsx scripts/keeper.ts",
     "judge": "node --conditions=react-server --import tsx scripts/judge.ts",
-    "routes": "node --conditions=react-server --import tsx scripts/routes.ts"
+    "routes": "node --conditions=react-server --import tsx scripts/routes.ts",
+    "simulate": "node --conditions=react-server --import tsx scripts/simulate.ts",
+    "stats": "node --conditions=react-server --import tsx scripts/stats.ts"
   },
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",

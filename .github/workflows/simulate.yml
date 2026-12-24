@@ -1,0 +1,59 @@
+name: Simulate use
+
+# Many testnet accounts use Mercury at once, then the totals are read back from the contracts' own events.
+# The accounts are listed in apps/web/lib/simulated.testnet.json so nobody mistakes them for people.
+on:
+  workflow_dispatch:
+    inputs:
+      accounts:
+        description: "Accounts to open. 0 only refreshes the totals."
+        default: "120"
+      minutes:
+        description: "Minutes to run"
+        default: "20"
+      seed:
+        description: "Seed for who does what"
+        default: "mercury"
+  push:
+    branches: ["wip/sim"]
+    paths: ["apps/web/scripts/simulate.ts", "apps/web/scripts/stats.ts", ".github/workflows/simulate.yml"]
+
+concurrency:
+  group: simulate
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Use Mercury
+        if: github.event_name == 'push' || inputs.accounts != '0'
+        env:
+          ACCOUNTS: ${{ inputs.accounts || '120' }}
+          MINUTES: ${{ inputs.minutes || '5' }}
+          SEED: ${{ inputs.seed || 'mercury' }}
+        run: pnpm --filter web simulate
+      - name: Read the totals from the chain
+        if: ${{ !cancelled() }}
+        run: sleep 20 && pnpm --filter web stats
+      - name: Commit the totals
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/lib/*.testnet.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Testnet totals $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
