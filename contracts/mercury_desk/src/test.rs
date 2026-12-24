@@ -206,7 +206,7 @@ fn paying_in_full_survives_interest_on_the_way() {
         let before = s.usdc.balance(&b);
         let owed = s.desk.debt_of(&b);
         assert_eq!(s.desk.repay(&b, &b, &offer), owed);
-        signed.push(std::format!("{:?}", s.env.auths()));
+        signed.push(s.env.auths());
         assert_eq!(s.desk.debt_of(&b), 0);
         assert_eq!(s.usdc.balance(&b), before - owed);
         if signed.len() == 1 {
