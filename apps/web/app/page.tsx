@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
-import { Guess } from "@/components/home/guess";
-import { Statement } from "@/components/home/statement";
 import { LiquidMark } from "@/components/home/liquid-mark";
+import { Protocols } from "@/components/home/protocols";
 import { ByNetwork } from "@/components/network";
 import { BoardInfo } from "@/components/board-info";
 import { RatingsBoard } from "@/components/ratings-board";
@@ -14,7 +13,6 @@ import { getHistory } from "@/lib/history";
 import { getLive } from "@/lib/live";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { PROTOCOLS } from "@/lib/rater/protocols";
-import { guessable, passesVaults, plainFacts } from "@/lib/plain";
 import { getTestnetSnapshot } from "@/lib/rater/blend";
 import { soft } from "@/lib/soft";
 import { txUrl } from "@/lib/testnet";
@@ -68,34 +66,21 @@ export default async function Home() {
               Borrow
             </Link>
           </div>
+          <div className="mt-8 sm:mt-12">
+            <Protocols
+              logos={Object.values(PROTOCOLS)
+                .filter((p, i, all) => all.findIndex((x) => x.logo === p.logo) === i)
+                .map((p) => ({ src: p.logo, name: p.name.replace(/ [vV][\d.]+$/, "") }))}
+            />
+          </div>
         </div>
       </section>
-
-      <Statement
-        text="Know before you lend."
-        logos={Object.values(PROTOCOLS)
-          .filter((p, i, all) => all.findIndex((x) => x.logo === p.logo) === i)
-          .map((p) => ({ src: p.logo, name: p.name.replace(/ [vV][\d.]+$/, "") }))}
-      />
-      <Guess
-        cards={guessable(snap?.markets ?? []).map((m) => ({
-          id: m.id,
-          name: displayName(m.inputs.poolName),
-          protocol: m.inputs.protocol,
-          symbols: toRow(m).symbols,
-          apy: fmtPct(m.inputs.market.supplyApy),
-          size: fmtUsd(m.inputs.market.suppliedUsd),
-          grade: m.grade,
-          passes: passesVaults(m.grade),
-          facts: plainFacts(m),
-        }))}
-      />
 
       <ByNetwork
         mainnet={
           <>
       {markets.length > 0 && (
-        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-28 sm:grid-cols-4 lg:pt-44 sm:px-8">
+        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-16 sm:grid-cols-4 sm:px-8 lg:pt-24">
           {[
             { k: live?.routes ? "Live markets" : "Open markets", v: String(markets.length) },
             { k: "USDC supplied in them", v: fmtUsd(supplied) },

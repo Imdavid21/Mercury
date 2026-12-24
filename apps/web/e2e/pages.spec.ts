@@ -37,23 +37,12 @@ test.describe("Markets", () => {
     await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   });
 
-  test("the guessing game answers, reveals the grade and keeps score", async ({ page }) => {
+  test("the hero names the protocols and leads straight to the markets", async ({ page }) => {
     await page.goto("/");
-    const game = page.getByRole("region", { name: "Would you lend here?" });
-    await expect(async () => {
-      await game.getByRole("button", { name: "Yes", exact: true }).click({ timeout: 2000 });
-      await expect(game.getByRole("button", { name: /Next one|See how you did/ })).toBeVisible({ timeout: 2000 });
-    }).toPass();
-    await expect(game.getByRole("status")).not.toBeEmpty();
-    for (let i = 0; i < 6; i++) {
-      const last = await game.getByRole("button", { name: "See how you did" }).count();
-      await game.getByRole("button", { name: /Next one|See how you did/ }).click();
-      if (last) break;
-      await game.getByRole("button", { name: "No", exact: true }).click();
-    }
-    await expect(game.getByText(/You and Mercury agree on/)).toBeVisible();
-    await game.getByRole("button", { name: "Play again" }).click();
-    await expect(game.getByRole("button", { name: "Yes", exact: true })).toBeVisible();
+    const logos = page.getByRole("region", { name: "Mercury" }).getByRole("list", { name: "Protocols Mercury reads" });
+    expect(await logos.getByRole("listitem").count()).toBeGreaterThanOrEqual(5);
+    await expect(page.getByRole("heading", { name: /^(Live|Open) markets$/ })).toBeVisible();
+    await expect(page.getByText("Would you lend here?")).toHaveCount(0);
   });
 
   test("issuer icons load through our own route", async ({ page }) => {
