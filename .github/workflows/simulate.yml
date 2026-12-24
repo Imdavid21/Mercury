@@ -38,7 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Use Mercury
-        if: inputs.accounts != '0'
+        if: github.event_name == 'push' || inputs.accounts != '0'
         env:
           ACCOUNTS: ${{ inputs.accounts || '120' }}
           MINUTES: ${{ inputs.minutes || '15' }}
@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/lib/simulated.testnet.json apps/web/lib/stats.testnet.json
+          git add apps/web/lib/*.testnet.json
           git diff --cached --quiet && exit 0
           git commit -m "Testnet totals $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase origin "$GITHUB_REF_NAME"
