@@ -1,0 +1,251 @@
+{
+ "generatedAt": 1798103680509,
+ "deployedAt": "2026-12-24T07:40:56.356Z",
+ "fromLedger": 6414918,
+ "toLedger": 6416004,
+ "accounts": {
+  "total": 154,
+  "simulated": 120
+ },
+ "transactions": {
+  "total": 10680,
+  "simulated": 10276
+ },
+ "volumeUsd": {
+  "total": 3631523.35,
+  "simulated": 3612516.83
+ },
+ "byAction": [
+  {
+   "action": "deposit",
+   "count": 2252,
+   "usd": 773972.12
+  },
+  {
+   "action": "withdraw",
+   "count": 2856,
+   "usd": 1016163.48
+  },
+  {
+   "action": "post",
+   "count": 959,
+   "usd": 437777.1
+  },
+  {
+   "action": "take_back",
+   "count": 779,
+   "usd": 380249.78
+  },
+  {
+   "action": "borrow",
+   "count": 1351,
+   "usd": 365265.35
+  },
+  {
+   "action": "repay",
+   "count": 1598,
+   "usd": 332845.36
+  },
+  {
+   "action": "lend",
+   "count": 915,
+   "usd": 325250.17
+  },
+  {
+   "action": "claim",
+   "count": 0,
+   "usd": 0
+  }
+ ],
+ "byHour": [
+  {
+   "t": 1798095600000,
+   "count": 47,
+   "usd": 4588.41
+  },
+  {
+   "t": 1798099200000,
+   "count": 716,
+   "usd": 201069.86
+  },
+  {
+   "t": 1798102800000,
+   "count": 9917,
+   "usd": 3425865.08
+  }
+ ],
+ "byVenue": [
+  {
+   "name": "Prime vault",
+   "address": "CD6IBFFA6HO2CGOP377NVAMWIBQT6SLS7F2GT45HER24SVASQGBNUNZX",
+   "count": 1416,
+   "usd": 524668.74
+  },
+  {
+   "name": "Core vault",
+   "address": "CCBY7MUIOKOPRVN5DXC4R6G5UHJETMZLDHLZ3QQRKX3T4HP2MU6LLSAQ",
+   "count": 1466,
+   "usd": 509470.87
+  },
+  {
+   "name": "Yield vault",
+   "address": "CD4VWWK5H25PI2C2GERGFDYWEFKIJQOKNYT7PTVO44GTUTLNG2AGB4OO",
+   "count": 1334,
+   "usd": 455374.1
+  },
+  {
+   "name": "Collateral desk",
+   "address": "CBLYXAJYA3T6P2JAPKXSCKQEQEJHQZAOO3XVOBQFETJM4J7NF5HRTQOK",
+   "count": 4002,
+   "usd": 1067401.88
+  },
+  {
+   "name": "Blend pool",
+   "address": "CD752IWT5X26XWZLQ4Q35GPUDOQJHZ4RYLVZZFV4W2NIXWK46GYGDJZW",
+   "count": 2492,
+   "usd": 1074607.76
+  }
+ ],
+ "latest": [
+  {
+   "hash": "d4b862fac8242a9e13a6c3898d972b0262fdb2b058bf5603b79c0e1ddbd51db2",
+   "t": 1798103639000,
+   "action": "borrow",
+   "usd": 38.51,
+   "account": "GB5RDBVF57WX2HK3MK6RXLPGTRLUUT5VY2S4ELKALD4CVN24UR2UIQJM"
+  },
+  {
+   "hash": "6a0764524212a5f5605606ae7f7d2612bc30df22123df8a5346c961bebb6beb6",
+   "t": 1798103634000,
+   "action": "take_back",
+   "usd": 937.35,
+   "account": "GDF2VQT4M4HL4GRXQXNMF6S5XD6CSLC4X6HMMA4GWXPJYCP5QBJ6GYZS"
+  },
+  {
+   "hash": "e6404f9d4adcb4144611d0aa57f0b14df07c1c5464122716a0f5265fcdd9565a",
+   "t": 1798103634000,
+   "action": "withdraw",
+   "usd": 16.78,
+   "account": "GB6U4L6JCJ7JRMKTGV7POXNCLHULE6ESDLGOJEEZPT6T45KFRDE7LMCG"
+  },
+  {
+   "hash": "98dedc01cf1218ebc0245d02ef9d1f0cd30fd9ef7115f68455160db44a626318",
+   "t": 1798103634000,
+   "action": "lend",
+   "usd": 229.34,
+   "account": "GAZ5M2LF327AAHZSOD5JPRLRQS5XFGFQKG2NDQXL4B7ENCO7ZZZLXERU"
+  },
+  {
+   "hash": "56f06229ec46ef92e628903cb1a230a7a3850327117ef46e5dedb9d2be10027a",
+   "t": 1798103634000,
+   "action": "post",
+   "usd": 61.79,
+   "account": "GB5RDBVF57WX2HK3MK6RXLPGTRLUUT5VY2S4ELKALD4CVN24UR2UIQJM"
+  },
+  {
+   "hash": "cf1f867c4b21b476f6ed32df2992981f782f01847ee71c2324147bddba36aedd",
+   "t": 1798103634000,
+   "action": "withdraw",
+   "usd": 802.19,
+   "account": "GBO3ZQMLITC453BPWF7A4UIN66LWGYSIQ4PQCPJ6JBFGXMZZMQLXEJLW"
+  },
+  {
+   "hash": "7c28269b2b88d241c490ad47ec7b9b40fa9e6e25722efd90a9294e2a0453e173",
+   "t": 1798103634000,
+   "action": "withdraw",
+   "usd": 319.16,
+   "account": "GDNESWPIGMS3DB2L2IGBUX5UOK757I3M4YD4UWOJSCCUIWCQALEWPFRH"
+  },
+  {
+   "hash": "c0c9fe5bfe2fc43dac745fa32d331ea377c76e8148389a8fabbf0c87b25ef361",
+   "t": 1798103634000,
+   "action": "borrow",
+   "usd": 15.73,
+   "account": "GCWQKUWRCIW564H3B4AFLOEY6LATVJZAPUP6ELZZDDUXC2PAWMM5FZIE"
+  },
+  {
+   "hash": "824027ff4983436b2b7864457321bb5255e304ec4008e886b082186702e65eb9",
+   "t": 1798103634000,
+   "action": "deposit",
+   "usd": 828.98,
+   "account": "GDWR57ZBKFH53N5BPBBDMMUO4HZ24NGUQ5EKNPX6RNZLIPKQXOIL3CIH"
+  },
+  {
+   "hash": "92934b00edc967dbac2aeb7ab8318024395d176762209519e8c2460fac320d02",
+   "t": 1798103634000,
+   "action": "borrow",
+   "usd": 368.43,
+   "account": "GB7ZOSNVKV3UXHQNPIPWJFQRO67AQ3EXPIQA7ZLKI2OLXZ3NHNUMKD5S"
+  },
+  {
+   "hash": "092b4086299bd6f453a21a8721b5e87eddce0f890a308519581c3e29d0bf30a3",
+   "t": 1798103634000,
+   "action": "deposit",
+   "usd": 137.74,
+   "account": "GBMVGADCPQZL7MC3P5C62Y4CF2G7AUI6TRKP2TJEG7UL7Q7BCETZQSKG"
+  },
+  {
+   "hash": "acdbe7c21b42635d3ef4cf806a41a20a5c26ea6047b0e2cb4b80988e388d5b61",
+   "t": 1798103634000,
+   "action": "lend",
+   "usd": 893.81,
+   "account": "GDJNDB7UKVIPR2HPGAEKKCVWN75JUSXVRJ2UGYDFONJRRGAED4WNSANY"
+  },
+  {
+   "hash": "fbbc31ac89f56671bd945b866c7de370afdb2e487ade67b1859ad2f7f7b09050",
+   "t": 1798103634000,
+   "action": "repay",
+   "usd": 13.13,
+   "account": "GAGNA34YJZ5P6RKVD7WY2Q6CS4CRG32F3SB77XSBZRXTF6AA7VANIW7F"
+  },
+  {
+   "hash": "e8d0dd16d9de7286a2e2f2e38e0c96d353fab84df03253baf8a62834cff44a94",
+   "t": 1798103634000,
+   "action": "lend",
+   "usd": 318.1,
+   "account": "GCDZUTHAKLD2INNQDBVQMHXTZIAJXMVLCGVL64APXLQUBUHI4WBWIYAL"
+  },
+  {
+   "hash": "5f1373f7c7fcd7ed629fefce365b70cd00516938af1a8a9f32a827c1304179fa",
+   "t": 1798103634000,
+   "action": "withdraw",
+   "usd": 31.14,
+   "account": "GBNMRM62WJW2LIU2SC3FSM2UXQKLY3ZEJDSM5W5YRAROJUIFZPO2RSHA"
+  },
+  {
+   "hash": "54d98b161a66ee81f3af700a46361536a21d4c79f651850094cff93e10c52e4c",
+   "t": 1798103634000,
+   "action": "repay",
+   "usd": 470.78,
+   "account": "GANMPUZ3DJEOUJ37AV7OWTGNXHORO677PS73UYXI4E4WQZ4SC2I6P5NN"
+  },
+  {
+   "hash": "8acd61d00d6defe105e0edac3dfa8536db8088081a2a3265ea85bdcf4b917c8e",
+   "t": 1798103634000,
+   "action": "post",
+   "usd": 410.52,
+   "account": "GAZBHW3XKOBIJZ3DNBBNHD3SMBVWUTSBFXUCNBGQ44WIW2RANWP57AAW"
+  },
+  {
+   "hash": "c7831c56875a44e3d95617bb46aea67e4a5078bc07e94832c179db10cf4860e2",
+   "t": 1798103634000,
+   "action": "deposit",
+   "usd": 447.88,
+   "account": "GBK3KDRWERNT37QTQH2R5L5MQFTWNLX4G6BBLJJWGYUJPYPGFTIPWFL3"
+  },
+  {
+   "hash": "dc9faa92147c30b65d932e5c9c25b3b60440f5aa63a1f57fb1a57373def76c45",
+   "t": 1798103634000,
+   "action": "borrow",
+   "usd": 295.11,
+   "account": "GC57BORLR44X6WATL5237XVCZBUBQVA7AOWNH4ZUQM73KAAAQSYA5KT6"
+  },
+  {
+   "hash": "76702b4db0ad564183b65f1f18467809cd0be4a2116e743b0341bdbf7a3d88a8",
+   "t": 1798103634000,
+   "action": "post",
+   "usd": 4.14,
+   "account": "GABH4KD2LGZJ65M2O76YQZJUVNI4POWPQFXV3S5BULSK7M7GFYC3HPKB"
+  }
+ ]
+}
