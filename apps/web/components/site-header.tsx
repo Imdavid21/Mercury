@@ -3,10 +3,14 @@
 import { Avatar } from "./avatar";
 import { NetworkSwitch } from "./network";
 import * as Menu from "@radix-ui/react-dropdown-menu";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mark } from "./mark";
 import { SESSION_LABEL, useWallet } from "./wallet/wallet";
+
+// Signing code comes with it, so it loads only for people who signed in with a passkey.
+const SessionMenu = dynamic(() => import("./session-menu").then((m) => m.SessionMenu), { ssr: false });
 
 const icon = (d: React.ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -51,6 +55,7 @@ function AccountButton() {
             Copy address
           </Menu.Item>
           <Menu.Separator className="my-1 h-px bg-line" />
+          {w.session.kind === "passkey" && <SessionMenu address={a} />}
           <Menu.Item className="cursor-default rounded-md px-3 py-2 text-bad outline-none data-[highlighted]:bg-fill" onSelect={() => void w.signOut()}>
             Sign out
           </Menu.Item>

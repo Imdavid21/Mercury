@@ -330,6 +330,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     });
 
   const signOut = async () => {
+    void import("@/lib/passkey-session").then((m) => m.endSession());
     if (session?.kind === "passkey" && passkeyKit.current) await passkeyKit.current.disconnect().catch(() => undefined);
     if (session?.kind === "wallet") {
       const kit = await loadWalletsKit().catch(() => null);
@@ -418,7 +419,28 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const { Keypair } = await import("@stellar/stellar-sdk");
         // The fee account sources the transaction. The passkey authorizes the call inside it.
         const client = await clientFor(contractId, Keypair.fromSecret(await feeSecret(false)).publicKey());
+        const sessions = await import("@/lib/passkey-session");
+        let open = sessions.openSession(session.address);
+        if (!open && !sessions.askEveryTime() && sessions.sessionGuard()) {
+          // One approval now, and none for the rest of the hour. If it cannot be opened, the passkey signs as usual.
+          onStage?.("sign");
+          open = await sessions.startSession(kit, session.address).catch((e: Error) => {
+            if (/abort|cancel|NotAllowed/i.test(`${e.name} ${e.message}`)) throw e;
+            console.warn(`[mercury] no session: ${e.message}`);
+            return null;
+          });
+          onStage?.("check");
+        }
         const tx = await client[method](args);
+        if (open) {
+          try {
+            return await sessions.sendWithSession(open, tx, await feeSecret(false), () => onStage?.("send"));
+          } catch (e) {
+            if (!sessions.sessionRefused(e)) throw e;
+            console.warn(`[mercury] session refused: ${(e as Error).message.slice(0, 300)}`);
+            sessions.endSession();
+          }
+        }
         onStage?.("sign");
         sending.current = () => onStage?.("send");
         const r = await kit.signAndSubmit(tx).finally(() => (sending.current = null));

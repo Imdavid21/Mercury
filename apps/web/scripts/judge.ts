@@ -49,6 +49,7 @@ const WASM_OF: [RegExp, string][] = [
   [/Blend adapter$/, "blend_adapter"],
   [/^Collateral desk$/, "mercury_desk"],
   [/^Price Guard$/, "price_guard"],
+  [/^Session guard$/, "session"],
   [/\(mock\)$/, "mock_feed"],
   [/^Test /, "test_usdc"],
   [/^Blend pool$/, "pool"],

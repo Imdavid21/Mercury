@@ -209,6 +209,7 @@ async function main() {
   const ratingsHash = await upload(deployer, mw("mercury_ratings"));
   const vaultHash = await upload(deployer, mw("mercury_vault"));
   const adapterHash = await upload(deployer, mw("blend_adapter"));
+  await deploy(deployer, await upload(deployer, mw("session")), [], "Session guard");
 
   const USDC = await deploy(deployer, usdcHash, [addr(D), str("Mercury Test USDC"), str("USDC")], "Test USDC");
   const blndAsset = new Asset("BLND", issuer.publicKey());

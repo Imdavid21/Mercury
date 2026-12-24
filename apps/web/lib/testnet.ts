@@ -29,6 +29,8 @@ export const vaultId = (label: string) => TESTNET.contracts[label];
 export const usdcId = () => TESTNET.contracts["Test USDC"];
 export const poolId = () => TESTNET.contracts["Blend pool"];
 export const deskId = () => TESTNET.contracts["Collateral desk"];
+/** Holds a passkey account's temporary key to Mercury's own contracts. Absent from deployments made before it. */
+export const sessionGuard = (): string | undefined => TESTNET.contracts["Session guard"];
 export const deskAssets = () => TESTNET.desk?.assets ?? {};
 /** Tokens "Get test funds" hands out, in the order they land. */
 export const fundSymbols = () => ["USDC", ...Object.keys(deskAssets())];
