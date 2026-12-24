@@ -55,8 +55,8 @@ export default async function EarnAndBorrow() {
       <P>The desk reads the grade of the collateral on every action. A grade older than {age} days lends nothing.</P>
       <Table label="Loan limits" head={["Grade", "Borrow up to", "Liquidation line"]} rows={[7, 6, 5, 4].map((g) => [GRADES[g], `${pct(ltv[g])} of value`, `${pct((ltv[g] ?? 0) + buffer)} of value`])} />
       <P>
-        Past the line, anyone can repay up to half the loan and take collateral worth {pct(bonus)} more than they paid. Repaying more than you owe is safe: the
-        contract takes the debt and no more.
+        Past the line, anyone can repay up to half the loan and take collateral worth {pct(bonus)} more than they paid. Repay more than you owe and the rest
+        comes straight back.
       </P>
       <P>
         Collateral is valued by Price Guard, which takes the median of its feeds and refuses to answer when one is stale or they sit more than 1% apart. No price
