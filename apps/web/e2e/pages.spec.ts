@@ -223,8 +223,11 @@ test.describe("Stats", () => {
       await expect(page.locator("#main").getByText("Nothing has been counted yet.")).toBeVisible();
       return;
     }
-    const n = (x: number) => x.toLocaleString("en-US");
-    await expect(page.locator("#main").getByText(`${n(stats.accounts.simulated)} of ${n(stats.accounts.total)} accounts are our own test bots.`)).toBeVisible();
+    // The count moves while the bots run, so hold it to being whole and saying which part is ours.
+    const said = await page.locator("#main").getByText(/^[\d,]+ of [\d,]+ accounts are our own test bots\.$/).innerText();
+    const [ours, all] = (said.match(/[\d,]+/g) ?? []).map((x) => Number(x.replaceAll(",", "")));
+    expect(ours).toBeGreaterThanOrEqual(stats.accounts.simulated);
+    expect(all).toBeGreaterThanOrEqual(ours);
     await expect(page.locator("#main").getByRole("list", { name: "Latest transactions" }).getByRole("link").first()).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
     await expect(page.locator("#main").getByRole("table", { name: /^Use (a minute|an hour|a day|every)/ })).toBeVisible();
   });
