@@ -84,14 +84,14 @@ match RatingsClient::new(&env, &ratings).grade_of(&market, &86_400) {
 
 | Contract | Address |
 | --- | --- |
-| Mercury Ratings | [`CD2JNTHTB6KVJ4PJTQI2XSC4MGHGXE3BCNIO5RTPCFBMIDHHWPTI2ZNJ`](https://stellar.expert/explorer/testnet/contract/CD2JNTHTB6KVJ4PJTQI2XSC4MGHGXE3BCNIO5RTPCFBMIDHHWPTI2ZNJ) |
-| Borrowing desk | [`CBWZ676H4A3UBF6VAHEB4UEQ4PD5R34NZTT76N3HSCV5X7OWYHS7XTKX`](https://stellar.expert/explorer/testnet/contract/CBWZ676H4A3UBF6VAHEB4UEQ4PD5R34NZTT76N3HSCV5X7OWYHS7XTKX) |
-| Prime vault | [`CCKCYQMC5NGI7QXSNAAIZIWVTTXVDCUPTIHFKHYBEPLI3A72N7AY4JJ3`](https://stellar.expert/explorer/testnet/contract/CCKCYQMC5NGI7QXSNAAIZIWVTTXVDCUPTIHFKHYBEPLI3A72N7AY4JJ3) |
-| Core vault | [`CB4GA4SNVAH5CQYWGROC55WIXPHXIK5YOP7FDSOSKVGPAPKYNYBC7CRE`](https://stellar.expert/explorer/testnet/contract/CB4GA4SNVAH5CQYWGROC55WIXPHXIK5YOP7FDSOSKVGPAPKYNYBC7CRE) |
-| Yield vault | [`CBNHWHDXECQKK546UVXT4IMXXBVKGNOYWYPUTMVI7QWEACE22KQFUR7A`](https://stellar.expert/explorer/testnet/contract/CBNHWHDXECQKK546UVXT4IMXXBVKGNOYWYPUTMVI7QWEACE22KQFUR7A) |
-| Price Guard | [`CCGXHA3RDBHDEWIJCDMWQC4BWJDSZT2FFBTJUFFBQPB3TN3LEMYJJXIP`](https://stellar.expert/explorer/testnet/contract/CCGXHA3RDBHDEWIJCDMWQC4BWJDSZT2FFBTJUFFBQPB3TN3LEMYJJXIP) |
-| Blend pool the vaults lend into | [`CCUXJEOL7P7M6654XD4IWJNGBIWAX3BAVH55UIGUOV7RQJKC4JU66YAW`](https://stellar.expert/explorer/testnet/contract/CCUXJEOL7P7M6654XD4IWJNGBIWAX3BAVH55UIGUOV7RQJKC4JU66YAW) |
-| Test USDC | [`CB554AYDWDDWED2V2DUEXNUEPELTP7EE27BMB56UNOKG5RL2RMS2WFCN`](https://stellar.expert/explorer/testnet/contract/CB554AYDWDDWED2V2DUEXNUEPELTP7EE27BMB56UNOKG5RL2RMS2WFCN) |
+| Mercury Ratings | [`CDWGLZJSCE2C3Q5263EB44WWFQVDCIZWWGBYT2QDTFGR4PROWEADDY3D`](https://stellar.expert/explorer/testnet/contract/CDWGLZJSCE2C3Q5263EB44WWFQVDCIZWWGBYT2QDTFGR4PROWEADDY3D) |
+| Borrowing desk | [`CBLYXAJYA3T6P2JAPKXSCKQEQEJHQZAOO3XVOBQFETJM4J7NF5HRTQOK`](https://stellar.expert/explorer/testnet/contract/CBLYXAJYA3T6P2JAPKXSCKQEQEJHQZAOO3XVOBQFETJM4J7NF5HRTQOK) |
+| Prime vault | [`CD6IBFFA6HO2CGOP377NVAMWIBQT6SLS7F2GT45HER24SVASQGBNUNZX`](https://stellar.expert/explorer/testnet/contract/CD6IBFFA6HO2CGOP377NVAMWIBQT6SLS7F2GT45HER24SVASQGBNUNZX) |
+| Core vault | [`CCBY7MUIOKOPRVN5DXC4R6G5UHJETMZLDHLZ3QQRKX3T4HP2MU6LLSAQ`](https://stellar.expert/explorer/testnet/contract/CCBY7MUIOKOPRVN5DXC4R6G5UHJETMZLDHLZ3QQRKX3T4HP2MU6LLSAQ) |
+| Yield vault | [`CD4VWWK5H25PI2C2GERGFDYWEFKIJQOKNYT7PTVO44GTUTLNG2AGB4OO`](https://stellar.expert/explorer/testnet/contract/CD4VWWK5H25PI2C2GERGFDYWEFKIJQOKNYT7PTVO44GTUTLNG2AGB4OO) |
+| Price Guard | [`CCVBU3UAMQPTSKTB422OBUDAB4PK2EY3TFNAV57M4SMMT7REI2QVTUTW`](https://stellar.expert/explorer/testnet/contract/CCVBU3UAMQPTSKTB422OBUDAB4PK2EY3TFNAV57M4SMMT7REI2QVTUTW) |
+| Blend pool the vaults lend into | [`CD752IWT5X26XWZLQ4Q35GPUDOQJHZ4RYLVZZFV4W2NIXWK46GYGDJZW`](https://stellar.expert/explorer/testnet/contract/CD752IWT5X26XWZLQ4Q35GPUDOQJHZ4RYLVZZFV4W2NIXWK46GYGDJZW) |
+| Test USDC | [`CAK2VCCS4RW2XEINB7YC3KH4TLAZWYHBLCD5RDFMWEIFVGFGGSFBCRAP`](https://stellar.expert/explorer/testnet/contract/CAK2VCCS4RW2XEINB7YC3KH4TLAZWYHBLCD5RDFMWEIFVGFGGSFBCRAP) |
 
 All 23 addresses are in [`deployments.testnet.json`](apps/web/lib/deployments.testnet.json) with the SHA-256 of each WASM. CI rebuilds the contracts and compares, and `pnpm judge` compares them with what the chain runs.
 
@@ -99,14 +99,14 @@ The deploy also ran the whole story onchain:
 
 | Step | Transaction |
 | --- | --- |
-| User deposits 1,000 USDC into Core | [`0c8432bffafe`](https://stellar.expert/explorer/testnet/tx/0c8432bffafec2433e01a11e810d7abc89ce9d731a6e450f5c4c1e226a407566) |
-| Keeper moves 400 USDC into the pool | [`bac119a09989`](https://stellar.expert/explorer/testnet/tx/bac119a099899da843a98ed2c08c4caf8d79b3adf5a15908194ee1e8e12b73a5) |
-| The market is cut to B | [`58490d5a9b36`](https://stellar.expert/explorer/testnet/tx/58490d5a9b361fc40d3f1e4317dc6ab0e7f67738b7c3269d5b6e10f20568ed8d) |
-| Anyone pulls the vault out of it | [`c018f7a12253`](https://stellar.expert/explorer/testnet/tx/c018f7a12253d7d300c855194c107f287b95282e86fc56670c8c3df1f3536271) |
-| User posts 1,000 tUSDY | [`6f7e92557e07`](https://stellar.expert/explorer/testnet/tx/6f7e92557e0753f0e157dfc2aef135c799a05f3954446bc542868ede42206780) |
-| User borrows 800 USDC at the AA limit | [`764c3b067152`](https://stellar.expert/explorer/testnet/tx/764c3b06715251276cbf24ca12492326c66fc0c1d871a845a818e24ef3b2a488) |
-| tUSDY is cut to BBB | [`727613e20050`](https://stellar.expert/explorer/testnet/tx/727613e20050eb5abf79a65a1cd94eaf4591f64c5c3e6b01a4e0783a2ff2bf22) |
-| Anyone liquidates part of the loan | [`9aa709346dc5`](https://stellar.expert/explorer/testnet/tx/9aa709346dc558de001db11e55582b399a4b18ec4de811f9f6cb28dd591b9c6c) |
+| User deposits 1,000 USDC into Core | [`7762ce7c0edb`](https://stellar.expert/explorer/testnet/tx/7762ce7c0edb81005a4421a1be742e4021619115caed31401d0e6b18631e6519) |
+| Keeper moves 400 USDC into the pool | [`3951e2b9a843`](https://stellar.expert/explorer/testnet/tx/3951e2b9a843927e5cc0a6fe2389af5792fc32b1043c295f195d5e8ddc17064b) |
+| The market is cut to B | [`461485b08089`](https://stellar.expert/explorer/testnet/tx/461485b08089669d892e08ab112f37f4212e8caed01bea387df6bdbd06335a2b) |
+| Anyone pulls the vault out of it | [`2ad0d2efd90a`](https://stellar.expert/explorer/testnet/tx/2ad0d2efd90ad20bb661487dbf9ed24f462ac3534eebbe3effbb4b94155f11f1) |
+| User posts 1,000 tUSDY | [`5b257a9e2a09`](https://stellar.expert/explorer/testnet/tx/5b257a9e2a093d9521dd6b654030ff7493aea03a66edba3f5c39afce21643824) |
+| User borrows 800 USDC at the AA limit | [`e526171aa394`](https://stellar.expert/explorer/testnet/tx/e526171aa39402c1886c23d8f7496fcc285707fe7de9ab3d428d516001892ff2) |
+| tUSDY is cut to BBB | [`9d1a6d72fd7e`](https://stellar.expert/explorer/testnet/tx/9d1a6d72fd7e1eb6c2c9ad6ca56e9a7db8ea803ad631e54d0f2d0fe7582629f7) |
+| Anyone liquidates part of the loan | [`55deb147f349`](https://stellar.expert/explorer/testnet/tx/55deb147f349f8c57843a0cd3cfb7cbe227df9c6233e7051e9c5aff315cfcb4e) |
 
 ## Tests
 
