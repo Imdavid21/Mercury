@@ -11,7 +11,13 @@ Mercury reads every USDC lending market it can find on Stellar mainnet, grades e
 
 Any contract can do the same with one call: `grade_of(market, max_age)`.
 
-Built for Stellar Hacks: Full Orbit. Live site: https://mercury-ten-brown.vercel.app. If it does not answer, `pnpm demo` runs the same app locally.
+## Who it is for
+
+- **People lending USDC on Stellar**, who today compare markets by yield and cannot see what stands behind it.
+- **Vaults, wallets and treasuries** that choose markets for others and need a rule they can point to.
+- **Contract developers** who want a risk check without running their own.
+
+Built for Stellar Hacks: Full Orbit, on what Stellar shipped in 2026: Blend v2.1 and Templar markets, tokenized treasuries, smart accounts with passkeys, and OpenZeppelin's Stellar contracts. Live site: https://mercury-ten-brown.vercel.app. If it does not answer, `pnpm demo` runs the same app locally.
 
 ## How to run
 
@@ -37,6 +43,7 @@ pnpm judge    # checks the claims in this file against Stellar testnet
 | Grade publishing | One keeper key signs every grade. It needs `KEEPER_SECRET` in the host or in GitHub Actions. While it is not running, no new grades reach the contract and vaults stop lending after a day. The desk accepts asset grades for 30 days. |
 | Demo account | A testnet key kept in your browser, funded by friendbot. |
 | Passkey account | A real OpenZeppelin smart account. A second testnet key in the browser pays its fees, where mainnet would use a relayer. One approval opens an hour without prompts: a temporary key that the Session Guard contract holds to Mercury's own contracts. |
+| Testnet activity | **Mostly our own bots.** A workflow opens accounts and uses the contracts at a random pace until the deadline, to load test them. [Stats](https://mercury-ten-brown.vercel.app/docs/stats) counts them apart from everyone else, and every bot address is listed on the `stats` branch. They are not users. |
 | YieldBlox replay | A reconstruction. Inputs the public record leaves out are swept over 108 combinations. |
 
 The full list of privileged roles, limits and dependencies is on the app's `/docs/risk` page.
@@ -112,7 +119,7 @@ The deploy also ran the whole story onchain:
 
 ```bash
 pnpm --filter web test                   # methodology, oracles, replay, allocation
-cd contracts && cargo test               # 53 contract tests, including a real Blend pool round trip
+cd contracts && cargo test               # 60 contract tests, including a real Blend pool round trip
 cd examples/grade_gate && cargo test     # the integration example
 pnpm --filter web exec playwright install chromium
 pnpm --filter web exec playwright test   # builds this checkout, then pages, APIs and testnet money flows
@@ -132,11 +139,13 @@ apps/web                     Next.js app, rater, keeper and APIs
   lib/execute.ts             builds and forwards mainnet deposits and withdrawals
   lib/keeper/round.ts        one keeper round
   scripts/judge.ts           pnpm judge
+  scripts/simulate.ts        the test bots
   scripts/deploy-testnet.ts  deploys the testnet stack and runs the story above
 contracts/
   mercury_ratings            grades, with instant cuts and delayed raises
   mercury_vault              grade floor, caps and public exit
   mercury_desk               loans sized by grade
+  session                    limits what a passkey account's hour long key can do
   price_guard                median of feeds, refuses stale or split prices
   blend_adapter              supplies vault USDC to Blend v2 pools
   mock_feed, test_usdc       testnet only

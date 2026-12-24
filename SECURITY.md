@@ -18,6 +18,7 @@ On testnet one account, the keeper in `apps/web/lib/keeper.json`, holds every ro
 | Vaults | Admin | Register markets, change settings, pause deposits | None |
 | Desk | Admin | Add collateral, change rate, limits and liquidation settings | None |
 | Price Guard | Admin | Choose feeds, spread and age limits | None |
+| Session Guard | Nobody | It has no admin. A passkey account's owner opens a session, which ends within a day | None |
 
 ## Known limits
 
