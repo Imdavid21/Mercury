@@ -12,10 +12,10 @@ import type { Grade } from "@/lib/rater/types";
 /** The YieldBlox attack of 22 Feb 2026, one step at a time. `grade` is computed from a replay of the pool. */
 export function Heist({ grade }: { grade: Grade }) {
   const steps = [
-    { say: "A lending pool takes USTRY, a tokenized US bond, as collateral. Almost nobody trades it.", next: "Fake its price" },
-    { say: "With so few trades, an attacker can push the price up 100 times.", next: "Borrow against it" },
-    { say: "The pool believes the fake price and lends out $10.97M. It never comes back.", next: "See what Mercury does" },
-    { say: `Mercury checks how each price is made. It rates this pool ${grade}, so our vaults never lend to it.`, next: "Start again" },
+    { say: "This pool lends money to anyone who locks up USTRY, a token almost nobody trades.", next: "Fake its price" },
+    { say: "With so few buyers and sellers, a thief can push its price up 100 times.", next: "Borrow against it" },
+    { say: "The pool trusts the fake price and lends out $10.97M. The thief never pays it back.", next: "See what Mercury does" },
+    { say: `Mercury checks where each price comes from. It gives this pool a ${grade}, so our vaults stay away.`, next: "Start again" },
   ];
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
@@ -39,9 +39,9 @@ export function Heist({ grade }: { grade: Grade }) {
     <section className="mx-auto max-w-[1240px] px-5 sm:px-8" aria-label="The YieldBlox attack">
       <div className="flex items-end gap-4">
         <h2 className="display text-[44px] sm:text-[72px]">
-          One fake price
+          Is your money safe?
           <br />
-          took $10.97M.
+          Check here first.
         </h2>
         <span className="mb-2 sm:mb-4">
           <Info label="What happened" href="/docs/methodology#oracle-sources">
