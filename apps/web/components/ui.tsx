@@ -6,6 +6,10 @@ export const spring = { type: "spring", stiffness: 260, damping: 28, mass: 1 } a
 export const snappy = { type: "spring", stiffness: 420, damping: 34, mass: 0.8 } as const;
 
 
+export function Spinner() {
+  return <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />;
+}
+
 /** A pill switch whose white highlight slides to the chosen option. */
 export function Segmented<T extends string>({
   id,

@@ -14,7 +14,7 @@ export async function done(page: Page, text: RegExp, timeout = 180_000) {
 
 const loan = (page: Page) => page.locator(".card").filter({ has: page.getByRole("heading", { name: "Your loan" }) });
 
-/** Claim funds, post, borrow, repay in part and take some collateral back, on the Borrow page. */
+/** Claim funds, post, borrow, repay in part, take some collateral back, then close the loan in one go. */
 export async function borrowFlow(page: Page) {
   const card = loan(page);
   await card.getByRole("button", { name: "Get test funds" }).click({ timeout: 60_000 });
@@ -39,12 +39,38 @@ export async function borrowFlow(page: Page) {
   await card.getByRole("textbox", { name: /^Amount in t/ }).fill("10");
   await card.getByRole("button", { name: "Take back", exact: true }).click();
   await done(page, /Took back 10/);
+
+  // Everything out with one button: the rest of the debt, then all the collateral.
+  await card.getByRole("button", { name: "Repay and take back all collateral" }).click();
+  await done(page, /Loan closed, all collateral back/);
+  await expect(card.getByText("No loan", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(card.getByRole("button", { name: /take back all collateral/i })).toHaveCount(0);
+}
+
+/** Repay with the Max button until nothing is owed, then take the collateral back. */
+export async function repayMaxFlow(page: Page) {
+  const card = loan(page);
+  await card.getByRole("tab", { name: "Collateral", exact: true }).click();
+  await card.getByRole("textbox", { name: /^Amount in t/ }).fill("50");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await done(page, /Posted 50/);
+  await card.getByRole("tab", { name: "Borrow", exact: true }).click();
+  await card.getByRole("textbox", { name: "Amount in USDC" }).fill("7");
+  await card.getByRole("button", { name: "Borrow USDC" }).click();
+  await done(page, /Borrowed 7/);
+  await card.getByRole("tab", { name: "Repay", exact: true }).click();
+  await expect(card.getByText(/You owe 7/)).toBeVisible({ timeout: 60_000 });
+  await card.getByRole("button", { name: "Max", exact: true }).click();
+  await card.getByRole("button", { name: "Repay", exact: true }).click();
+  await done(page, /Repaid 7/);
+  await expect(card.getByText("Ready to borrow", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await card.getByRole("button", { name: "Take back all collateral", exact: true }).click();
+  await done(page, /Took back all collateral/);
 }
 
 /** Deposit into a vault and take part of it out again, on the Earn page. */
 export async function vaultFlow(page: Page) {
   await page.goto("/earn");
-  // The page has a second amount field, for lending to the desk.
   const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Deposit", exact: true }) });
   const amount = card.getByPlaceholder("Amount");
   await expect(amount).toBeVisible({ timeout: 60_000 });

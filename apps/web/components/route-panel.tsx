@@ -4,14 +4,18 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useCallback, useState } from "react";
 import { fmtPct, money } from "@/lib/format";
 import type { Grade } from "@/lib/rater/types";
-import { ExtLink } from "./ext-link";
 import { GradeMark } from "./grade";
-import { Segmented } from "./ui";
+import { Info } from "./info";
+import { TokenIcon } from "./token-icon";
+import { ProtocolLogo } from "./protocol-logo";
+import { StatusView, type Status } from "./progress";
+import { Segmented, Spinner } from "./ui";
 
 export interface Route {
   id: string;
   name: string;
   protocol: string;
+  logo: string | null;
   grade: Grade;
   gradeIndex: number;
   apy: number;
@@ -41,7 +45,7 @@ async function walletsKit() {
   return StellarWalletsKit;
 }
 
-type Step = { kind: "idle" } | { kind: "busy"; text: string } | { kind: "done"; text: string; hash: string } | { kind: "error"; text: string };
+type Step = Status;
 
 /**
  * Lend USDC on mainnet, or take it back. Real money: the wallet shows and signs the pool's own `submit` call,
@@ -54,8 +58,9 @@ export function RoutePanel({ route }: { route: Route }) {
   const [amount, setAmount] = useState("");
   const [all, setAll] = useState(false);
   const [understood, setUnderstood] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "idle" });
-  const busy = step.kind === "busy";
+  const busy = step.kind === "working" || connecting;
   const n = Number(amount) || 0;
   const weak = route.gradeIndex < 4;
 
@@ -71,33 +76,36 @@ export function RoutePanel({ route }: { route: Route }) {
       await fn();
     } catch (e) {
       const m = (e as Error)?.message ?? String((e as { message?: string })?.message ?? e);
-      setStep({ kind: "error", text: /reject|denied|cancel|closed|abort/i.test(m) ? "Cancelled in the wallet. Nothing was sent." : m });
+      setStep({ kind: "error", message: /reject|denied|cancel|closed|abort/i.test(m) ? "Cancelled in the wallet. Nothing was sent." : m });
     }
   };
 
   const connect = () =>
     run(async () => {
-      setStep({ kind: "busy", text: "Waiting for your wallet" });
-      const kit = await walletsKit();
-      const { address } = await kit.authModal();
-      setAccount(address);
-      setStep({ kind: "busy", text: "Reading your balances" });
-      await load(address);
+      setConnecting(true);
       setStep({ kind: "idle" });
+      try {
+        const kit = await walletsKit();
+        const { address } = await kit.authModal();
+        setAccount(address);
+        await load(address);
+      } finally {
+        setConnecting(false);
+      }
     });
 
   const execute = () =>
     run(async () => {
       if (!account) return;
-      setStep({ kind: "busy", text: "Simulating against the current ledger" });
+      setStep({ kind: "working", stage: "check" });
       const q = await api<{ xdr: string }>({ op: "quote", pool: route.id, account, action: mode, amount: mode === "withdraw" && all ? "all" : toStroops(amount) });
-      setStep({ kind: "busy", text: "Approve it in your wallet" });
+      setStep({ kind: "working", stage: "sign" });
       const kit = await walletsKit();
       const { signedTxXdr } = await kit.signTransaction(q.xdr, { networkPassphrase: PUBLIC, address: account });
-      setStep({ kind: "busy", text: "Sending to Stellar mainnet" });
+      setStep({ kind: "working", stage: "send" });
       const r = await api<{ hash: string; confirmed: boolean }>({ op: "submit", xdr: signedTxXdr });
       const what = mode === "supply" ? `Supplied ${money(n)} USDC` : `Withdrew ${all ? "everything" : `${money(n)} USDC`}`;
-      setStep({ kind: "done", text: r.confirmed ? what : "Sent. The network has not confirmed it yet", hash: r.hash });
+      setStep({ kind: "done", label: r.confirmed ? what : "Sent. The network has not confirmed it yet", hash: r.hash });
       setAmount("");
       setAll(false);
       await load(account).catch(() => undefined);
@@ -111,15 +119,19 @@ export function RoutePanel({ route }: { route: Route }) {
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="figure text-[34px] leading-none text-brand">{fmtPct(route.apy)}</p>
-          <p className="mt-2 text-[14px] text-fg-2">Supply APY now, on mainnet</p>
+          <p className="mt-2 text-[14px] text-fg-2">Supply APY now</p>
         </div>
-        <GradeMark grade={route.grade} />
+        <span className="flex items-center gap-2">
+          <GradeMark grade={route.grade} />
+          <Info label="Why this grade">{route.warning}</Info>
+        </span>
       </div>
-      <p className="mt-5 text-[14px] leading-relaxed text-fg-2">{route.warning}</p>
+      <MoneyPath to={route} back={mode === "withdraw"} />
 
       {!account ? (
         <button type="button" disabled={busy} onClick={connect} className="btn btn-primary mt-6 w-full">
-          {busy ? `${step.text}…` : "Connect a mainnet wallet"}
+          {connecting && <Spinner />}
+          Connect a mainnet wallet
         </button>
       ) : (
         <>
@@ -181,32 +193,49 @@ export function RoutePanel({ route }: { route: Route }) {
             onClick={execute}
             className="btn btn-primary mt-4 w-full"
           >
-            {busy ? `${step.text}…` : mode === "supply" ? (route.open ? "Supply USDC" : "Closed to deposits") : "Withdraw USDC"}
+            {mode === "supply" ? (route.open ? "Supply USDC" : "Closed to deposits") : "Withdraw USDC"}
           </button>
         </>
       )}
 
-      {(step.kind === "done" || step.kind === "error") && (
-        <p role="status" className={`mt-4 rounded-lg px-4 py-3 text-[15px] ${step.kind === "done" ? "bg-good-tint text-good" : "bg-bad-tint text-bad"}`}>
-          {step.text}
-          {step.kind === "done" && (
-            <>
-              .{" "}
-              <ExtLink className="underline" href={`https://stellar.expert/explorer/public/tx/${step.hash}`}>
-                View transaction
-              </ExtLink>
-            </>
-          )}
-        </p>
-      )}
-      <p className="mt-5 border-t border-line pt-4 text-[13px] leading-relaxed text-fg-3">
-        Real USDC on Stellar mainnet. It goes from your wallet straight to the {route.protocol} pool. Mercury has no contract in between and takes no fee.
-      </p>
+      <StatusView status={step} href={(h) => `https://stellar.expert/explorer/public/tx/${h}`} />
     </div>
   );
 }
 
 /** A button that opens the panel in a dialog, for the board. */
+/** The whole journey of the money: your wallet, the pool, nothing between them. It turns round for a withdrawal. */
+function MoneyPath({ to, back }: { to: Route; back: boolean }) {
+  return (
+    <div
+      className="mt-6 flex items-start"
+      role="img"
+      aria-label={back ? `USDC goes from the ${to.protocol} pool straight to your wallet. No fee.` : `USDC goes from your wallet straight to the ${to.protocol} pool. No fee.`}
+    >
+      <span className="w-[76px] flex-none text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-fill">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H4.5M16 13.5h.01" />
+          </svg>
+        </span>
+        <span className="mt-2 block text-[13px] text-fg-2">Your wallet</span>
+      </span>
+      <span className="relative mt-6 h-0 flex-1 border-t-2 border-dashed border-fill-2">
+        <span className={`coin absolute -top-[13px] ${back ? "coin-back" : ""}`}>
+          <TokenIcon symbol="USDC" size={24} />
+        </span>
+        <span className="absolute inset-x-0 top-[26px] text-center text-[13px] text-fg-2">No fee</span>
+      </span>
+      <span className="w-[76px] flex-none text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-fill">
+          <ProtocolLogo src={to.logo} name="" size={26} />
+        </span>
+        <span className="mt-2 block text-[13px] text-fg-2">{to.protocol}</span>
+      </span>
+    </div>
+  );
+}
+
 export function RouteButton({ route }: { route: Route }) {
   return (
     <Dialog.Root>

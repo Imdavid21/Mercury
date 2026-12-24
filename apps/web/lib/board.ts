@@ -3,6 +3,7 @@ import type { Route } from "@/components/route-panel";
 import type { AssetRating } from "@/lib/assets/score";
 import { profileFor } from "@/lib/rater/protocols";
 import { activeCollateral, backstopCover, bindingCaps, statusLabel } from "@/lib/rater/score";
+import { quantumCheck } from "@/lib/rater/quantum";
 import type { MarketRating } from "@/lib/rater/types";
 
 /** Onchain pool names keep a " - " separator ("Precept - XLM/USDC"); show the pair, with the curator where there is one. */
@@ -20,6 +21,7 @@ export function toRoute(m: MarketRating, open: boolean): Route {
     id: m.id,
     name: displayName(m.inputs.poolName),
     protocol: m.inputs.protocol,
+    logo: profileFor(m.inputs.protocol)?.logo ?? null,
     grade: m.grade,
     gradeIndex: m.gradeIndex,
     apy: m.inputs.market.supplyApy,
@@ -50,6 +52,7 @@ export function toRow(m: MarketRating, ready = false): BoardRow {
     capped: m.caps.length > 0,
     symbols: ["USDC", ...topCollateral(m).filter((s) => s.toUpperCase() !== "USDC")].slice(0, 3),
     risk: mainRisk(m),
+    quantum: quantumCheck(m.inputs),
   };
 }
 

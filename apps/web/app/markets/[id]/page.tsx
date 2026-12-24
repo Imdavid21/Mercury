@@ -1,3 +1,5 @@
+import { Info } from "@/components/info";
+import { quantumCheck } from "@/lib/rater/quantum";
 import Link from "next/link";
 import { TIERS } from "@/lib/allocate";
 import { notFound } from "next/navigation";
@@ -5,7 +7,8 @@ import { GradeMark } from "@/components/grade";
 import { Standards } from "@/components/market/standards";
 import { RoutePanel } from "@/components/route-panel";
 import { RatingCard } from "@/components/rating-card";
-import { ProtocolLogo, Spark } from "@/components/ratings-board";
+import { Spark } from "@/components/ratings-board";
+import { ProtocolLogo } from "@/components/protocol-logo";
 import { PairIcon, TokenIcon } from "@/components/token-icon";
 import { getHistory } from "@/lib/history";
 import { GRADES, type CollateralInput } from "@/lib/rater/types";
@@ -64,6 +67,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const listed = listedCollateral(i.collateral).sort((a, b) => b.suppliedUsd * b.cFactor - a.suppliedUsd * a.cFactor);
   const cover = backstopCover(i);
   const totalPower = listed.reduce((a, c) => a + c.suppliedUsd * c.cFactor, 0);
+  const quantum = quantumCheck(i);
   const explorerFor = (cid: string) => (net === "testnet" ? `https://stellar.expert/explorer/testnet/${cid.startsWith("G") ? "account" : "contract"}/${cid}` : explorer(cid));
 
   const vaults = TIERS.filter((t) => m.gradeIndex >= GRADES.indexOf(t.floor)).map((t) => t.name);
@@ -89,6 +93,13 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <div className="flex items-center gap-4">
           <PairIcon symbols={toRow(m).symbols} size={44} />
           <h1 className="display text-[40px] sm:text-[64px]">{displayName(i.poolName)}</h1>
+          <Info label="About this reading">
+            <span className="block">
+              Read from {net} {fmtAgo(i.readAt)}
+              {fromSnapshot ? " and stored with the code, because no mainnet endpoint answered just now." : "."}
+            </span>
+            <span className="mt-3 block">{vaults.length ? `The grade clears the floor of the ${vaults.join(" and ")} ${vaults.length > 1 ? "vaults" : "vault"}.` : "The grade is under the floor of every Mercury vault."}</span>
+          </Info>
         </div>
         <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-fg-2">
           <ProtocolLogo src={profile?.logo ?? null} name={i.protocol} size={18} />
@@ -97,35 +108,19 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           </span>
         </p>
         <p className="mt-5 max-w-[44rem] text-[19px] leading-relaxed">{rationale(m)}</p>
-        <p className="mt-3 text-fg-2">
-          {vaults.length ? (
-            <>
-              {net === "mainnet" ? "Clears the floor of" : "Open to"} the {vaults.join(" and ")} {vaults.length > 1 ? "vaults" : "vault"}
-              {net === "mainnet" ? ", which run on testnet." : "."}{" "}
-              <Link href="/earn" className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
-                Open Earn
-              </Link>
-            </>
-          ) : (
-            "Under the floor of every Mercury vault."
-          )}
-        </p>
-        <p className="mt-3 text-[14px] text-fg-3">
-          {fromSnapshot
-            ? `Read from mainnet ${fmtAgo(i.readAt)} and stored with the code, because no mainnet endpoint answered just now.`
-            : `Read from ${net} ${fmtAgo(i.readAt)}.`}
-        </p>
       </header>
 
       {net === "mainnet" && live?.routes && (live.ready(m) || (i.protocol.startsWith("Blend") && i.market.suppliedUsd > 0)) && (
         <section className="card mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Lend here">
           <div>
-            <h2 className="display text-[32px] sm:text-[40px]">{live.ready(m) ? "Lend here" : "Withdraw from here"}</h2>
-            <p className="mt-4 max-w-[34rem] leading-relaxed text-fg-2">
-              {live.ready(m)
-                ? `A 10 USDC deposit was simulated against the pool ${fmtAgo(live.routes.at)} and went through. Yours is simulated again before your wallet asks you to sign.`
-                : "This pool is not taking deposits. If you have USDC in it, you can take it out from here."}
-            </p>
+            <div className="flex items-center gap-3">
+              <h2 className="display text-[32px] sm:text-[40px]">{live.ready(m) ? "Lend here" : "Withdraw from here"}</h2>
+              <Info label="How this works">
+                {live.ready(m)
+                  ? `Real USDC, from your wallet straight to the ${i.protocol} pool. Mercury holds nothing and takes no fee. A 10 USDC deposit was simulated ${fmtAgo(live.routes.at)} and went through, and yours is simulated again before you sign.`
+                  : "This pool is not taking deposits. If you have USDC in it, you can take it out from here."}
+              </Info>
+            </div>
           </div>
           <RoutePanel route={toRoute(m, live.ready(m))} />
         </section>
@@ -193,7 +188,25 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             </dl>
           </div>
           <div className="card p-6 sm:p-7">
-            <h2 className="text-[22px] font-bold tracking-[-0.03em]">If collateral gaps down</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[22px] font-bold tracking-[-0.03em]">Quantum exposure</h2>
+              <Info label="What this checks" href="/docs/methodology#quantum">
+                Whether a quantum computer could forge the keys that control this market. It sits beside the grade and does not change it.
+              </Info>
+            </div>
+            <p className={`mt-4 text-[26px] font-bold leading-tight tracking-[-0.03em] ${quantum.status === "fail" ? "text-bad" : quantum.status === "pass" ? "text-fg" : "text-weak"}`}>{quantum.label}</p>
+            <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{quantum.detail}</p>
+          </div>
+          <div className="card p-6 sm:p-7">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[22px] font-bold tracking-[-0.03em]">If collateral gaps down</h2>
+              {st && (
+                <Info label="How this is worked out" href="/docs/methodology#stress">
+                  Worst case: every borrower at the limit against the riskiest collateral, and a fall too fast to liquidate. First-loss capital of {fmtUsd(st.buffer)} stands
+                  against a loss of {fmtUsd(st.lossAtHalf)} at a 50% fall. A bound, not a forecast.
+                </Info>
+              )}
+            </div>
             {st ? (
               <>
                 <p className={`mt-4 text-[26px] font-bold leading-tight tracking-[-0.03em] ${st.breakEven >= 0.3 ? "text-fg" : st.breakEven >= 0.15 ? "text-weak" : "text-bad"}`}>
@@ -207,10 +220,6 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
                   <span>50% fall</span>
                   <span>100%</span>
                 </div>
-                <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-                  Worst case: every borrower at the limit against the riskiest collateral, and a fall too fast to liquidate. First-loss capital of {fmtUsd(st.buffer)} stands
-                  against a loss of {fmtUsd(st.lossAtHalf)} at a 50% fall. A bound, not a forecast.
-                </p>
               </>
             ) : (
               <p className="mt-4 text-[15px] leading-relaxed text-fg-2">
@@ -226,7 +235,13 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       </section>
 
       <section className="mt-14">
-        <h2 className="display text-[32px] sm:text-[40px]">Collateral and prices</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="display text-[32px] sm:text-[40px]">Collateral and prices</h2>
+          <Info label="About this table" href="/docs/methodology">
+            Every asset the pool accepts is listed, supplied or not, because an attacker can bring the collateral with them. DEX volume is read only where the
+            price or a liquidation depends on it.
+          </Info>
+        </div>
         <p className="mt-3 max-w-[44rem] text-fg-2">
           {i.oracleInfo
             ? `Prices reach the pool through ${i.oracleInfo.label === "Blend oracle aggregator" ? "a Blend oracle aggregator" : i.oracleInfo.label}${i.oracleInfo.maxAge ? `, which hands over nothing older than ${Math.round(i.oracleInfo.maxAge / 60)} minutes` : ""}${i.oracleInfo.minSources ? ` and needs at least ${i.oracleInfo.minSources} sources for each price` : ""}. Mercury reads each asset's source from that contract.`
@@ -281,10 +296,6 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
                 })}
               </tbody>
             </table>
-            <p className="border-t border-line px-6 py-4 text-[14px] leading-relaxed text-fg-2">
-              Every asset the pool accepts is listed, supplied or not, because an attacker can bring the collateral with them. DEX volume is read only where the
-              price depends on DEX trades or where a liquidator would need the DEX to sell.
-            </p>
           </div>
         )}
       </section>
@@ -364,16 +375,18 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             )}
           </div>
           <div className="card p-6 sm:p-7">
+            <div className="flex items-center justify-between gap-3">
             <h2 className="text-[22px] font-bold tracking-[-0.03em]">Check it yourself</h2>
+            <Info label="How to check the grade" href="/docs/source">
+              The grade is a pure function of these inputs. The hash is published with it, so anyone can recompute the grade from the code and compare.
+            </Info>
+          </div>
             <dl className="mt-3 divide-y divide-line">
               <Row k="Pool" v={<Ext href={explorerFor(i.pool)}>{shortId(i.pool)}</Ext>} />
               {i.oracle && <Row k="Oracle" v={<Ext href={explorerFor(i.oracle)}>{shortId(i.oracle)}</Ext>} />}
               <Row k="Inputs hash" v={<span className="num">{m.inputsHash.slice(0, 12)}…</span>} />
               <Row k="Every input, as JSON" v={<Ext href={`/api/markets/${i.pool}`}>Open</Ext>} />
             </dl>
-            <p className="mt-3 text-[14px] leading-relaxed text-fg-2">
-              The grade is a pure function of these inputs. The hash is published with the grade, so anyone can recompute it from the code and compare.
-            </p>
           </div>
         </div>
       </section>

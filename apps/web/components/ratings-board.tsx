@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { fmtPct as pct, fmtUsd } from "@/lib/format";
 import type { CheckStatus, Grade } from "@/lib/rater/types";
 import { GradeMark, gradeHex } from "./grade";
+import { ProtocolLogo } from "./protocol-logo";
 import { PairIcon, TokenIcon } from "./token-icon";
 import { RouteButton, type Route } from "./route-panel";
 import { Segmented } from "./ui";
@@ -28,6 +29,7 @@ export interface BoardRow {
   capped: boolean;
   symbols: string[];
   risk: string;
+  quantum: { status: CheckStatus; label: string; detail: string };
   /** The seven SDF standards checks, in order, for the dots on the board. */
   checks: { title: string; status: CheckStatus; evidence: string }[];
   /** Set when this row comes from the last good read because its source did not answer. */
@@ -50,12 +52,6 @@ export interface AssetRow {
 type SortKey = "grade" | "apy" | "supplied" | "utilization";
 type Band = "all" | "ig" | "sub";
 
-
-export function ProtocolLogo({ src, name, size = 18 }: { src: string | null; name: string; size?: number }) {
-  if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={name} width={size} height={size} className="logo flex-none rounded-xs object-cover" loading="lazy" />;
-}
 
 /** Score history as a small line, coloured by the current grade. Flat when there is one point. */
 export function Spark({ points, grade, width = 72, height = 24 }: { points: number[]; grade: Grade; width?: number; height?: number }) {
@@ -134,7 +130,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
   return (
     <div className="card overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+      <div className={`flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:px-6 ${assets.length ? "" : "hidden"}`}>
         <Segmented
           id="board-tab"
           value={tab}
@@ -164,7 +160,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
       {tab === "markets" ? (
         <div className="overflow-x-auto">
-          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[920px]" aria-label="Lending market ratings">
+          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[1020px]" aria-label="Lending market ratings">
             <thead>
               <tr>
                 <th className="!pl-6 max-md:!pl-5">Market</th>
@@ -173,6 +169,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 {head("apy", "Supply APY", true, "max-md:w-[70px]", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
+                <th className="max-md:hidden">Quantum</th>
                 <th className="max-md:hidden">Watch</th>
                 <th className="!pr-6 max-md:w-[104px] max-md:!pr-5">
                   <span className="sr-only">Deposit</span>
@@ -216,6 +213,12 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                       {pct(r.utilization, 0)}
                     </span>
                   </td>
+                  <td className="whitespace-nowrap text-[13px] max-md:hidden" title={r.quantum.detail}>
+                    <span className="inline-flex items-center gap-1.5 text-fg-2">
+                      <i className={`size-[9px] rounded-full ${CHECK_DOT[r.quantum.status]}`} aria-hidden />
+                      {r.quantum.label}
+                    </span>
+                  </td>
                   <td className="text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>
                   <td className="!pr-6 text-right max-md:!pr-5">{r.route && <RouteButton route={r.route} />}</td>
                 </tr>
@@ -223,10 +226,6 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             </tbody>
           </table>
           {shown.length === 0 && <p className="px-6 py-10 text-center text-fg-2">No market matches these filters.</p>}
-          <p className="border-t border-line px-6 py-3.5 text-[13px] leading-relaxed text-fg-3 max-md:hidden">
-            The dots read each market against seven areas of SDF&apos;s DeFi security standards, in this order: first-loss capital, oracle design, stress
-            resilience, concentration, privileged roles, audits, incident history. Green is met, amber partly, red not met, grey not readable from chain.
-          </p>
         </div>
       ) : (
         <div className="overflow-x-auto">

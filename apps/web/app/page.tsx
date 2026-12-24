@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
-import { MercuryHero } from "@/components/home/mercury-hero";
-import { GradeMark } from "@/components/grade";
+import { LiquidMark } from "@/components/home/liquid-mark";
+import { ByNetwork } from "@/components/network";
+import { BoardInfo } from "@/components/board-info";
 import { RatingsBoard } from "@/components/ratings-board";
 import { PROFILES } from "@/lib/assets/profiles";
 import { rateAsset } from "@/lib/assets/score";
@@ -10,6 +11,8 @@ import { fmtAgo, fmtPct, fmtUsd } from "@/lib/format";
 import { getHistory } from "@/lib/history";
 import { getLive } from "@/lib/live";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
+import { getTestnetSnapshot } from "@/lib/rater/blend";
+import { soft } from "@/lib/soft";
 import { txUrl } from "@/lib/testnet";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
@@ -27,7 +30,7 @@ export default async function Home() {
   } catch (e) {
     failure = (e as Error).message;
   }
-  const history = await historyP;
+  const [history, test] = await Promise.all([historyP, getTestnetSnapshot().catch(soft("testnet snapshot"))]);
   nudgeKeeper(history.latest);
   const snap = live?.snap ?? null;
   // Only markets a deposit reaches right now.
@@ -42,7 +45,8 @@ export default async function Home() {
     <>
       <section className="relative isolate -mt-[76px] flex min-h-[min(100svh,960px)] flex-col justify-end overflow-hidden" aria-label="Mercury">
         <div className="absolute inset-0 -z-10">
-          <MercuryHero />
+          <LiquidMark />
+          <div className="absolute inset-x-0 top-[70px] h-16 bg-gradient-to-b from-black to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/70 to-transparent lg:h-1/3 lg:via-black/20" />
         </div>
         <div className="mx-auto w-full max-w-[1240px] px-5 pb-28 pt-[44svh] sm:px-8 md:pb-14 lg:pb-24 lg:pt-40">
@@ -51,7 +55,8 @@ export default async function Home() {
             <br />
             made liquid.
           </h1>
-          <div className="mt-9 flex flex-wrap gap-3">
+          <p className="mt-6 text-[19px] text-fg sm:text-[24px]">Post-quantum credit ratings for Stellar.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
             <a href="#markets" className="btn btn-primary">
               Open live markets
             </a>
@@ -62,6 +67,9 @@ export default async function Home() {
         </div>
       </section>
 
+      <ByNetwork
+        mainnet={
+          <>
       {markets.length > 0 && (
         <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-10 sm:grid-cols-4 sm:px-8">
           {[
@@ -80,51 +88,59 @@ export default async function Home() {
 
       <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="display text-[40px] sm:text-[52px]">{live?.routes ? "Live markets" : "Open markets"}</h2>
-          {snap && (
-            <p className="text-[14px] text-fg-3">
-              {!live?.routes
-                ? `Mainnet did not answer just now. This read is from ${fmtAgo(snap.readAt)}, so deposits are switched off.`
-                : `Read from mainnet ${fmtAgo(snap.readAt)}. Each one took a simulated USDC deposit ${fmtAgo(live.routes.at)}.`}
-            </p>
-          )}
+          <div className="flex items-center gap-4">
+            <h2 className="display text-[40px] sm:text-[52px]">{live?.routes ? "Live markets" : "Open markets"}</h2>
+            <BoardInfo>
+              {snap && (
+                <span className="mt-3 block">
+                  Read from mainnet {fmtAgo(snap.readAt)}.{live?.routes && ` Each market took a simulated USDC deposit ${fmtAgo(live.routes.at)}.`}
+                </span>
+              )}
+              {last && (
+                <span className="mt-3 block">
+                  Latest change: {displayName(byId.get(last.pool)!.inputs.poolName)}{" "}
+                  {last.from && last.kind !== "assigned" ? `went from ${last.from} to ${last.to}` : `was first rated ${last.to}`} {fmtAgo(last.at)}.{" "}
+                  <ExtLink href={txUrl(last.tx)} className="underline decoration-line-2 hover:text-fg">
+                    Transaction
+                  </ExtLink>
+                </span>
+              )}
+              {snap && snap.markets.length > markets.length && (
+                <span className="mt-3 block">
+                  {snap.markets.length - markets.length} more rated markets are not taking deposits. They are in the{" "}
+                  <Link href="/api/markets" prefetch={false} className="underline decoration-line-2 hover:text-fg">
+                    data API
+                  </Link>
+                  .
+                </span>
+              )}
+            </BoardInfo>
+          </div>
+          {snap && !live?.routes && <p className="text-[14px] text-weak">Mainnet did not answer just now, so deposits are switched off.</p>}
         </div>
         {failure ? (
           <div className="card p-6 text-fg-2">Mainnet could not be read just now ({failure}). The board fills on the next request.</div>
         ) : (
           <RatingsBoard rows={markets.map((m) => toRow(m, live?.ready(m)))} assets={assets.filter((a) => a.eligible).map(toAssetRow)} />
         )}
-        {last && (
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-fg-2">
-            Latest change onchain:
-            <Link href={`/markets/${last.pool}`} className="font-semibold text-fg hover:text-brand">
-              {displayName(byId.get(last.pool)!.inputs.poolName)}
-            </Link>
-            {last.from && last.kind !== "assigned" ? (
-              <>
-                {last.kind === "upgrade" ? "upgraded from" : "downgraded from"} <GradeMark grade={last.from} /> to <GradeMark grade={last.to} />
-              </>
-            ) : (
-              <>
-                first rated <GradeMark grade={last.to} />
-              </>
-            )}
-            {fmtAgo(last.at)},
-            <ExtLink href={txUrl(last.tx)} className="underline decoration-line-2 hover:text-fg">
-              transaction
-            </ExtLink>
-          </p>
-        )}
-        {snap && snap.markets.length > markets.length && (
-          <p className="mt-4 text-[14px] text-fg-3">
-            Mercury also rates {snap.markets.length - markets.length} markets that are not taking deposits. They are in the{" "}
-            <Link href="/api/markets" prefetch={false} className="underline decoration-line-2 hover:text-fg">
-              data API
-            </Link>
-            .
-          </p>
-        )}
       </section>
+          </>
+        }
+        testnet={
+          <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <h2 className="display text-[40px] sm:text-[52px]">Test markets</h2>
+                <BoardInfo />
+              </div>
+              <Link href="/earn" className="btn btn-secondary">
+                Deposit through a vault
+              </Link>
+            </div>
+            {test?.markets.length ? <RatingsBoard rows={test.markets.map((m) => toRow(m))} assets={[]} /> : <p className="text-fg-2">Testnet did not answer just now.</p>}
+          </section>
+        }
+      />
     </>
   );
 }

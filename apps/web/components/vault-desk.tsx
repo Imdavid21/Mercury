@@ -1,15 +1,14 @@
 "use client";
 
 import { fromUnits7 as fromUnits, money } from "@/lib/format";
-import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState } from "react";
 import { vaultError } from "@/lib/errors";
 import { vaultNext } from "@/lib/flow";
-import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
+import { deskAssets, txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
+import { StatusView, type Stage, type Status } from "./progress";
 import { Action } from "./ui";
 import { StartButtons } from "./wallet/sign-in";
-import { useWallet, waitText } from "./wallet/wallet";
-import { ExtLink } from "@/components/ext-link";
+import { useWallet } from "./wallet/wallet";
 import { useRefresh } from "@/lib/use-refresh";
 
 const UNIT = 10_000_000n;
@@ -26,7 +25,6 @@ interface Position {
   wait: number;
 }
 
-type Status = { kind: "idle" } | { kind: "working"; label: string; note?: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 
 export interface VaultInfo {
   /** Yield the vault earns now, as a fraction. */
@@ -39,11 +37,9 @@ export interface VaultInfo {
 
 type Key = (typeof VAULTS)[number]["key"];
 
-export function VaultDesk({ info, selected, onSelect }: { info: Record<string, VaultInfo>; selected?: Key; onSelect?: (k: Key) => void }) {
+export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>; selected: Key }) {
   const w = useWallet();
-  const [own, setOwn] = useState<Key>("core");
-  const tab = selected ?? own;
-  const setTab = onSelect ?? setOwn;
+  const tab = selected;
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Position | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -67,7 +63,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
 
   const [typed, setTyped] = useState(false);
   const act = async (label: string, fn: () => Promise<string>) => {
-    setStatus({ kind: "working", label });
+    setStatus({ kind: "working", stage: "check" });
     try {
       const hash = await fn();
       setStatus({ kind: "done", label, hash });
@@ -97,9 +93,11 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
   const canDeposit = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.usdc;
   const canWithdraw = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.value + 1e-7;
 
+  const busy = status.kind === "working" || status.kind === "funding";
+  const stage = (x: Stage) => setStatus({ kind: "working", stage: x });
   const deposit = () =>
     act(`Deposited ${money(fromUnits(units!))} USDC into ${vault.name}`, () =>
-      w.call(vid, "deposit", { from: w.session!.address, amount: units! }),
+      w.call(vid, "deposit", { from: w.session!.address, amount: units! }, stage),
     );
 
   const withdraw = () =>
@@ -108,16 +106,16 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
       const value = pos!.value || 1;
       let shares = (pos!.shares * units!) / BigInt(Math.round(value * 1e7));
       if (shares > pos!.shares) shares = pos!.shares;
-      return w.call(vid, "withdraw", { from: w.session!.address, shares });
+      return w.call(vid, "withdraw", { from: w.session!.address, shares }, stage);
     });
 
-  const claim = () => act("Test funds added", () => w.fund((note) => setStatus({ kind: "working", label: "Test funds added", note })));
+  const claim = () => act("Test funds added", () => w.fund((landed) => setStatus({ kind: "funding", landed })));
   const here = info[vault.key];
 
   if (!vid) {
     return (
       <div className="card p-6 text-fg-2">
-        The testnet vaults are being redeployed. This panel opens when they are live again.
+        Deposits open here when the vaults are live.
       </div>
     );
   }
@@ -126,27 +124,12 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
     <div className="card p-6 sm:p-7">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[22px] font-bold tracking-[-0.03em]">Deposit</h2>
-        <div className="inline-flex rounded-full bg-fill p-1" role="tablist" aria-label="Choose a vault">
-          {VAULTS.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === v.key}
-              onClick={() => setTab(v.key)}
-              className={`relative rounded-full px-3.5 py-1.5 text-[15px] font-medium transition-colors ${tab === v.key ? "text-black" : "text-fg-2 hover:text-fg"}`}
-            >
-              {tab === v.key && <motion.span layoutId="desk-tab" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-              <span className="relative">{v.name}</span>
-            </button>
-          ))}
-        </div>
+        <span className="chip" data-selected-vault>{vault.name}</span>
       </div>
 
       <div className="mt-6">
         {!w.session ? (
           <div>
-            <p className="text-fg-2">Runs on testnet with free test USDC. A demo account deposits and withdraws in under a minute.</p>
             <StartButtons />
           </div>
         ) : (
@@ -160,15 +143,9 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                 {vault.name} is holding cash. No market meets its {vault.floor} floor, so a deposit earns nothing until one does.
               </p>
             )}
-            {here?.state === "ready" && (
-              <p role="note" className="mt-5 rounded-lg bg-fill px-4 py-3 text-[15px] text-fg-2">
-                {vault.name} can lend. The keeper moves deposits into the pool on its next round.
-              </p>
-            )}
-
             {step.step === "claim" ? (
               <div className="mt-6">
-                <Action primary disabled={status.kind === "working"} onClick={claim}>
+                <Action primary disabled={busy} onClick={claim}>
                   Get test funds
                 </Action>
               </div>
@@ -195,44 +172,17 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                   </p>
                 )}
                 <div className="mt-4 grid grid-cols-2 gap-3">
-                  <Action primary={step.step === "deposit"} disabled={!canDeposit || status.kind === "working"} onClick={deposit}>
+                  <Action primary={step.step === "deposit"} disabled={!canDeposit || busy} onClick={deposit}>
                     Deposit
                   </Action>
-                  <Action primary={step.step === "withdraw"} disabled={!canWithdraw || status.kind === "working"} onClick={withdraw}>
+                  <Action primary={step.step === "withdraw"} disabled={!canWithdraw || busy} onClick={withdraw}>
                     Withdraw
                   </Action>
                 </div>
               </div>
             )}
 
-            <AnimatePresence mode="wait">
-              {status.kind !== "idle" && (
-                <motion.div
-                  key={status.kind}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className={`mt-5 rounded-lg px-4 py-3 text-[15px] ${
-                    status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"
-                  }`}
-                  role="status"
-                >
-                  {status.kind === "working" && (status.note ?? waitText(w.session?.kind))}
-                  {status.kind === "done" && (
-                    <>
-                      {status.label}.{" "}
-                      {status.hash && (
-                        <ExtLink className="underline" href={txUrl(status.hash)}>
-                          View transaction
-                        </ExtLink>
-                      )}
-                    </>
-                  )}
-                  {status.kind === "error" && status.message}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <StatusView status={status} symbols={["USDC", ...Object.keys(deskAssets())]} href={txUrl} />
           </>
         )}
       </div>

@@ -106,6 +106,13 @@ const STANDARDS: { title: string; met: string; reads: string }[] = [
   { title: "Incident history", reads: "Incidents in the last twelve months, each linked to a post-mortem.", met: "None in twelve months." },
 ];
 
+const QUANTUM = [
+  ["Exposed", "The admin is a classic account. Its key can be derived from its address."],
+  ["Can migrate", "The admin is a contract. A contract can check a post-quantum signature, though Mercury has not seen one do so yet."],
+  ["No key to break", "No key can sign for the admin role."],
+  ["Not readable", "The admin is a contract Mercury does not recognise, or was not read."],
+];
+
 const LIMITS: string[] = [
   "Grades are published by one keeper key. On testnet that key also holds the admin role of every Mercury contract. A raise waits an hour before it takes effect, which bounds what a stolen key can do, but it does not remove the trust.",
   "Audits, incidents and launch dates cannot be read from chain. They are kept in a reviewed file in the repository and each entry links to its source.",
@@ -398,6 +405,30 @@ export default function Methodology() {
           holds the same table and reads the grade on every action.
         </p>
       </section>
+
+      <h2 id="quantum" className="display mt-16 scroll-mt-24 text-[32px] sm:text-[40px]">
+        Quantum exposure
+      </h2>
+      <p className="mt-3 max-w-[44rem] leading-relaxed text-fg-2">
+        A large quantum computer could work out a private key from an Ed25519 public key, and a classic Stellar address is that public key. So Mercury reads who
+        holds each market&apos;s admin role and asks whether someone with such a machine could take it over. The answer sits beside the grade and does not change it.
+        Stellar&apos;s own plan is in the{" "}
+        <ExtLink href="https://stellar.org/blog/foundation-news/introducing-the-quantum-preparedness-plan" className="text-fg underline decoration-line-2 hover:text-brand">
+          Quantum Preparedness Plan
+        </ExtLink>
+        .
+      </p>
+      <dl className="card mt-6 divide-y divide-line px-6">
+        {QUANTUM.map(([k, v]) => (
+          <div key={k} className="grid gap-1 py-4 sm:grid-cols-[180px_minmax(0,1fr)]">
+            <dt className="font-semibold">{k}</dt>
+            <dd className="text-fg-2">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 max-w-[44rem] leading-relaxed text-fg-2">
+        Post-quantum describes what Mercury checks. Mercury&apos;s own keys and the grades it publishes are still signed with Ed25519, like the rest of the network.
+      </p>
 
       <h2 id="limits" className="display mt-16 scroll-mt-24 text-[32px] sm:text-[40px]">
         What this does not do

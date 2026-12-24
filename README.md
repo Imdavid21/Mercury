@@ -1,6 +1,8 @@
 # Mercury
 
-Credit ratings for Stellar lending that move money onchain.
+Post-quantum credit ratings for Stellar lending, and products that obey them onchain.
+
+Every market gets a grade from D to AAA. Beside it Mercury reports quantum exposure: who holds the admin role, and whether a quantum computer could forge the keys behind it. That check is `apps/web/lib/rater/quantum.ts`. It does not change the grade, and Mercury's own keys are still Ed25519.
 
 On 22 February 2026 an attacker drained $10.97M from the YieldBlox pool on Blend. The pool priced a tokenized treasury from a Stellar DEX market where almost nothing traded. Every fact needed to see that was public. Nothing onchain acted on it.
 

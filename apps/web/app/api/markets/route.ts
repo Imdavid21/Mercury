@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getLive } from "@/lib/live";
+import { quantumCheck } from "@/lib/rater/quantum";
 import { statusLabel } from "@/lib/rater/score";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,8 @@ export async function GET() {
           supplyApy: m.inputs.market.supplyApy,
           suppliedUsd: m.inputs.market.suppliedUsd,
           utilization: m.inputs.market.utilization,
+          /** Who could change the market with a quantum computer. Reported beside the grade, not part of it. */
+          quantum: quantumCheck(m.inputs),
           inputsHash: m.inputsHash,
         })),
         scanned: snap.scanned,

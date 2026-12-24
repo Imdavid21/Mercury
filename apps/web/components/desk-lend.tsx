@@ -1,13 +1,14 @@
 "use client";
 
-import { fromUnits7 as num, money } from "@/lib/format";
 import { useCallback, useState } from "react";
 import { deskError } from "@/lib/errors";
-import { deskId, txUrl, usdcId } from "@/lib/testnet";
-import { Action } from "./ui";
-import { useWallet } from "./wallet/wallet";
-import { ExtLink } from "@/components/ext-link";
+import { fromUnits7 as num, money } from "@/lib/format";
+import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
 import { useRefresh } from "@/lib/use-refresh";
+import { StatusView, type Status } from "./progress";
+import { Action } from "./ui";
+import { StartButtons } from "./wallet/sign-in";
+import { useWallet } from "./wallet/wallet";
 
 const UNIT = 10_000_000n;
 const toUnits = (s: string) => {
@@ -17,107 +18,94 @@ const toUnits = (s: string) => {
 };
 
 /** Lend USDC to the borrowing desk: it earns the fixed borrow rate on whatever is lent out. */
-export function DeskLend({ rateBps, utilization }: { rateBps: number | null; utilization: number | null }) {
+export function DeskLend() {
   const w = useWallet();
   const desk = deskId();
   const usdc = usdcId();
   const [amount, setAmount] = useState("");
-  const [bal, setBal] = useState({ usdc: 0, lent: 0, shares: 0n });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; hash?: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [bal, setBal] = useState<{ usdc: number; lent: number; shares: bigint } | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   const refresh = useCallback(async () => {
     if (!w.session || !desk || !usdc) return;
     const me = w.session.address;
-    const [u, sh] = await Promise.all([w.read<bigint>(usdc, "balance", { id: me }), w.read<bigint>(desk, "shares_of", { who: me })]).catch(() => [0n, 0n]);
-    const lent = sh > 0n ? await w.read<bigint>(desk, "preview_redeem", { shares: sh }).catch(() => 0n) : 0n;
-    setBal({ usdc: num(u), lent: num(lent), shares: sh });
+    try {
+      const [u, sh] = await Promise.all([w.read<bigint>(usdc, "balance", { id: me }), w.read<bigint>(desk, "shares_of", { who: me })]);
+      const lent = sh > 0n ? await w.read<bigint>(desk, "preview_redeem", { shares: sh }) : 0n;
+      setBal({ usdc: num(u), lent: num(lent), shares: sh });
+    } catch {
+      setBal({ usdc: 0, lent: 0, shares: 0n });
+    }
   }, [w, desk, usdc]);
   useRefresh(refresh);
 
   if (!desk || !usdc) return null;
   const me = w.session?.address ?? "";
   const units = toUnits(amount);
-  const apy = rateBps !== null && utilization !== null ? (rateBps / 10_000) * utilization : null;
+  const n = units ? num(units) : 0;
+  const busy = status.kind === "working" || status.kind === "funding";
   const act = async (label: string, fn: () => Promise<string>) => {
-    setBusy(true);
-    setMsg(null);
+    setStatus({ kind: "working", stage: "check" });
     try {
       const hash = await fn();
-      setMsg({ ok: true, text: label, hash });
+      setStatus({ kind: "done", label, hash });
       setAmount("");
       await refresh();
     } catch (e) {
-      setMsg({ ok: false, text: deskError(e) });
-    } finally {
-      setBusy(false);
+      setStatus({ kind: "error", message: deskError(e) });
     }
   };
+  const stage = (s: "check" | "sign" | "send" | "done") => setStatus({ kind: "working", stage: s });
 
   return (
-    <section className="card p-6 sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Lend to borrowers</h2>
-          <p className="mt-2 max-w-[36rem] text-fg-2">
-            Borrowers pay {rateBps !== null ? `${(rateBps / 100).toFixed(2)}%` : "a fixed rate"} a year against collateral rated BBB or better. You earn it on the share that is lent out.
-          </p>
-        </div>
-        {apy !== null && (
-          <div className="sm:text-right">
-            <div className="figure text-[28px] leading-none text-brand">{(apy * 100).toFixed(2)}%</div>
-            <div className="mt-1.5 text-[14px] text-fg-2">APY now, on testnet</div>
-          </div>
-        )}
-      </div>
+    <div className="card p-6 sm:p-7">
+      <h2 className="text-[22px] font-bold tracking-[-0.03em]">Lend to borrowers</h2>
       {!w.session ? (
-        <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-5">
-          Sign in to lend
-        </button>
+        <StartButtons />
       ) : (
         <>
-          <p className="mt-5 text-[14px] text-fg-2">
-            Lent: {money(bal.lent)} USDC. In your account: {money(bal.usdc)} USDC.
-          </p>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-            <label className="well flex flex-1 items-center px-5">
-              <span className="sr-only">Amount in USDC</span>
-              <input
-                inputMode="decimal"
-                placeholder="Amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                className="num h-12 w-full bg-transparent text-[20px] font-bold outline-none placeholder:text-fg-3"
-              />
-              <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(bal.usdc))}>
-                Max
-              </button>
-            </label>
-            {bal.usdc > 0 ? (
-              <Action primary disabled={busy || !units || num(units ?? 0n) > bal.usdc} onClick={() => act("Lent", () => w.call(desk, "lend", { from: me, amount: units! }))}>
-                Lend
-              </Action>
-            ) : (
-              <Action primary disabled={busy} onClick={() => act("Test funds added", () => w.fund((text) => setMsg({ ok: true, text })))}>
-                Get test funds
-              </Action>
-            )}
-            <Action disabled={busy || bal.shares === 0n} onClick={() => act("Withdrew your USDC", () => w.call(desk, "redeem", { from: me, shares: bal.shares }))}>
-              Withdraw all
-            </Action>
-          </div>
+          <dl className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <dt className="text-[14px] text-fg-2">In your account</dt>
+              <dd className="figure mt-2 text-[24px] leading-none">{bal ? money(bal.usdc) : "…"}</dd>
+            </div>
+            <div>
+              <dt className="text-[14px] text-fg-2">Lent</dt>
+              <dd className="figure mt-2 text-[24px] leading-none">{bal ? money(bal.lent) : "…"}</dd>
+            </div>
+          </dl>
+          {bal && bal.usdc <= 0 && bal.shares === 0n ? (
+            <button type="button" disabled={busy} onClick={() => act("Test funds added", () => w.fund((landed) => setStatus({ kind: "funding", landed })))} className="btn btn-primary mt-6 w-full">
+              Get test funds
+            </button>
+          ) : (
+            <>
+              <label className="well mt-6 flex items-center px-5">
+                <span className="sr-only">Amount in USDC</span>
+                <input
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                  className="num h-16 w-full min-w-0 bg-transparent text-[28px] font-bold tracking-[-0.03em] outline-none placeholder:text-fg-3"
+                />
+                <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(bal?.usdc ?? 0))}>
+                  Max
+                </button>
+              </label>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Action primary disabled={busy || n <= 0 || n > (bal?.usdc ?? 0)} onClick={() => act(`Lent ${money(n)} USDC`, () => w.call(desk, "lend", { from: me, amount: units! }, stage))}>
+                  Lend
+                </Action>
+                <Action disabled={busy || !bal || bal.shares === 0n} onClick={() => act("Withdrew everything", () => w.call(desk, "redeem", { from: me, shares: bal!.shares }, stage))}>
+                  Withdraw all
+                </Action>
+              </div>
+            </>
+          )}
+          <StatusView status={status} symbols={["USDC", ...Object.keys(deskAssets())]} href={txUrl} />
         </>
       )}
-      {msg && (
-        <p role="status" className={`mt-4 text-[14px] ${msg.ok ? "text-good" : "text-bad"}`}>
-          {msg.text}.{" "}
-          {msg.hash && (
-            <ExtLink className="underline" href={txUrl(msg.hash)}>
-              View transaction
-            </ExtLink>
-          )}
-        </p>
-      )}
-    </section>
+    </div>
   );
 }

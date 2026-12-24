@@ -1,5 +1,6 @@
 "use client";
 
+import type { Stage } from "@/components/progress";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PASSKEY, TESTNET, TESTNET_PASSPHRASE, TESTNET_RPC } from "@/lib/testnet";
 
@@ -14,13 +15,6 @@ export const SESSION_LABEL: Record<Kind, string> = {
   passkey: "Passkey account",
   wallet: "Stellar wallet",
 };
-
-/** What to say while a transaction is on its way. Only a wallet asks the person to confirm anything. */
-export function waitText(kind?: Kind) {
-  if (kind === "wallet") return "Confirm in your wallet, then wait a few seconds.";
-  if (kind === "passkey") return "Approve with your passkey, then wait a few seconds.";
-  return "Sending. This takes a few seconds.";
-}
 
 interface WalletCtx {
   session: Session | null;
@@ -40,11 +34,14 @@ interface WalletCtx {
   useWallet: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Sign and submit one contract call as the signed-in account. Returns the transaction hash. */
-  call: (contractId: string, method: string, args: Record<string, unknown>) => Promise<string>;
+  call: (contractId: string, method: string, args: Record<string, unknown>, onStage?: (s: Stage) => void) => Promise<string>;
   /** Read-only contract call. */
   read: <T>(contractId: string, method: string, args: Record<string, unknown>) => Promise<T>;
-  /** Add 1,000 test USDC and 1,000 of each collateral token. Reports each step. Returns the last transaction hash. */
-  fund: (onStep?: (text: string) => void) => Promise<string>;
+  /** Add 1,000 test USDC and 1,000 of each collateral token. Reports how many have landed, or null when they come together. */
+  fund: (onLanded?: (landed: number | null) => void) => Promise<string>;
+  /** Which drawing of the account's picture to show, and a way to draw another. */
+  roll: number;
+  reroll: () => void;
 }
 
 const Ctx = createContext<WalletCtx | null>(null);
@@ -64,6 +61,8 @@ const DEMO_KEY = "mercury:demo-key";
 /** Testnet secret of the account that pays network fees for a passkey account. It has no say over the account. */
 const FEE_KEY = "mercury:fee-key";
 
+/** Which drawing of the account picture this browser chose. */
+const ROLL_KEY = "mercury:picture";
 /** Set once this browser has made a passkey account. */
 const HAS_PASSKEY = "mercury:has-passkey";
 
@@ -108,6 +107,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const demoKey = useRef<string | null>(null);
   const passkeyKit = useRef<AnyKit>(null);
+  const sending = useRef<(() => void) | null>(null);
   const restoring = useRef<Promise<unknown> | null>(null);
   const clients = useRef(new Map<string, unknown>());
 
@@ -149,6 +149,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     (kit as AnyKit).relayer = {
       isConfigured: true,
       send: async (func: string, auth: string[]) => {
+        // The passkey has signed by the time the kit asks for the call to be sent.
+        sending.current?.();
         try {
           const { payFees } = await import("@/lib/passkey-fees");
           return { success: true, hash: await payFees(await feeSecret(false), func, auth) };
@@ -332,19 +334,28 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   /** Sign and submit one call with a testnet key kept in this browser. */
   const callWithKey = useCallback(
-    async (secret: string, contractId: string, method: string, args: Record<string, unknown>) => {
+    async (secret: string, contractId: string, method: string, args: Record<string, unknown>, onStage?: (s: Stage) => void) => {
+      onStage?.("check");
       const { Keypair, contract } = await import("@stellar/stellar-sdk");
       const kp = Keypair.fromSecret(secret);
       const client = await clientFor(contractId, kp.publicKey());
       const tx = await client[method](args);
-      const sent = await tx.signAndSend({ signTransaction: contract.basicNodeSigner(kp, TESTNET_PASSPHRASE).signTransaction });
+      const signer = contract.basicNodeSigner(kp, TESTNET_PASSPHRASE);
+      onStage?.("sign");
+      const sent = await tx.signAndSend({
+        signTransaction: async (...a: Parameters<typeof signer.signTransaction>) => {
+          const out = await signer.signTransaction(...a);
+          onStage?.("send");
+          return out;
+        },
+      });
       return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
     },
     [clientFor],
   );
 
   const call = useCallback(
-    async (contractId: string, method: string, args: Record<string, unknown>) => {
+    async (contractId: string, method: string, args: Record<string, unknown>, onStage?: (s: Stage) => void) => {
       if (!session) throw new Error("Sign in first.");
       if (session.kind === "demo") {
         const secret = demoKey.current ?? store.get(DEMO_KEY);
@@ -352,8 +363,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           remember(null);
           throw new Error("The demo account is no longer in this browser. Start a new one.");
         }
-        return callWithKey(secret, contractId, method, args);
+        return callWithKey(secret, contractId, method, args, onStage);
       }
+      onStage?.("check");
       if (session.kind === "passkey") {
         const kit = await loadPasskeyKit();
         // The first action can come before the silent restore at page load has finished, so wait for it.
@@ -374,19 +386,23 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         // The fee account sources the transaction. The passkey authorizes the call inside it.
         const client = await clientFor(contractId, Keypair.fromSecret(await feeSecret(false)).publicKey());
         const tx = await client[method](args);
-        const r = await kit.signAndSubmit(tx);
+        onStage?.("sign");
+        sending.current = () => onStage?.("send");
+        const r = await kit.signAndSubmit(tx).finally(() => (sending.current = null));
         if (!r?.success) throw new Error(r?.error ?? "The transaction failed.");
         return r.hash as string;
       }
       const kit = await loadWalletsKit();
       const client = await clientFor(contractId, session.address);
       const tx = await client[method](args);
+      onStage?.("sign");
       const sent = await tx.signAndSend({
         signTransaction: async (xdr: string) => {
           const { signedTxXdr } = await kit.signTransaction(xdr, {
             networkPassphrase: TESTNET_PASSPHRASE,
             address: session.address,
           });
+          onStage?.("send");
           return { signedTxXdr, signerAddress: session.address };
         },
       });
@@ -396,7 +412,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   );
 
   const fund = useCallback(
-    async (onStep?: (text: string) => void) => {
+    async (onLanded?: (landed: number | null) => void) => {
       if (!session) throw new Error("Sign in first.");
       const me = session.address;
       const tokens: [string, string][] = [
@@ -406,7 +422,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       // A wallet or a passkey would have to approve one claim per token, so the server sends them when it can.
       if (session.kind !== "demo") {
-        onStep?.("Sending test funds. About 20 seconds.");
+        onLanded?.(null);
         const res = await fetch("/api/faucet", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -426,13 +442,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const claimant = helper ? Keypair.fromSecret(helper).publicKey() : me;
       let last = "";
       let waited = 0;
-      for (const [i, [symbol, id]] of tokens.entries()) {
+      for (const [i, [, id]] of tokens.entries()) {
         const wait = Number(await read<bigint | number>(id, "faucet_wait", { who: claimant }).catch(() => 0));
         if (wait > 0) {
           waited = Math.max(waited, wait);
           continue;
         }
-        onStep?.(`Claiming ${symbol}, ${i + 1} of ${tokens.length}`);
+        onLanded?.(i);
         if (helper) {
           await callWithKey(helper, id, "faucet", { to: claimant });
           last = await callWithKey(helper, id, "transfer", { from: claimant, to: me, amount: 1_000n * 10_000_000n });
@@ -443,6 +459,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     },
     [session, call, callWithKey, feeSecret, read],
   );
+
+  // The picture's seed offset, kept per browser. It is only a drawing, so nothing onchain depends on it.
+  const [roll, setRoll] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRoll(Number(store.get(ROLL_KEY)) || 0);
+  }, []);
+  const reroll = useCallback(() => {
+    const next = 1 + Math.floor(Math.random() * 1e6);
+    store.set(ROLL_KEY, String(next));
+    setRoll(next);
+  }, []);
 
   const value = useMemo<WalletCtx>(
     () => ({
@@ -465,9 +493,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       call,
       read,
       fund,
+      roll,
+      reroll,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, busy, error, passkeys, dialogOpen, call, read, fund],
+    [session, busy, error, passkeys, dialogOpen, call, read, fund, roll, reroll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

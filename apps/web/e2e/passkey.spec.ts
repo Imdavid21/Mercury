@@ -23,8 +23,8 @@ test("a passkey account borrows, repays, deposits and withdraws", async ({ page 
   }).toPass({ timeout: 200_000 });
   const before = prompts.count;
   await borrowFlow(page);
-  // Post, borrow, repay and take back: one prompt each, and none for test funds.
-  expect(prompts.count - before, "passkey prompts for four signed actions").toBeLessThanOrEqual(4);
+  // Post, borrow, repay, take back, then two to close the loan. None for test funds.
+  expect(prompts.count - before, "passkey prompts for six signed actions").toBeLessThanOrEqual(6);
   await vaultFlow(page);
 
   // Sign out and come back with the same passkey: the same account opens.

@@ -1,15 +1,16 @@
 "use client";
 
 import { fromUnits7 as num, money } from "@/lib/format";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useCallback, useState, useSyncExternalStore } from "react";
+import { GRADES } from "@/lib/rater/types";
 import { deskError } from "@/lib/errors";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
+import { StatusView, type Stage, type Status } from "./progress";
 import { TokenIcon } from "./token-icon";
 import { Segmented, spring } from "./ui";
 import { StartButtons } from "./wallet/sign-in";
-import { useWallet, waitText } from "./wallet/wallet";
-import { ExtLink } from "@/components/ext-link";
+import { useWallet } from "./wallet/wallet";
 import { useRefresh } from "@/lib/use-refresh";
 
 const UNIT = 10_000_000n;
@@ -27,14 +28,19 @@ interface Pos {
   liquidation_line: bigint;
   collateral: { asset: string; amount: bigint; value: bigint; ltv_bps: number }[];
 }
-type Status = { kind: "idle" } | { kind: "working"; note?: string } | { kind: "done"; label: string; hash: string } | { kind: "error"; message: string };
 type Tab = "collateral" | "borrow" | "repay";
 
 export interface DeskAsset {
   grade: string;
   ltv: number;
-  /** Reference price in USDC, the one the test feeds carry. */
+  /** Price in USDC, from the price guard the desk uses. */
   price: number;
+}
+
+export interface DeskRules {
+  /** Loan-to-value in basis points for each grade, D to AAA. */
+  ltvBps: number[];
+  liqBufferBps: number;
 }
 
 const noSubscribe = () => () => undefined;
@@ -43,7 +49,7 @@ const noSubscribe = () => () => undefined;
  * The borrower's whole loan in one panel. Three tabs, each with one amount and its effect shown before signing.
  * The tab that opens is the next sensible step, but every action stays one click away.
  */
-export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, DeskAsset>; rateBps: number | null }) {
+export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<string, DeskAsset>; rateBps: number | null; rules: DeskRules }) {
   const w = useWallet();
   const assets = deskAssets();
   const symbols = Object.keys(assets);
@@ -82,7 +88,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
   useRefresh(refresh);
 
   if (!desk || !token) {
-    return <div className="card p-6 text-fg-2">The desk is being deployed to testnet. This panel opens when it is live.</div>;
+    return <div className="card p-6 text-fg-2">Borrowing opens here when the desk is live.</div>;
   }
 
   const me = w.session?.address ?? "";
@@ -96,7 +102,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
   const a = info[sym];
   const power = a ? a.price * a.ltv : 0; // USDC of limit one token adds
   const rate = rateBps === null ? null : `${(rateBps / 100).toFixed(2)}%`;
-  const busy = status.kind === "working";
+  const busy = status.kind === "working" || status.kind === "funding";
 
   // Open on the next sensible step until the person picks a tab themselves.
   const suggested: Tab = !anyPosted ? "collateral" : debt > 1e-7 ? "repay" : "borrow";
@@ -114,7 +120,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
   const free = debt <= 1e-7 ? posted(sym) : power > 0 ? Math.min(posted(sym), room / power) : 0;
 
   const act = async (label: string, fn: () => Promise<string>) => {
-    setStatus({ kind: "working" });
+    setStatus({ kind: "working", stage: "check" });
     try {
       const hash = await fn();
       setStatus({ kind: "done", label, hash });
@@ -123,9 +129,23 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
       await refresh();
     } catch (e) {
       setStatus({ kind: "error", message: deskError(e) });
+      // Some steps may have landed before one failed, so show what is really there.
+      await refresh();
     }
   };
-  const fund = () => act("Test funds added", () => w.fund((note) => setStatus({ kind: "working", note })));
+  const stage = (x: Stage) => setStatus({ kind: "working", stage: x });
+  const fund = () => act("Test funds added", () => w.fund((landed) => setStatus({ kind: "funding", landed })));
+
+  /** Clear the loan if there is one, then take every posted token back. One call each, in order. */
+  const leave = () =>
+    act(debt > 1e-7 ? "Loan closed, all collateral back" : "Took back all collateral", async () => {
+      let hash = "";
+      // A little over the debt covers interest that builds up on the way. The contract takes only what is owed.
+      const pay = toUnits(field(Math.min(debt * 1.0001 + 1e-6, cash)));
+      if (pos!.debt > 0n && pay) hash = await w.call(desk, "repay", { from: me, on_behalf: me, amount: pay }, stage);
+      for (const c of pos!.collateral) if (c.amount > 0n) hash = await w.call(desk, "unpost", { from: me, asset: c.asset, amount: c.amount }, stage);
+      return hash;
+    });
 
   const state = debt <= 1e-7 ? (anyPosted ? "ready" : "empty") : debt >= line && line > 0 ? "liquidatable" : debt > limit ? "over" : "safe";
   const STATE: Record<typeof state, { text: string; tone: string }> = {
@@ -135,15 +155,24 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
     over: { text: "Over the limit", tone: "text-weak" },
     liquidatable: { text: "Can be liquidated", tone: "text-bad" },
   };
+  // What a cut would do, if every posted asset fell to that grade.
+  const value = (pos?.collateral ?? []).reduce((t, c) => t + num(c.value), 0);
+  const top = Math.max(0, ...(pos?.collateral ?? []).filter((c) => c.amount > 0n).map((c) => rules.ltvBps.indexOf(c.ltv_bps)));
+  const cuts = [6, 5, 4, 3]
+    .filter((g) => g < top)
+    .map((g) => {
+      const ltv = (rules.ltvBps[g] ?? 0) / 10_000;
+      const lim = value * ltv;
+      const edge = ltv > 0 ? value * (ltv + rules.liqBufferBps / 10_000) : 0;
+      const word = debt <= lim ? "Safe" : debt <= edge ? "Over the limit" : "Liquidatable";
+      return { grade: GRADES[g], limit: lim, word, tone: word === "Safe" ? "text-good" : word === "Liquidatable" ? "text-bad" : "text-weak" };
+    });
   const scale = Math.max(line, debt, limit, 1) * 1.1;
 
   return (
     <div className="card p-6 sm:p-7">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[22px] font-bold tracking-[-0.03em]">Your loan</h2>
-          <div className="mt-1 text-[14px] text-fg-2">On testnet, with test tokens</div>
-        </div>
+        <h2 className="text-[22px] font-bold tracking-[-0.03em]">Your loan</h2>
         {w.session ? (
           <div className={`text-right text-[15px] font-semibold ${STATE[state].tone}`}>{STATE[state].text}</div>
         ) : (
@@ -157,8 +186,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
       </div>
 
       {!w.session ? (
-        <div className="mt-6">
-          <p className="text-fg-2">Post a tokenized fund, borrow USDC against it, repay, take it back. A demo account does all four in about a minute.</p>
+        <div className="mt-1">
           <StartButtons />
         </div>
       ) : (
@@ -218,7 +246,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
                 ))}
               </div>
               <p className="mt-4 text-[14px] text-fg-2">
-                Posted {money(posted(sym))} t{sym}. In your account {money(held)}.
+                Posted {money(posted(sym))}. In your account {money(held)}.
                 {a && ` Each t${sym} adds ${a.price * a.ltv < 0.1 ? (a.price * a.ltv).toFixed(4) : money(a.price * a.ltv)} USDC of limit.`}
               </p>
               {held <= 1e-7 && posted(sym) <= 1e-7 ? (
@@ -235,7 +263,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
                     <button
                       type="button"
                       disabled={busy || !units || n > held + 1e-7}
-                      onClick={() => act(`Posted ${money(n)} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }))}
+                      onClick={() => act(`Posted ${money(n)} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-primary"
                     >
                       Add
@@ -243,7 +271,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
                     <button
                       type="button"
                       disabled={busy || !units || n > posted(sym) + 1e-7}
-                      onClick={() => act(`Took back ${money(n)} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }))}
+                      onClick={() => act(`Took back ${money(n)} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-secondary"
                     >
                       Take back
@@ -276,7 +304,7 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
               <button
                 type="button"
                 disabled={busy || !units || n <= 0 || debt + n > limit + 1e-7}
-                onClick={() => act(`Borrowed ${money(n)} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }))}
+                onClick={() => act(`Borrowed ${money(n)} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }, stage))}
                 className="btn btn-primary mt-4 w-full"
               >
                 Borrow USDC
@@ -303,42 +331,42 @@ export function DeskPanel({ assets: info, rateBps }: { assets: Record<string, De
               <button
                 type="button"
                 disabled={busy || !units || n <= 0 || debt <= 1e-7 || n > cash + 1e-7}
-                onClick={() => act(`Repaid ${money(Math.min(n, debt))} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }))}
+                onClick={() => act(`Repaid ${money(Math.min(n, debt))} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }, stage))}
                 className="btn btn-primary mt-4 w-full"
               >
                 Repay
               </button>
             </div>
           )}
+          {anyPosted && (
+            <button type="button" disabled={busy || (debt > 1e-7 && debt > cash)} onClick={leave} className="btn btn-secondary mt-3 w-full">
+              {debt > 1e-7 ? "Repay and take back all collateral" : "Take back all collateral"}
+            </button>
+          )}
         </>
       )}
 
-      <AnimatePresence mode="wait">
-        {status.kind !== "idle" && (
-          <motion.div
-            key={status.kind}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={spring}
-            role="status"
-            className={`mt-5 rounded-lg px-4 py-3 text-[15px] ${status.kind === "error" ? "bg-bad-tint text-bad" : status.kind === "done" ? "bg-good-tint text-good" : "bg-fill text-fg-2"}`}
-          >
-            {status.kind === "working" && (status.note ?? waitText(w.session?.kind))}
-            {status.kind === "done" && (
-              <>
-                {status.label}.{" "}
-                {status.hash && (
-                  <ExtLink className="underline" href={txUrl(status.hash)}>
-                    View transaction
-                  </ExtLink>
-                )}
-              </>
-            )}
-            {status.kind === "error" && status.message}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <StatusView status={status} symbols={["USDC", ...symbols]} href={txUrl} />
+
+      {w.session && debt > 1e-7 && (
+        <details className="group mt-6 border-t border-line pt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
+            If the grade is cut
+            <svg viewBox="0 0 16 16" className="size-4 transition-transform group-open:rotate-180" aria-hidden>
+              <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+          <ul className="mt-3 divide-y divide-line text-[14px]" aria-label="This loan at lower grades">
+            {cuts.map((c) => (
+              <li key={c.grade} className="flex items-center justify-between py-2.5">
+                <span className="font-semibold">{c.grade}</span>
+                <span className="num text-fg-2">Limit {money(c.limit)}</span>
+                <span className={`w-28 text-right font-semibold ${c.tone}`}>{c.word}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

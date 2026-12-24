@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { DeskPanel, type DeskAsset } from "@/components/desk-panel";
 import { GradeMark } from "@/components/grade";
-import { LoanPlanner } from "@/components/loan-planner";
+import { Info } from "@/components/info";
+import { ByNetwork, SwitchTo } from "@/components/network";
 import { TokenIcon } from "@/components/token-icon";
 import { DESK_ASSETS } from "@/lib/assets/desk";
 import { PROFILES } from "@/lib/assets/profiles";
 import { LTV_BPS, rateAsset } from "@/lib/assets/score";
 import { addr, view } from "@/lib/chain/soroban";
-import { fmtUsd, fromUnits7, money } from "@/lib/format";
-import { TESTNET, contractUrl, deskId } from "@/lib/testnet";
-import { ExtLink } from "@/components/ext-link";
+import { fmtUsd, fromUnits7 } from "@/lib/format";
+import { TESTNET, deskId } from "@/lib/testnet";
 import { soft } from "@/lib/soft";
 
 export const revalidate = 60;
@@ -51,8 +51,6 @@ async function readPrices(): Promise<Record<string, number>> {
   return Object.fromEntries(rows);
 }
 
-const days = (seconds: number) => (seconds >= 2 * 86_400 ? `${Math.round(seconds / 86_400)} days` : `${Math.round(seconds / 3_600)} hours`);
-
 export default async function Borrow() {
   // Assets anyone can post come first; ones that need issuer approval sit below as coming soon.
   const ratings = PROFILES.map(rateAsset).sort(
@@ -62,24 +60,34 @@ export default async function Borrow() {
   const listed = ratings.filter((r) => r.eligible && price[r.symbol] !== undefined);
   const assets: Record<string, DeskAsset> = Object.fromEntries(listed.map((r) => [r.symbol, { grade: r.grade, ltv: r.ltv, price: price[r.symbol] }]));
 
-  const desk = deskId();
   const state = await readDesk();
   const cfg = state?.config;
   const rateBps = cfg ? Number(cfg.rate_bps) : null;
   const ltvBps = cfg ? cfg.ltv_bps.map(Number) : LTV_BPS;
   const buffer = cfg ? Number(cfg.liq_buffer_bps) : 500;
   const bonus = cfg ? Number(cfg.liq_bonus_bps) : 300;
-  const maxAge = cfg ? Number(cfg.max_rating_age) : (TESTNET.params?.deskMaxRatingAge ?? 86_400);
   const total = state ? state.cash + state.debt : 0;
   const utilization = state && total > 0 ? state.debt / total : null;
 
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-      <h1 className="display text-[48px] sm:text-[72px]">Borrow</h1>
-      <p className="mt-5 max-w-[38rem] text-[19px] leading-relaxed text-fg-2">
-        USDC loans against tokenized treasuries. The asset&apos;s grade sets the limit, and a downgrade lowers it in the same block.
-      </p>
+      <div className="flex items-center gap-4">
+        <h1 className="display text-[48px] sm:text-[72px]">Borrow</h1>
+        <Info label="How loans work" href="/docs/earn-and-borrow">
+          The asset&apos;s grade sets your limit: AAA {pct(ltvBps[7])}, AA {pct(ltvBps[6])}, A {pct(ltvBps[5])}, BBB {pct(ltvBps[4])}. A cut lowers it at once. {pct(buffer)} above
+          the limit, anyone can repay part of the loan for collateral worth {pct(bonus)} more.
+        </Info>
+      </div>
 
+      <ByNetwork
+        mainnet={
+          <div className="card mt-10 flex flex-col items-start gap-6 p-8 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[19px]">Loans are not on mainnet yet.</p>
+            <SwitchTo to="testnet">Borrow on testnet</SwitchTo>
+          </div>
+        }
+        testnet={
+          <>
       <dl className="card mt-10 grid grid-cols-2 divide-line max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
         <Stat k="Ready to borrow" v={state ? fmtUsd(state.cash) : "n/a"} sub="USDC in the desk now" />
         <Stat k="Lent out" v={state ? fmtUsd(state.debt) : "n/a"} sub={utilization === null ? "of the desk's funds" : `${(utilization * 100).toFixed(0)}% of the desk's funds`} />
@@ -87,14 +95,9 @@ export default async function Borrow() {
         <Stat k="Lenders earn" v={rateBps === null || utilization === null ? "n/a" : `${((rateBps / 100) * utilization).toFixed(2)}%`} sub="a year, at this utilization" />
       </dl>
 
-      {/* On a phone the order is planner, your loan, then the table. On a desktop the loan panel sits beside both. */}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="min-w-0 lg:col-start-1">
-          <LoanPlanner assets={listed.map((r) => ({ symbol: r.symbol, grade: r.grade, price: price[r.symbol] }))} ltvBps={ltvBps} liqBufferBps={buffer} rateBps={rateBps} />
-        </div>
-
-        <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <DeskPanel assets={assets} rateBps={rateBps} />
+        <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">
+          <DeskPanel assets={assets} rateBps={rateBps} rules={{ ltvBps, liqBufferBps: buffer }} />
         </div>
 
         <div className="min-w-0 lg:col-start-1">
@@ -134,35 +137,12 @@ export default async function Borrow() {
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-line px-6 py-4 text-[14px] text-fg-2 max-sm:px-5">
-              On testnet a test token stands in for each asset and carries its grade. Each grade has a report with its sources.
-            </p>
           </div>
         </div>
       </div>
-
-      <h2 className="display mt-16 text-[32px] sm:text-[40px]">What a loan lives under</h2>
-      <div className="mt-6 grid gap-6 md:grid-cols-3">
-        <Rule
-          title="The grade is the limit"
-          body={`AAA borrows up to ${pct(ltvBps[7])}, AA ${pct(ltvBps[6])}, A ${pct(ltvBps[5])}, BBB ${pct(ltvBps[4])}, and nothing below that. The desk reads the grade from the ratings contract on every action. A grade older than ${days(maxAge)} lends nothing.`}
-        />
-        <Rule
-          title="Two prices have to agree"
-          body="Collateral is valued by Price Guard, which takes the median of its feeds and refuses to answer when one is stale or they sit more than 1% apart. No price means no new borrowing."
-          link={TESTNET.contracts["Price Guard"] ? { href: contractUrl(TESTNET.contracts["Price Guard"]), text: "Price Guard contract" } : undefined}
-        />
-        <Rule
-          title="Liquidation is open to anyone"
-          body={`The line sits ${pct(buffer)} of the collateral's value above the limit. Past it, anyone can repay up to half the loan and take collateral worth ${pct(bonus)} more than they paid.`}
-          link={desk ? { href: contractUrl(desk), text: "Desk contract" } : undefined}
-        />
-      </div>
-      {state && (
-        <p className="mt-6 text-[14px] text-fg-3">
-          Desk figures are read from testnet on each page build: {money(state.cash)} USDC free, {money(state.debt)} USDC owed.
-        </p>
-      )}
+          </>
+        }
+      />
     </div>
   );
 }
@@ -175,22 +155,6 @@ function Stat({ k, v, sub, accent }: { k: string; v: string; sub: string; accent
       <dt className="text-[14px] text-fg-2">{k}</dt>
       <dd className={`figure mt-2.5 text-[28px] leading-none ${accent ? "text-brand" : "text-fg"}`}>{v}</dd>
       <dd className="mt-2 text-[13px] text-fg-3">{sub}</dd>
-    </div>
-  );
-}
-
-function Rule({ title, body, link }: { title: string; body: string; link?: { href: string; text: string } }) {
-  return (
-    <div className="card p-6 sm:p-7">
-      <h3 className="text-[19px] font-bold tracking-[-0.02em]">{title}</h3>
-      <p className="mt-3 leading-relaxed text-fg-2">{body}</p>
-      {link && (
-        <p className="mt-4 text-[14px]">
-          <ExtLink className="underline decoration-line-2 hover:text-brand" href={link.href}>
-            {link.text}
-          </ExtLink>
-        </p>
-      )}
     </div>
   );
 }

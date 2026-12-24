@@ -67,17 +67,21 @@ test.describe("Market report", () => {
 });
 
 test.describe("Earn", () => {
-  test("three vaults, each with a yield or a holding-cash status, and the card picks the vault", async ({ page }) => {
+  test("three vaults and the borrowers, and the card picks what the panel does", async ({ page }) => {
     await page.goto("/earn");
     const cards = page.getByRole("radiogroup", { name: "Vaults" }).getByRole("radio");
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) await expect(card).toContainText(/APY|Holding cash/);
     const second = cards.nth(1);
     await second.click();
     await expect(second).toHaveAttribute("aria-checked", "true");
     const name = (await second.getAttribute("data-vault")) ?? "";
     expect(name).not.toBe("");
-    await expect(page.getByRole("tab", { selected: true })).toContainText(name);
+    await expect(page.locator("[data-selected-vault]")).toHaveText(name);
+    // One panel at a time: lending to borrowers replaces the vault panel.
+    await cards.nth(3).click();
+    await expect(page.getByRole("heading", { name: "Lend to borrowers" })).toBeVisible();
+    await expect(page.locator("[data-selected-vault]")).toHaveCount(0);
   });
 });
 
@@ -88,20 +92,43 @@ test.describe("Borrow", () => {
     await expect(page.getByRole("main").getByText(/^\d+\.\d{2}%$/).first()).toBeVisible();
   });
 
-  test("planner shows what a downgrade does to a loan", async ({ page }) => {
-    await page.goto("/borrow");
-    const plan = page.getByRole("region", { name: "Plan a loan" });
-    await expect(plan.getByRole("status")).toContainText("Safe");
-    await expect(async () => {
-      await plan.getByRole("radio", { name: "BB", exact: true }).click();
-      await expect(plan.getByRole("status")).toContainText("Cut to BB", { timeout: 1000 });
-    }).toPass();
-    await expect(plan.getByRole("status")).toContainText("liquidation line");
-  });
-
   test("page is served from the cache", async ({ request }) => {
     const res = await request.get("/borrow");
     expect(res.headers()["cache-control"] ?? "").not.toContain("no-store");
+  });
+});
+
+test.describe("Network switch", () => {
+  test("each page opens on its own network and the switch changes the view", async ({ page, isMobile }) => {
+    const flip = async (to: "Mainnet" | "Testnet") =>
+      isMobile ? page.getByRole("switch", { name: `Switch to ${to}` }).click() : page.getByRole("radio", { name: to, exact: true }).click();
+    await page.goto("/borrow");
+    await expect(page.getByRole("heading", { name: "Your loan" })).toBeVisible();
+    await expect(async () => {
+      await flip("Mainnet");
+      await expect(page.getByText("Loans are not on mainnet yet.")).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await page.getByRole("button", { name: "Borrow on testnet" }).click();
+    await expect(page.getByRole("heading", { name: "Your loan" })).toBeVisible();
+    await page.goto("/");
+    await expect(async () => {
+      await flip("Testnet");
+      await expect(page.getByRole("heading", { name: "Test markets" })).toBeVisible({ timeout: 2000 });
+    }).toPass();
+  });
+
+  test("an info note opens inside the screen and closes with Escape", async ({ page }) => {
+    await page.goto("/borrow");
+    const note = page.getByRole("note");
+    await expect(async () => {
+      await page.getByRole("button", { name: "How loans work" }).click();
+      await expect(note).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    const box = (await note.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveCount(0);
   });
 });
 
@@ -143,7 +170,7 @@ test.describe("Navigation", () => {
     await page.getByRole("contentinfo").getByRole("link", { name: "Docs" }).click();
     await expect(page).toHaveURL(/\/docs$/);
     const nav = page.getByRole("navigation", { name: "Docs" });
-    for (const [name, path] of [["Data API", "api"], ["Ratings contract", "contract"], ["Source", "source"], ["Risk", "risk"], ["Methodology", "methodology"]]) {
+    for (const [name, path] of [["Earn and Borrow", "earn-and-borrow"], ["Data API", "api"], ["Ratings contract", "contract"], ["Source", "source"], ["Risk", "risk"], ["Methodology", "methodology"]]) {
       await nav.getByRole("link", { name }).click();
       await expect(page).toHaveURL(new RegExp(`/docs/${path}$`));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
@@ -155,7 +182,7 @@ test.describe("Navigation", () => {
 });
 
 test.describe("Layout", () => {
-  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/account"]) {
+  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/earn-and-borrow", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/account"]) {
     test(`${path} loads clean and never scrolls sideways`, async ({ page }) => {
       const bad: string[] = [];
       page.on("pageerror", (e) => bad.push(e.message));

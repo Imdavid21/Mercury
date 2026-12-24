@@ -4,6 +4,7 @@ import { useState } from "react";
 import { VAULTS } from "@/lib/testnet";
 import type { Grade } from "@/lib/rater/types";
 import { GradeMark } from "./grade";
+import { DeskLend } from "./desk-lend";
 import { VaultDesk, type VaultInfo } from "./vault-desk";
 
 type Key = (typeof VAULTS)[number]["key"];
@@ -16,16 +17,8 @@ export interface VaultCard {
   lending: boolean;
   /** Lending now, allowed to lend but not yet allocated, holding cash under its floor, or not read. */
   state: "lending" | "ready" | "cash" | "unread";
-  /** Why the vault is lending or holding cash, in a few words. */
-  why: string;
   total: number | null;
   lentShare: number;
-  admits: number;
-  of: number;
-  admitsUsd: string;
-  /** Value-weighted supply APY of the mainnet markets this floor admits today; null when it admits none. */
-  mainnetApy: number | null;
-  caps: string;
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
@@ -33,8 +26,8 @@ const STATE_WORD = { lending: "Lending", ready: "Ready to lend", cash: "Holding 
 const STATE_TONE = { lending: "text-good", ready: "text-fg", cash: "text-weak", unread: "text-fg-3" } as const;
 
 /** Vault cards and the deposit panel share one selection: pick a card, and the panel is that vault. */
-export function EarnVaults({ cards }: { cards: VaultCard[] }) {
-  const [sel, setSel] = useState<Key>("core");
+export function EarnVaults({ cards, desk }: { cards: VaultCard[]; desk: { apy: number | null } }) {
+  const [sel, setSel] = useState<Key | "desk">("core");
   const info: Record<string, VaultInfo> = Object.fromEntries(cards.map((c) => [c.key, { apy: c.apy, lending: c.lending, state: c.state }]));
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -60,7 +53,7 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                 </span>
                 <span className="w-full sm:w-auto sm:text-right">
                   <span className={`figure block text-[28px] leading-none ${c.lending && c.apy > 0 ? "text-brand" : "text-fg-3"}`}>{c.total === null ? "n/a" : `${(c.apy * 100).toFixed(2)}%`}</span>
-                  <span className="mt-1.5 block text-[14px] text-fg-2">APY now, on testnet</span>
+                  <span className="mt-1.5 block text-[14px] text-fg-2">APY now</span>
                 </span>
               </div>
               <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
@@ -77,19 +70,31 @@ export function EarnVaults({ cards }: { cards: VaultCard[] }) {
                   <dd className={`mt-1 font-semibold ${STATE_TONE[c.state]}`}>{STATE_WORD[c.state]}</dd>
                 </div>
               </dl>
-              <p className="mt-5 text-[14px] leading-relaxed text-fg-2">
-                {c.why}. {c.caps}
-                {c.of > 0 &&
-                  (c.admits
-                    ? ` On mainnet today this floor admits ${c.admits} of ${c.of} markets holding ${c.admitsUsd}${c.mainnetApy === null ? "" : `, paying ${(c.mainnetApy * 100).toFixed(2)}%`}.`
-                    : ` On mainnet today no market of ${c.of} clears this floor.`)}
-              </p>
             </button>
           );
         })}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={sel === "desk"}
+          data-vault="Desk"
+          onClick={() => setSel("desk")}
+          className={`card p-6 text-left transition-colors sm:p-7 ${sel === "desk" ? "!border-white bg-fill" : "hover:bg-fill"}`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <span>
+              <span className="block text-[28px] font-bold leading-none tracking-[-0.04em]">Borrowers</span>
+              <span className="mt-2.5 block text-[14px] text-fg-2">Lend straight to the borrowing desk</span>
+            </span>
+            <span className="w-full sm:w-auto sm:text-right">
+              <span className="figure block text-[28px] leading-none text-brand">{desk.apy === null ? "n/a" : `${(desk.apy * 100).toFixed(2)}%`}</span>
+              <span className="mt-1.5 block text-[14px] text-fg-2">APY now</span>
+            </span>
+          </div>
+        </button>
       </div>
       <div className="lg:sticky lg:top-24">
-        <VaultDesk info={info} selected={sel} onSelect={setSel} />
+        {sel === "desk" ? <DeskLend /> : <VaultDesk key={sel} info={info} selected={sel} />}
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { Avatar } from "./avatar";
+import { NetworkSwitch } from "./network";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,19 +23,6 @@ const NAV = [
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-/** The account's marker: the first two characters of its address in a glass disc. */
-export function Avatar({ address, size = 30 }: { address: string; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-grid flex-none place-items-center rounded-full bg-fill-2 font-mono text-fg"
-      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.36) }}
-    >
-      {address.slice(0, 2)}
-    </span>
-  );
-}
-
 function AccountButton() {
   const w = useWallet();
   if (!w.session) {
@@ -46,15 +35,15 @@ function AccountButton() {
   const a = w.session.address;
   return (
     <Menu.Root>
-      <Menu.Trigger className="material flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-[15px] font-medium text-fg ring-1 ring-line-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
-        <Avatar address={a} size={30} />
-        <span className="num">{short(a)}</span>
+      <Menu.Trigger className="material flex items-center gap-2 rounded-full p-1.5 sm:pr-4 text-[15px] font-medium text-fg ring-1 ring-line-2 transition-colors hover:bg-fill data-[state=open]:bg-fill">
+        <Avatar address={a} roll={w.roll} size={30} />
+        <span className="num max-sm:hidden">{short(a)}</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={8} className="z-50 min-w-[230px] rounded-xl bg-surface p-1.5 text-[15px] shadow-float">
           <div className="px-3 pb-2 pt-1.5">
             <div className="font-medium">{SESSION_LABEL[w.session.kind]}</div>
-            <div className="num text-[13px] text-fg-3">{short(a)} on testnet</div>
+            <div className="num text-[13px] text-fg-3">{short(a)}</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item asChild>
@@ -101,7 +90,10 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
-          <AccountButton />
+          <div className="flex items-center gap-2.5">
+            <NetworkSwitch />
+            <AccountButton />
+          </div>
         </div>
       </header>
 
@@ -115,7 +107,7 @@ export function SiteHeader() {
           ))}
           {w.session ? (
             <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${path.startsWith("/account") ? "text-fg" : "text-fg-3"}`}>
-              <Avatar address={w.session.address} size={22} />
+              <Avatar address={w.session.address} roll={w.roll} size={22} />
               Account
             </Link>
           ) : (

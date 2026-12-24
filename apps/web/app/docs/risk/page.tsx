@@ -24,6 +24,7 @@ const ROLES: { contract: string; role: string; can: string; delay: string }[] = 
 ];
 
 const LIMITS: string[] = [
+  "Mercury reports each market's quantum exposure. Its own keeper and admin keys are Ed25519 today, so they are exposed in the same way.",
   "Mercury's contracts are on testnet only. Vault deposits, loans and collateral there are test tokens with no value.",
   "Supplying from Markets is different: it moves real USDC on mainnet, from your wallet into another protocol's pool. Mercury simulates the call and forwards what you sign. It holds nothing, and it cannot recover a loss in that pool.",
   "One key holds every role above. Changes to vault and desk settings take effect at once, with no timelock. A production deployment needs a multisig admin and a delay on settings, which the contracts do not have today.",

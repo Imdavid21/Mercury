@@ -233,6 +233,38 @@ a {
   }
 }
 
+/* A transaction in flight: a light runs along the line, a ring opens around the current step. */
+.flow {
+  animation: flow 1.1s linear infinite;
+}
+.coin {
+  animation: coin 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.coin-back {
+  animation-direction: reverse;
+}
+@keyframes coin {
+  0% { left: 0; opacity: 0; }
+  18%, 82% { opacity: 1; }
+  100% { left: calc(100% - 24px); opacity: 0; }
+}
+.ring-pulse {
+  animation: ring 1.5s var(--ease-out) infinite;
+}
+@keyframes flow {
+  from { left: -35%; }
+  to { left: 105%; }
+}
+@keyframes ring {
+  from { transform: scale(0.9); opacity: 0.9; }
+  to { transform: scale(1.45); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow { animation: none; left: 33%; }
+  .ring-pulse { animation: none; }
+  .coin { animation: none; left: calc(50% - 12px); }
+}
+
 /* Screen-reader text is positioned absolutely. Without this it escapes a scrolling table and widens the page. */
 .overflow-x-auto {
   position: relative;
