@@ -1,4 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
+
+const stats = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../lib/stats.testnet.json"), "utf8"));
 
 const GRADE = /^(AAA|AA|A|BBB|BB|B|CCC|D)$/;
 
@@ -198,7 +202,7 @@ test.describe("Navigation", () => {
     await page.getByRole("contentinfo").getByRole("link", { name: "Docs" }).click();
     await expect(page).toHaveURL(/\/docs$/);
     const nav = page.getByRole("navigation", { name: "Docs" });
-    for (const [name, path] of [["Earn and Borrow", "earn-and-borrow"], ["Data API", "api"], ["Ratings contract", "contract"], ["Source", "source"], ["Risk", "risk"], ["Methodology", "methodology"]]) {
+    for (const [name, path] of [["Earn and Borrow", "earn-and-borrow"], ["Stats", "stats"], ["Data API", "api"], ["Ratings contract", "contract"], ["Source", "source"], ["Risk", "risk"], ["Methodology", "methodology"]]) {
       await nav.getByRole("link", { name }).click();
       await expect(page).toHaveURL(new RegExp(`/docs/${path}$`));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
@@ -209,8 +213,33 @@ test.describe("Navigation", () => {
   });
 });
 
+test.describe("Stats", () => {
+  test("shows what is rated on mainnet, and says how much testnet use is ours", async ({ page }) => {
+    await page.goto("/stat");
+    await expect(page).toHaveURL(/\/docs\/stats$/);
+    const rated = page.getByRole("table", { name: "Markets by grade" });
+    await expect(rated.locator("tbody tr")).toHaveCount(8);
+    if (!stats.transactions.total) {
+      await expect(page.getByText("Nothing has been counted yet.")).toBeVisible();
+      return;
+    }
+    const n = (x: number) => x.toLocaleString("en-US");
+    await expect(page.getByText(`${n(stats.accounts.simulated)} of ${n(stats.accounts.total)} accounts are our own test bots.`)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Latest transactions" }).getByRole("link").first()).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
+    await page.getByText("Show as a table").click();
+    await expect(page.getByRole("table", { name: /^Use (an hour|a day|every)/ })).toBeVisible();
+  });
+
+  test("the short addresses lead here", async ({ page }) => {
+    for (const path of ["/stats", "/docs/stat"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/docs\/stats$/);
+    }
+  });
+});
+
 test.describe("Layout", () => {
-  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/earn-and-borrow", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/portfolio"]) {
+  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/earn-and-borrow", "/docs/stats", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/portfolio"]) {
     test(`${path} loads clean and never scrolls sideways`, async ({ page }) => {
       const bad: string[] = [];
       page.on("pageerror", (e) => bad.push(e.message));
