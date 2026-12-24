@@ -28,7 +28,7 @@ export async function borrowFlow(page: Page) {
   await card.getByRole("textbox", { name: "Amount in USDC" }).fill("10");
   await card.getByRole("button", { name: "Borrow USDC" }).click();
   await done(page, /Borrowed 10/);
-  await expect(card.getByText("Safe", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(card.getByText("Safe", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
 
   await card.getByRole("tab", { name: "Repay", exact: true }).click();
   await card.getByRole("textbox", { name: "Amount in USDC" }).fill("5");
