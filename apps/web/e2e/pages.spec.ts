@@ -33,19 +33,23 @@ test.describe("Markets", () => {
     await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   });
 
-  test("the attack plays out step by step", async ({ page }) => {
+  test("the guessing game answers, reveals the grade and keeps score", async ({ page }) => {
     await page.goto("/");
-    const story = page.getByRole("region", { name: "The YieldBlox attack" });
+    const game = page.getByRole("region", { name: "Would you lend here?" });
     await expect(async () => {
-      await story.getByRole("button", { name: "Step 1", exact: true }).click();
-      await expect(story.getByRole("button", { name: "Fake its price" })).toBeVisible({ timeout: 2000 });
+      await game.getByRole("button", { name: "Yes", exact: true }).click({ timeout: 2000 });
+      await expect(game.getByRole("button", { name: /Next one|See how you did/ })).toBeVisible({ timeout: 2000 });
     }).toPass();
-    await story.getByRole("button", { name: "Fake its price" }).click();
-    await expect(story.getByText("100x", { exact: true })).toBeVisible();
-    await story.getByRole("button", { name: "Borrow against it" }).click();
-    await expect(story.getByText("gone", { exact: true })).toBeVisible();
-    await story.getByRole("button", { name: "See what Mercury does" }).click();
-    await expect(story.getByText("Vaults stay out")).toBeVisible();
+    await expect(game.getByRole("status")).not.toBeEmpty();
+    for (let i = 0; i < 6; i++) {
+      const last = await game.getByRole("button", { name: "See how you did" }).count();
+      await game.getByRole("button", { name: /Next one|See how you did/ }).click();
+      if (last) break;
+      await game.getByRole("button", { name: "No", exact: true }).click();
+    }
+    await expect(game.getByText(/You and Mercury agree on/)).toBeVisible();
+    await game.getByRole("button", { name: "Play again" }).click();
+    await expect(game.getByRole("button", { name: "Yes", exact: true })).toBeVisible();
   });
 
   test("issuer icons load through our own route", async ({ page }) => {

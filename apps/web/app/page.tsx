@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
-import { Heist } from "@/components/home/heist";
+import { Guess } from "@/components/home/guess";
 import { Statement } from "@/components/home/statement";
 import { LiquidMark } from "@/components/home/liquid-mark";
 import { ByNetwork } from "@/components/network";
@@ -14,8 +14,7 @@ import { getHistory } from "@/lib/history";
 import { getLive } from "@/lib/live";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
 import { PROTOCOLS } from "@/lib/rater/protocols";
-import { replaySweep } from "@/lib/rater/replay";
-import type { Grade } from "@/lib/rater/types";
+import { guessable, passesVaults, plainFacts } from "@/lib/plain";
 import { getTestnetSnapshot } from "@/lib/rater/blend";
 import { soft } from "@/lib/soft";
 import { txUrl } from "@/lib/testnet";
@@ -45,8 +44,6 @@ export default async function Home() {
   const assets = PROFILES.map(rateAsset).sort((a, b) => b.gradeIndex - a.gradeIndex || b.score - a.score);
 
   const last = history.actions.find((a) => byId.has(a.pool));
-
-  const sweep = replaySweep();
 
   return (
     <>
@@ -80,7 +77,19 @@ export default async function Home() {
           .filter((p, i, all) => all.findIndex((x) => x.logo === p.logo) === i)
           .map((p) => ({ src: p.logo, name: p.name.replace(/ [vV][\d.]+$/, "") }))}
       />
-      <Heist grade={sweep.withRule[1] as Grade} />
+      <Guess
+        cards={guessable(snap?.markets ?? []).map((m) => ({
+          id: m.id,
+          name: displayName(m.inputs.poolName),
+          protocol: m.inputs.protocol,
+          symbols: toRow(m).symbols,
+          apy: fmtPct(m.inputs.market.supplyApy),
+          size: fmtUsd(m.inputs.market.suppliedUsd),
+          grade: m.grade,
+          passes: passesVaults(m.grade),
+          facts: plainFacts(m),
+        }))}
+      />
 
       <ByNetwork
         mainnet={
