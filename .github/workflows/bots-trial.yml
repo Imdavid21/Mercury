@@ -1,0 +1,17 @@
+name: Bots trial
+on: { push: { branches: ["wip/bots"] } }
+permissions: { contents: write, actions: write }
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - env: { LIVE: "1", ACCOUNTS: "24", MINUTES: "10", PAUSE: "45", SEED: "trial-${{ github.run_id }}" }
+        run: |
+          bash scripts/bot-stats.sh fetch
+          pnpm --filter web simulate
+          sleep 20; bash scripts/bot-stats.sh publish
