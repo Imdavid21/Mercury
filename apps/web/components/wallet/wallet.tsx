@@ -437,7 +437,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             return await sessions.sendWithSession(open, tx, await feeSecret(false), () => onStage?.("send"));
           } catch (e) {
             if (!sessions.sessionRefused(e)) throw e;
-            console.warn(`[mercury] session refused: ${(e as Error).message.slice(0, 300)}`);
+            console.warn(`[mercury] session refused ${method}: ${(e as Error).message.slice(0, 300)}`);
             sessions.endSession();
           }
         }

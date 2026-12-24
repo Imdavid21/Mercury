@@ -40,6 +40,8 @@ describe("passkey sessions", () => {
     const list = sessionContracts();
     expect(list).toContain(deskId());
     expect(list).toContain(usdcId());
+    // The testnet pool takes test XLM, which the desk does not.
+    expect(list).toContain(TESTNET.contracts["Test XLM"]);
     expect(new Set(list).size).toBe(list.length);
     expect(list.every((c) => c.startsWith("C"))).toBe(true);
   });

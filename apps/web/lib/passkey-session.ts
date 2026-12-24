@@ -1,7 +1,7 @@
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { freshServer } from "./fresh-rpc";
 import { payFees } from "./passkey-fees";
-import { PASSKEY, TESTNET_PASSPHRASE, deskAssets, deskId, poolId, sessionGuard, usdcId, vaultId, VAULTS } from "./testnet";
+import { PASSKEY, TESTNET, TESTNET_PASSPHRASE, deskAssets, deskId, poolId, sessionGuard, usdcId, vaultId, VAULTS } from "./testnet";
 
 /**
  * Approve once, then no prompts for an hour.
@@ -28,7 +28,7 @@ export interface PasskeySession {
   endsAt: number;
 }
 
-export const sessionContracts = () => [deskId(), ...VAULTS.map((v) => vaultId(v.label)), poolId(), usdcId(), ...Object.values(deskAssets())].filter(Boolean);
+export const sessionContracts = () => [deskId(), ...VAULTS.map((v) => vaultId(v.label)), poolId(), usdcId(), TESTNET.contracts["Test XLM"], ...Object.values(deskAssets())].filter((c, i, all) => !!c && all.indexOf(c) === i);
 
 export { sessionGuard };
 
