@@ -33,6 +33,8 @@ const config: NextConfig = {
   serverExternalPackages: ["@blend-capital/blend-sdk", "@stellar/stellar-sdk"],
   async redirects() {
     return [
+      { source: "/methodology", destination: "/docs/methodology", permanent: true },
+      { source: "/risk", destination: "/docs/risk", permanent: true },
       { source: "/desk", destination: "/borrow", permanent: true },
       { source: "/desk/:symbol", destination: "/assets/:symbol", permanent: true },
       { source: "/vaults", destination: "/earn", permanent: true },

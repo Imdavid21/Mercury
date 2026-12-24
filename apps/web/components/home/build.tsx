@@ -35,8 +35,8 @@ export function BuildOnIt() {
           <ExtLink href={`${REPO}/tree/main/examples/grade_gate`} className="underline decoration-line-2 hover:text-brand">
             Example contract, with tests
           </ExtLink>
-          <Link href="/api/markets" prefetch={false} className="underline decoration-line-2 hover:text-brand">
-            Ratings as JSON
+          <Link href="/docs/api" className="underline decoration-line-2 hover:text-brand">
+            Data API
           </Link>
         </p>
       </div>
