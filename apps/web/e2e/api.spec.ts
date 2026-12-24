@@ -34,3 +34,24 @@ test("security headers are set", async ({ request }) => {
   expect(h["content-security-policy"]).toContain("default-src 'self'");
   expect(h["x-powered-by"]).toBeUndefined();
 });
+
+test("mainnet deposits can be quoted for every live market and nowhere else", async ({ request }) => {
+  const api = await (await request.get("/api/markets")).json();
+  test.skip(api.source !== "live", "mainnet did not answer");
+  // Any funded account that holds USDC will do: a quote is a simulation, nothing is signed or sent.
+  const holders = await (await request.get("https://horizon.stellar.org/accounts?asset=USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN&limit=100&order=desc")).json();
+  const usdc = (r: { balances: { asset_code?: string; balance: string }[] }) => Number(r.balances.find((b) => b.asset_code === "USDC")?.balance ?? 0);
+  const account = holders._embedded.records.find((r: { balances: [] }) => usdc(r) > 11).id;
+  const post = (data: object) => request.post("/api/execute", { data });
+
+  for (const m of api.markets.filter((x: { acceptsDeposits: boolean }) => x.acceptsDeposits)) {
+    const q = await post({ op: "quote", pool: m.pool, account, action: "supply", amount: "10000000" });
+    expect(q.ok(), `${m.name}: ${await q.text()}`).toBe(true);
+    expect((await q.json()).xdr.length).toBeGreaterThan(200);
+    const p = await post({ op: "position", pool: m.pool, account });
+    expect(Number((await p.json()).wallet), m.name).toBeGreaterThan(10e7);
+  }
+  const shut = api.markets.find((x: { acceptsDeposits: boolean }) => !x.acceptsDeposits);
+  expect((await post({ op: "quote", pool: shut.pool, account, action: "supply", amount: "10000000" })).status()).toBe(409);
+  expect((await post({ op: "submit", xdr: "AAAA" })).status()).toBe(400);
+});

@@ -7,6 +7,7 @@ import { vaultError } from "@/lib/errors";
 import { vaultNext } from "@/lib/flow";
 import { txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
 import { Action } from "./ui";
+import { StartButtons } from "./wallet/sign-in";
 import { useWallet, waitText } from "./wallet/wallet";
 import { ExtLink } from "@/components/ext-link";
 import { useRefresh } from "@/lib/use-refresh";
@@ -146,17 +147,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
         {!w.session ? (
           <div>
             <p className="text-fg-2">Runs on testnet with free test USDC. A demo account deposits and withdraws in under a minute.</p>
-            <button type="button" disabled={w.busy} onClick={() => void w.startDemo()} className="btn btn-primary mt-5 w-full">
-              {w.busy ? "Opening a testnet account…" : "Start with a demo account"}
-            </button>
-            <button type="button" onClick={w.openDialog} className="btn btn-secondary mt-2.5 w-full">
-              Use a passkey or a wallet
-            </button>
-            {w.error && (
-              <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
-                {w.error}
-              </p>
-            )}
+            <StartButtons />
           </div>
         ) : (
           <>

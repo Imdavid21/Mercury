@@ -3,13 +3,15 @@ import { TIERS } from "@/lib/allocate";
 import { notFound } from "next/navigation";
 import { GradeMark } from "@/components/grade";
 import { Standards } from "@/components/market/standards";
+import { RoutePanel } from "@/components/route-panel";
 import { RatingCard } from "@/components/rating-card";
 import { ProtocolLogo, Spark } from "@/components/ratings-board";
 import { PairIcon, TokenIcon } from "@/components/token-icon";
 import { getHistory } from "@/lib/history";
 import { GRADES, type CollateralInput } from "@/lib/rater/types";
 import { monthsLive, profileFor, recentIncidents } from "@/lib/rater/protocols";
-import { displayName, rationale, toRow } from "@/lib/board";
+import { displayName, rationale, toRoute, toRow } from "@/lib/board";
+import { getLive } from "@/lib/live";
 import { explorer, fmtAgo, fmtPct, fmtUsd, shortId } from "@/lib/format";
 import { getMarket } from "@/lib/rater/blend";
 import { CLASS_LABEL } from "@/lib/rater/classify";
@@ -52,7 +54,7 @@ function priced(c: CollateralInput) {
 
 export default async function MarketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ market: m, snap }, history] = await Promise.all([getMarket(id), getHistory()]);
+  const [{ market: m, snap }, history, live] = await Promise.all([getMarket(id), getHistory(), getLive().catch(() => null)]);
   if (!m) notFound();
   const series = history.series[m.id] ?? [];
   const profile = profileFor(m.inputs.protocol);
@@ -114,6 +116,20 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             : `Read from ${net} ${fmtAgo(i.readAt)}.`}
         </p>
       </header>
+
+      {net === "mainnet" && live?.routes && (live.ready(m) || (i.protocol.startsWith("Blend") && i.market.suppliedUsd > 0)) && (
+        <section className="card mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Lend here">
+          <div>
+            <h2 className="display text-[32px] sm:text-[40px]">{live.ready(m) ? "Lend here" : "Withdraw from here"}</h2>
+            <p className="mt-4 max-w-[34rem] leading-relaxed text-fg-2">
+              {live.ready(m)
+                ? `A 10 USDC deposit was simulated against the pool ${fmtAgo(live.routes.at)} and went through. Yours is simulated again before your wallet asks you to sign.`
+                : "This pool is not taking deposits. If you have USDC in it, you can take it out from here."}
+            </p>
+          </div>
+          <RoutePanel route={toRoute(m, live.ready(m))} />
+        </section>
+      )}
 
       <section className="mt-10">
         <RatingCard

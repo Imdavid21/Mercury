@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Avatar, short } from "@/components/site-header";
 import { TokenIcon } from "@/components/token-icon";
-import { DemoButton } from "@/components/wallet/sign-in";
+import { StartButtons } from "@/components/wallet/sign-in";
 import { SESSION_LABEL, useWallet } from "@/components/wallet/wallet";
 import { VAULTS, deskAssets, deskId, txUrl, usdcId, vaultId } from "@/lib/testnet";
 import { ExtLink } from "@/components/ext-link";
@@ -94,17 +94,9 @@ export function AccountView() {
       <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
         <h1 className="display text-[48px] sm:text-[72px]">Account</h1>
         <p className="mt-5 text-[19px] text-fg-2">Your balances, deposits and loans on testnet, in one place.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <DemoButton className="btn btn-primary">Start with a demo account</DemoButton>
-          <button type="button" onClick={w.openDialog} className="btn btn-secondary">
-            Use a passkey or a wallet
-          </button>
+        <div className="mt-3 max-w-[340px]">
+          <StartButtons />
         </div>
-        {w.error && (
-          <p role="alert" className="mt-5 max-w-[32rem] rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
-            {w.error}
-          </p>
-        )}
       </div>
     );
   }

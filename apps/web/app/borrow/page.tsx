@@ -6,7 +6,7 @@ import { TokenIcon } from "@/components/token-icon";
 import { DESK_ASSETS } from "@/lib/assets/desk";
 import { PROFILES } from "@/lib/assets/profiles";
 import { LTV_BPS, rateAsset } from "@/lib/assets/score";
-import { view } from "@/lib/chain/soroban";
+import { addr, view } from "@/lib/chain/soroban";
 import { fmtUsd, fromUnits7, money } from "@/lib/format";
 import { TESTNET, contractUrl, deskId } from "@/lib/testnet";
 import { ExtLink } from "@/components/ext-link";
@@ -37,6 +37,20 @@ async function readDesk() {
   }
 }
 
+/** Prices the desk itself uses, from the Price Guard contract. The deploy-time price stands in if testnet does not answer. */
+async function readPrices(): Promise<Record<string, number>> {
+  const guard = TESTNET.contracts["Price Guard"];
+  const source = TESTNET.keeper ?? TESTNET.accounts?.deployer ?? "";
+  const rows = await Promise.all(
+    DESK_ASSETS.map(async (a) => {
+      const token = TESTNET.desk?.assets[a.symbol];
+      const p = guard && token ? await view<{ price: bigint; decimals: number }>(guard, "price", [addr(token)], source).catch(() => null) : null;
+      return [a.symbol, p ? Number(p.price) / 10 ** Number(p.decimals) : a.price] as const;
+    }),
+  );
+  return Object.fromEntries(rows);
+}
+
 const days = (seconds: number) => (seconds >= 2 * 86_400 ? `${Math.round(seconds / 86_400)} days` : `${Math.round(seconds / 3_600)} hours`);
 
 export default async function Borrow() {
@@ -44,7 +58,7 @@ export default async function Borrow() {
   const ratings = PROFILES.map(rateAsset).sort(
     (a, b) => Number(b.eligible) - Number(a.eligible) || b.gradeIndex - a.gradeIndex || b.score - a.score,
   );
-  const price = Object.fromEntries(DESK_ASSETS.map((a) => [a.symbol, a.price]));
+  const price = await readPrices();
   const listed = ratings.filter((r) => r.eligible && price[r.symbol] !== undefined);
   const assets: Record<string, DeskAsset> = Object.fromEntries(listed.map((r) => [r.symbol, { grade: r.grade, ltv: r.ltv, price: price[r.symbol] }]));
 
@@ -98,16 +112,15 @@ export default async function Borrow() {
                 </tr>
               </thead>
               <tbody>
-                {ratings.map((r) => (
-                  <tr key={r.symbol} className={`group transition-colors hover:bg-raised ${r.eligible ? "" : "opacity-50"}`}>
+                {listed.map((r) => (
+                  <tr key={r.symbol} className="group transition-colors hover:bg-raised">
                     <td className="!pl-6 max-sm:overflow-hidden max-sm:!pl-5">
                       <Link href={`/assets/${r.symbol}`} className="flex min-w-0 items-center gap-3">
                         <TokenIcon symbol={r.symbol} size={32} />
                         <span className="flex min-w-0 flex-col leading-tight">
                           <b className="font-semibold group-hover:text-brand">{r.symbol}</b>
                           <span className="mt-0.5 truncate text-[14px] text-fg-2 sm:max-w-[16rem]">
-                            {r.eligible ? r.profile.name : <span className="sm:hidden">Needs approval</span>}
-                            {!r.eligible && <span className="max-sm:hidden">{r.profile.name}</span>}
+                            {r.profile.name}
                           </span>
                         </span>
                       </Link>
@@ -116,7 +129,7 @@ export default async function Borrow() {
                       <GradeMark grade={r.grade} />
                     </td>
                     <td className="num text-right font-semibold max-sm:!pr-5">{Math.round(r.ltv * 100)}%</td>
-                    <td className="!pr-6 text-[14px] text-fg-2 max-sm:hidden">{r.eligible ? r.profile.issuer : "Needs issuer approval"}</td>
+                    <td className="!pr-6 text-[14px] text-fg-2 max-sm:hidden">{r.profile.issuer}</td>
                   </tr>
                 ))}
               </tbody>

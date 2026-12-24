@@ -35,6 +35,8 @@ interface WalletCtx {
   startDemo: () => Promise<void>;
   createPasskey: () => Promise<void>;
   usePasskey: () => Promise<void>;
+  /** Sign in with the passkey made in this browser, or make one when there is none. */
+  continuePasskey: () => Promise<void>;
   useWallet: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Sign and submit one contract call as the signed-in account. Returns the transaction hash. */
@@ -61,6 +63,9 @@ const SESSION_KEY = "mercury:session";
 const DEMO_KEY = "mercury:demo-key";
 /** Testnet secret of the account that pays network fees for a passkey account. It has no say over the account. */
 const FEE_KEY = "mercury:fee-key";
+
+/** Set once this browser has made a passkey account. */
+const HAS_PASSKEY = "mercury:has-passkey";
 
 const store = {
   get(key: string) {
@@ -240,10 +245,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const why = r?.submitResult?.error ? ` (${String(r.submitResult.error).slice(0, 160)})` : "";
         throw new Error(`Your passkey was made, but the account could not be created on Stellar testnet${why}. Try again in a moment.`);
       }
+      store.set(HAS_PASSKEY, "1");
       remember({ kind: "passkey", address: r.contractId });
     });
 
-  const usePasskey = () =>
+  const continuePasskey = () => (store.get(HAS_PASSKEY) ? signInWithPasskey() : createPasskey());
+
+  const signInWithPasskey = () =>
     guard(async () => {
       if (typeof window.PublicKeyCredential !== "function") throw new Error(NO_WEBAUTHN);
       const kit = await loadPasskeyKit();
@@ -419,7 +427,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       closeDialog: () => setDialogOpen(false),
       startDemo,
       createPasskey,
-      usePasskey,
+      usePasskey: signInWithPasskey,
+      continuePasskey,
       useWallet: useWalletFn,
       signOut,
       call,

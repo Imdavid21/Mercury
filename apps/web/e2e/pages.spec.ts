@@ -3,18 +3,20 @@ import { expect, test } from "@playwright/test";
 const GRADE = /^(AAA|AA|A|BBB|BB|B|CCC|D)$/;
 
 test.describe("Markets", () => {
-  test("board lists every market the API rates, and no error page", async ({ page, request }) => {
+  test("board lists exactly the markets that take a deposit now, each with a way to do it", async ({ page, request }) => {
     const api = await (await request.get("/api/markets")).json();
-    // The board hides markets with under $100 supplied.
-    const expected = api.markets.filter((m: { suppliedUsd: number }) => m.suppliedUsd >= 100).length;
+    const live = api.markets.filter((m: { acceptsDeposits: boolean | null }) => m.acceptsDeposits);
+    test.skip(api.source !== "live" || !live.length, "mainnet did not answer");
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Credit ratings");
     const table = page.getByRole("table", { name: "Lending market ratings" });
-    await expect(table).toBeVisible();
-    const rows = table.locator("tbody tr");
-    expect(expected).toBeGreaterThanOrEqual(5);
-    await expect(rows).toHaveCount(expected);
-    await expect(page.getByText("This page could not load.")).toHaveCount(0);
+    await expect(table.locator("tbody tr")).toHaveCount(live.length);
+    await expect(table.getByRole("button", { name: "Supply" })).toHaveCount(live.length);
+    await expect(async () => {
+      await table.getByRole("button", { name: "Supply" }).first().click();
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Connect a mainnet wallet" })).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    // Opening the panel must not also open the row's report.
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("collateral tab shows rated assets", async ({ page }) => {
@@ -25,16 +27,10 @@ test.describe("Markets", () => {
     expect(await table.locator("tbody tr").count()).toBeGreaterThanOrEqual(3);
   });
 
-  test("grade gauge answers a change of floor", async ({ page }) => {
+  test("hero draws", async ({ page }) => {
     await page.goto("/");
-    const group = page.getByRole("radiogroup", { name: "Set a grade floor" });
-    await expect(group.getByRole("radio", { name: "BBB", exact: true })).toBeChecked();
-    await expect(async () => {
-      await group.getByRole("radio", { name: "AAA", exact: true }).click();
-      await expect(group.getByRole("radio", { name: "AAA", exact: true })).toBeChecked({ timeout: 1000 });
-    }).toPass();
-    await expect(page.getByText(/markets clear AAA/)).toBeVisible();
-    await expect(page.getByRole("list", { name: "Markets by score" }).getByRole("link").first()).toHaveAttribute("href", /^\/markets\//);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Money,\s*made liquid\./);
+    await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   });
 
   test("issuer icons load through our own route", async ({ page }) => {
@@ -120,6 +116,7 @@ test.describe("Sign in", () => {
     }).toPass({ timeout: 30_000 });
     await expect(dialog.getByRole("button", { name: /Use a demo account/ })).toBeEnabled();
     await expect(dialog.getByRole("button", { name: /Create an account with a passkey/ })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: /^Sign in with a passkey/ })).toBeEnabled();
     await expect(dialog.getByRole("button", { name: /Connect a Stellar wallet/ })).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);

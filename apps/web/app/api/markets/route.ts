@@ -1,21 +1,27 @@
 import { NextResponse } from "next/server";
-import { getSnapshot } from "@/lib/rater/blend";
+import { getLive } from "@/lib/live";
+import { statusLabel } from "@/lib/rater/score";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const snap = await getSnapshot();
+    const { snap, routes } = await getLive();
     return NextResponse.json(
       {
         methodology: snap.markets[0]?.methodology ?? null,
         readAt: snap.readAt,
         rpc: snap.rpc,
+        source: snap.source,
+        routesCheckedAt: routes?.at ?? null,
         markets: snap.markets.map((m) => ({
           pool: m.id,
           name: m.inputs.poolName,
           protocol: m.inputs.protocol,
           asset: m.inputs.asset,
+          status: statusLabel(m.inputs.status),
+          /** True when a USDC deposit simulated against the current ledger goes through. Null when it was not checked. */
+          acceptsDeposits: routes ? (routes.probes[m.id]?.ready ?? false) : null,
           grade: m.grade,
           score: m.score,
           rawScore: m.rawScore,

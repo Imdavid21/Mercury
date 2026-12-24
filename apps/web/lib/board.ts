@@ -1,4 +1,5 @@
 import type { AssetRow, BoardRow } from "@/components/ratings-board";
+import type { Route } from "@/components/route-panel";
 import type { AssetRating } from "@/lib/assets/score";
 import { profileFor } from "@/lib/rater/protocols";
 import { activeCollateral, backstopCover, bindingCaps, statusLabel } from "@/lib/rater/score";
@@ -13,10 +14,26 @@ export function displayName(name: string) {
     .trim();
 }
 
-export function toRow(m: MarketRating): BoardRow {
+/** What the deposit panel needs to know about a mainnet market. */
+export function toRoute(m: MarketRating, open: boolean): Route {
+  return {
+    id: m.id,
+    name: displayName(m.inputs.poolName),
+    protocol: m.inputs.protocol,
+    grade: m.grade,
+    gradeIndex: m.gradeIndex,
+    apy: m.inputs.market.supplyApy,
+    warning: rationale(m).replace(/ Without the cap.*$/, ""),
+    open,
+  };
+}
+
+/** `ready` is true when a deposit simulated against the current ledger went through. */
+export function toRow(m: MarketRating, ready = false): BoardRow {
   const cover = backstopCover(m.inputs);
   return {
     id: m.id,
+    route: ready ? toRoute(m, true) : undefined,
     name: displayName(m.inputs.poolName),
     protocol: `${m.inputs.protocol}${m.inputs.network === "testnet" ? " testnet" : ""}`,
     logo: profileFor(m.inputs.protocol)?.logo ?? null,

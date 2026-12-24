@@ -14,21 +14,44 @@ export function SignInButton({ className = "btn btn-primary" }: { className?: st
   );
 }
 
-/** Starts the demo account in one click, for the places where trying the product matters more than choosing how. */
-export function DemoButton({ className = "btn btn-secondary", children = "Try it with a demo account" }: { className?: string; children?: React.ReactNode }) {
+/** The two ways into the testnet products, side by side on every panel that needs an account. */
+export function StartButtons() {
   const w = useWallet();
+  const [which, setWhich] = useState<"passkey" | "demo" | null>(null);
+  const go = (k: "passkey" | "demo", fn: () => Promise<void>) => () => {
+    setWhich(k);
+    void fn().finally(() => setWhich(null));
+  };
+  const passkeys = w.passkeys !== "blocked";
   return (
-    <button type="button" disabled={w.busy} onClick={() => void w.startDemo()} className={className}>
-      {w.busy ? "Opening a testnet account…" : children}
-    </button>
+    <>
+      <div className="mt-5 flex flex-col gap-2.5">
+        {passkeys && (
+          <button type="button" disabled={w.busy} onClick={go("passkey", w.continuePasskey)} className="btn btn-primary w-full">
+            {which === "passkey" ? "Waiting for your device…" : "Continue with a passkey"}
+          </button>
+        )}
+        <button type="button" disabled={w.busy} onClick={go("demo", w.startDemo)} className={`btn w-full ${passkeys ? "btn-secondary" : "btn-primary"}`}>
+          {which === "demo" ? "Opening a testnet account…" : "Start with a demo account"}
+        </button>
+      </div>
+      <button type="button" onClick={w.openDialog} className="mt-3 w-full text-center text-[14px] text-fg-3 hover:text-fg">
+        More ways to sign in
+      </button>
+      {w.error && !w.dialogOpen && (
+        <p role="alert" className="mt-4 rounded-lg bg-bad-tint px-4 py-3 text-[15px] text-bad">
+          {w.error}
+        </p>
+      )}
+    </>
   );
 }
 
 type Busy = "demo" | "passkey" | "wallet" | null;
 
 /**
- * One dialog for every way in. The demo account leads because it needs nothing: no wallet, no extension, no prompt.
- * A passkey makes a real smart account. A Stellar wallet is there for people who already have one.
+ * One dialog for every way in. A passkey leads: it makes a real smart account with nothing to install.
+ * The demo account skips even the prompt. A Stellar wallet is there for people who already have one.
  */
 export function SignInDialog() {
   const w = useWallet();
@@ -49,29 +72,25 @@ export function SignInDialog() {
           <Dialog.Description className="mt-3 text-fg-2">Everything here runs on Stellar testnet with free test tokens.</Dialog.Description>
 
           <div className="mt-6 flex flex-col gap-2.5">
-            <Choice
-              primary
-              disabled={w.busy}
-              onClick={go("demo", w.startDemo)}
-              title={busy("demo") ? "Opening a testnet account…" : "Use a demo account"}
-              note="Ready in a few seconds. Nothing to install."
-            />
             {w.passkeys !== "blocked" && (
               <>
                 <Choice
+                  primary
                   disabled={w.busy}
                   onClick={go("passkey", w.createPasskey)}
                   title={busy("passkey") ? "Waiting for your device…" : "Create an account with a passkey"}
-                  note="A smart account your device unlocks. No seed phrase."
+                  note="Face ID, fingerprint or PIN. No seed phrase, nothing to install."
                 />
-                <Choice
-                  disabled={w.busy}
-                  onClick={go("passkey", w.usePasskey)}
-                  title="Sign in with a passkey"
-                  note="For an account made in this browser."
-                />
+                <Choice disabled={w.busy} onClick={go("passkey", w.usePasskey)} title="Sign in with a passkey" note="For an account made in this browser." />
               </>
             )}
+            <Choice
+              primary={w.passkeys === "blocked"}
+              disabled={w.busy}
+              onClick={go("demo", w.startDemo)}
+              title={busy("demo") ? "Opening a testnet account…" : "Use a demo account"}
+              note="Ready in a few seconds, with no prompts."
+            />
             <Choice
               disabled={w.busy}
               onClick={go("wallet", w.useWallet)}

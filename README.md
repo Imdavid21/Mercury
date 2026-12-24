@@ -4,7 +4,7 @@ Credit ratings for Stellar lending that move money onchain.
 
 On 22 February 2026 an attacker drained $10.97M from the YieldBlox pool on Blend. The pool priced a tokenized treasury from a Stellar DEX market where almost nothing traded. Every fact needed to see that was public. Nothing onchain acted on it.
 
-Mercury reads every USDC lending market it can find on Stellar mainnet, grades each one from AAA to D, and publishes the grade to a contract. Two products then obey it:
+Mercury reads every USDC lending market it can find on Stellar mainnet, grades each one from AAA to D, and publishes the grade to a contract. The site lists only markets that take a deposit right now, and you can lend in them from your own wallet. Two testnet products then obey the grades:
 
 - **Earn.** Three USDC vaults with a grade floor. The contract refuses to lend below it, and when a market is cut under the floor anyone can pull the vault's funds out.
 - **Borrow.** A desk that lends USDC against tokenized treasuries. The asset's grade sets the borrowing limit, and a cut lowers it in the same ledger.
@@ -29,6 +29,7 @@ pnpm judge    # checks the claims in this file against Stellar testnet
 | Part | State |
 | --- | --- |
 | Market ratings | Real. Read live from Stellar mainnet: 13 markets across 7 protocols. If no endpoint answers, the app shows the last read stored in the repo and says so. |
+| Lending on mainnet | Real USDC. The board shows a market only after a deposit simulated against the current ledger goes through. Your wallet signs the pool's own `submit` call. No Mercury contract, no fee. CI quotes every route; no signed mainnet deposit has been made in testing. |
 | Ratings contract, vaults, desk, price guard | Real contracts on **testnet**. Not audited. Not on mainnet. |
 | Blend pool the vaults use | Real Blend v2 contracts, deployed to testnet by this repo's script. |
 | USDC, USDY, deJAAA, CETES on testnet | **Test tokens** that stand in for the real assets. |
