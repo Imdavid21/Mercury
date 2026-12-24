@@ -57,7 +57,7 @@ export default async function Home() {
             <br />
             made liquid.
           </h1>
-          <p className="mt-6 text-[19px] text-fg sm:text-[24px]">Post-quantum credit ratings for Stellar.</p>
+          <p className="mt-6 text-[19px] text-fg sm:text-[24px]">Credit ratings for Stellar lending.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#markets" className="btn btn-primary">
               Open live markets
