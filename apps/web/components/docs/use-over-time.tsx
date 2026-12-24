@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Segmented } from "@/components/ui";
 import { fmtUsd } from "@/lib/format";
-import { axisTop, type Slot, type Span } from "@/lib/stats";
+import { axisTop, type Span } from "@/lib/stats";
 
 type Measure = "count" | "usd";
 const whole = (n: number) => n.toLocaleString("en-US");
