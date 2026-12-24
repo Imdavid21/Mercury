@@ -165,6 +165,8 @@ test.describe("Navigation", () => {
   test("old addresses redirect", async ({ page }) => {
     await page.goto("/desk");
     await expect(page).toHaveURL(/\/borrow$/);
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/portfolio$/);
     await page.goto("/vaults");
     await expect(page).toHaveURL(/\/earn$/);
   });
@@ -193,7 +195,7 @@ test.describe("Navigation", () => {
 });
 
 test.describe("Layout", () => {
-  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/earn-and-borrow", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/account"]) {
+  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/earn-and-borrow", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/portfolio"]) {
     test(`${path} loads clean and never scrolls sideways`, async ({ page }) => {
       const bad: string[] = [];
       page.on("pageerror", (e) => bad.push(e.message));

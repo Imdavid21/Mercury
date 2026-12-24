@@ -334,6 +334,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       await kit?.disconnect().catch(() => undefined);
     }
     remember(null);
+    // Signing out forgets the mainnet wallet too. The event tells panels already on screen.
+    store.set("mercury:mainnet", "");
+    window.dispatchEvent(new Event("storage"));
   };
 
   const clientFor = useCallback(async (contractId: string, publicKey?: string) => {

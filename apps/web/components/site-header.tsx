@@ -16,9 +16,10 @@ const icon = (d: React.ReactNode) => (
 
 // Markets is the default tab: the prerendered home page does not always report "/" as its path.
 const NAV = [
-  { href: "/", label: "Markets", match: (p: string) => !["/borrow", "/earn", "/docs", "/account"].some((x) => p.startsWith(x)), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
+  { href: "/", label: "Markets", match: (p: string) => !["/borrow", "/earn", "/docs", "/portfolio"].some((x) => p.startsWith(x)), glyph: icon(<path d="M5 20V11M12 20V4M19 20v-6" />) },
   { href: "/borrow", label: "Borrow", match: (p: string) => p.startsWith("/borrow"), glyph: icon(<><rect x="4" y="9" width="16" height="11" rx="3" /><path d="M8 9V7a4 4 0 0 1 8 0v2" /></>) },
   { href: "/earn", label: "Earn", match: (p: string) => p.startsWith("/earn"), glyph: icon(<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z" />) },
+  { href: "/portfolio", label: "Portfolio", match: (p: string) => p.startsWith("/portfolio"), glyph: icon(<><path d="M12 4a8 8 0 1 0 8 8h-8V4Z" /><path d="M15.5 3.7a8 8 0 0 1 4.8 4.8h-4.8V3.7Z" /></>) },
 ];
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -46,11 +47,6 @@ function AccountButton() {
             <div className="num text-[13px] text-fg-3">{short(a)}</div>
           </div>
           <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item asChild>
-            <Link href="/account" className="block rounded-md px-3 py-2 outline-none data-[highlighted]:bg-fill">
-              Account
-            </Link>
-          </Menu.Item>
           <Menu.Item className="cursor-default rounded-md px-3 py-2 outline-none data-[highlighted]:bg-fill" onSelect={() => void navigator.clipboard?.writeText(a)}>
             Copy address
           </Menu.Item>
@@ -66,7 +62,6 @@ function AccountButton() {
 
 export function SiteHeader() {
   const path = usePathname() ?? "/";
-  const w = useWallet();
   return (
     <>
       <a href="#main" className="skip-link">
@@ -84,7 +79,7 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 aria-current={n.match(path) ? "page" : undefined}
-                className={`rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${n.match(path) ? "bg-white text-black" : "text-fg-2 hover:text-fg"}`}
+                className={`rounded-full px-3 py-2 text-[15px] lg:px-4 font-medium transition-colors ${n.match(path) ? "bg-white text-black" : "text-fg-2 hover:text-fg"}`}
               >
                 {n.label}
               </Link>
@@ -99,23 +94,12 @@ export function SiteHeader() {
 
       <nav className="material fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main, mobile">
         <div className="grid grid-cols-4">
-          {NAV.filter((n) => n.glyph).map((n) => (
+          {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${n.match(path) ? "text-fg" : "text-fg-3"}`}>
               {n.glyph}
               {n.label}
             </Link>
           ))}
-          {w.session ? (
-            <Link href="/account" className={`flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium ${path.startsWith("/account") ? "text-fg" : "text-fg-3"}`}>
-              <Avatar address={w.session.address} roll={w.roll} size={22} />
-              Account
-            </Link>
-          ) : (
-            <button type="button" onClick={w.openDialog} className="flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[12px] font-medium text-fg-3">
-              {icon(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5" /></>)}
-              Sign in
-            </button>
-          )}
         </div>
       </nav>
     </>

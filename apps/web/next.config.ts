@@ -35,6 +35,7 @@ const config: NextConfig = {
     return [
       { source: "/methodology", destination: "/docs/methodology", permanent: true },
       { source: "/risk", destination: "/docs/risk", permanent: true },
+      { source: "/account", destination: "/portfolio", permanent: true },
       { source: "/desk", destination: "/borrow", permanent: true },
       { source: "/desk/:symbol", destination: "/assets/:symbol", permanent: true },
       { source: "/vaults", destination: "/earn", permanent: true },

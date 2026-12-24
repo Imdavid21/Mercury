@@ -89,3 +89,12 @@ export async function vaultFlow(page: Page) {
   await card.getByRole("button", { name: "Withdraw", exact: true }).click();
   await done(page, /Withdrew 5(\.00)? USDC/);
 }
+
+/** Everything just done shows on the portfolio page, read back from the chain. */
+export async function activityShown(page: Page) {
+  await page.getByRole("navigation").getByRole("link", { name: "Portfolio" }).first().click();
+  const list = page.getByRole("region", { name: "Activity" });
+  for (const what of ["Withdrew", "Deposited", "Took back collateral", "Repaid", "Borrowed", "Added collateral"])
+    await expect(list.getByText(what, { exact: true }).first()).toBeVisible({ timeout: 60_000 });
+  await expect(list.getByRole("link").nth(1)).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\//);
+}

@@ -3,6 +3,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useCallback, useState } from "react";
 import { fmtPct, money } from "@/lib/format";
+import { WHY_WALLET, mainnetKit, useMainnetAccount } from "@/lib/mainnet-account";
+import { useRefresh } from "@/lib/use-refresh";
 import type { Grade } from "@/lib/rater/types";
 import { GradeMark } from "./grade";
 import { Info } from "./info";
@@ -10,6 +12,7 @@ import { TokenIcon } from "./token-icon";
 import { ProtocolLogo } from "./protocol-logo";
 import { StatusView, type Status } from "./progress";
 import { Segmented, Spinner } from "./ui";
+import { useWallet } from "./wallet/wallet";
 
 export interface Route {
   id: string;
@@ -39,12 +42,6 @@ async function api<T>(body: Record<string, string>): Promise<T> {
   return out as T;
 }
 
-async function walletsKit() {
-  const [{ StellarWalletsKit }, { defaultModules }] = await Promise.all([import("@creit.tech/stellar-wallets-kit/sdk"), import("@creit.tech/stellar-wallets-kit/modules/utils")]);
-  StellarWalletsKit.init({ modules: defaultModules(), network: PUBLIC as Parameters<typeof StellarWalletsKit.init>[0]["network"] });
-  return StellarWalletsKit;
-}
-
 type Step = Status;
 
 /**
@@ -52,7 +49,8 @@ type Step = Status;
  * already simulated, and Mercury never holds funds or keys.
  */
 export function RoutePanel({ route }: { route: Route }) {
-  const [account, setAccount] = useState<string | null>(null);
+  const { account, connect: pick, testnetOnly } = useMainnetAccount();
+  const { session } = useWallet();
   const [pos, setPos] = useState<{ wallet: number; supplied: number } | null>(null);
   const [mode, setMode] = useState<"supply" | "withdraw">(route.open ? "supply" : "withdraw");
   const [amount, setAmount] = useState("");
@@ -85,10 +83,7 @@ export function RoutePanel({ route }: { route: Route }) {
       setConnecting(true);
       setStep({ kind: "idle" });
       try {
-        const kit = await walletsKit();
-        const { address } = await kit.authModal();
-        setAccount(address);
-        await load(address);
+        await pick();
       } finally {
         setConnecting(false);
       }
@@ -100,7 +95,7 @@ export function RoutePanel({ route }: { route: Route }) {
       setStep({ kind: "working", stage: "check" });
       const q = await api<{ xdr: string }>({ op: "quote", pool: route.id, account, action: mode, amount: mode === "withdraw" && all ? "all" : toStroops(amount) });
       setStep({ kind: "working", stage: "sign" });
-      const kit = await walletsKit();
+      const kit = await mainnetKit();
       const { signedTxXdr } = await kit.signTransaction(q.xdr, { networkPassphrase: PUBLIC, address: account });
       setStep({ kind: "working", stage: "send" });
       const r = await api<{ hash: string; confirmed: boolean }>({ op: "submit", xdr: signedTxXdr });
@@ -110,6 +105,11 @@ export function RoutePanel({ route }: { route: Route }) {
       setAll(false);
       await load(account).catch(() => undefined);
     });
+
+  const read = useCallback(async () => {
+    if (account) await load(account).catch(() => undefined);
+  }, [account, load]);
+  useRefresh(read);
 
   const have = mode === "supply" ? pos?.wallet : pos?.supplied;
   const tooMuch = have !== undefined && n > have + 1e-7;
@@ -129,10 +129,18 @@ export function RoutePanel({ route }: { route: Route }) {
       <MoneyPath to={route} back={mode === "withdraw"} />
 
       {!account ? (
+        <>
         <button type="button" disabled={busy} onClick={connect} className="btn btn-primary mt-6 w-full">
           {connecting && <Spinner />}
           Connect a mainnet wallet
         </button>
+        {testnetOnly && (
+          <p className="mt-3 flex items-center justify-center gap-2 text-[14px] text-fg-2">
+            Why not my {session?.kind === "passkey" ? "passkey" : "demo account"}?
+            <Info label="Why a separate wallet?">{WHY_WALLET}</Info>
+          </p>
+        )}
+        </>
       ) : (
         <>
           <div className="mt-6 flex justify-center">
@@ -178,6 +186,7 @@ export function RoutePanel({ route }: { route: Route }) {
             </button>
           </label>
           <p className={`num mt-3 text-[14px] ${tooMuch ? "text-weak" : "text-fg-2"}`} aria-live="polite">
+            {account && <span className="text-fg-3">{`${account.slice(0, 4)}…${account.slice(-4)}. `}</span>}
             {pos ? `In your wallet ${money(pos.wallet)}. Supplied here ${money(pos.supplied)}.` : "Reading your balances…"}
             {mode === "supply" && n > 0 && !tooMuch && ` About ${money(n * route.apy)} USDC a year at today's rate.`}
           </p>
@@ -236,12 +245,12 @@ function MoneyPath({ to, back }: { to: Route; back: boolean }) {
   );
 }
 
-export function RouteButton({ route }: { route: Route }) {
+export function RouteButton({ route, label = "Supply" }: { route: Route; label?: string }) {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
         <button type="button" className="btn btn-primary btn-sm" onClick={(e) => e.stopPropagation()}>
-          Supply
+          {label}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>

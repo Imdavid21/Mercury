@@ -11,7 +11,7 @@ export type Net = "mainnet" | "testnet";
  * Which network the screen is on. Every page opens on the network its product runs on, so nobody lands on real
  * money by accident, and the switch in the header always tells the truth about what a button will touch.
  */
-const HOME: Record<string, Net> = { "/": "mainnet", "/borrow": "testnet", "/earn": "testnet" };
+const HOME: Record<string, Net> = { "/": "mainnet", "/borrow": "testnet", "/earn": "testnet", "/portfolio": "testnet" };
 const Ctx = createContext<{ net: Net | null; setNet: (n: Net) => void }>({ net: null, setNet: () => undefined });
 export const useNetwork = () => useContext(Ctx);
 
@@ -20,8 +20,8 @@ export function NetworkProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<{ path: string; net: Net } | null>(null);
   const switches = path in HOME;
-  // Accounts are testnet accounts. Reports and docs belong to neither, so they show no switch.
-  const net = switches ? (chosen?.path === path ? chosen.net : HOME[path]) : path === "/account" ? "testnet" : null;
+  // Reports and docs belong to neither network, so they show no switch.
+  const net = switches ? (chosen?.path === path ? chosen.net : HOME[path]) : null;
   const setNet = (n: Net) => (switches ? setChosen({ path, net: n }) : router.push(n === "mainnet" ? "/" : "/earn"));
   return <Ctx.Provider value={{ net, setNet }}>{children}</Ctx.Provider>;
 }
