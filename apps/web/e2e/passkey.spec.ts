@@ -1,7 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
-import { Keypair, contract } from "@stellar/stellar-sdk";
-import { sendWithSession } from "../lib/passkey-session";
-import { TESTNET_PASSPHRASE, TESTNET_RPC, deskId, sessionGuard, usdcId } from "../lib/testnet";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { activityShown, poolFlow, borrowFlow, vaultFlow } from "./flow";
 
 /** The same flow signed by a smart account, behind a passkey that Chrome emulates. No relayer is involved. */
@@ -19,12 +18,10 @@ async function virtualPasskey(page: Page) {
 
 /** Take the session's key out of the browser, as a thief would, and try to send the account's USDC to a stranger. */
 async function strangersGetNothing(page: Page) {
-  const [stolen, fee] = await page.evaluate(() => [JSON.parse(localStorage.getItem("mercury:passkey-session")!), localStorage.getItem("mercury:fee-key")!]);
-  const client = await contract.Client.from({ contractId: usdcId(), networkPassphrase: TESTNET_PASSPHRASE, rpcUrl: TESTNET_RPC, publicKey: Keypair.fromSecret(fee).publicKey() });
-  const send = (to: string) => (client as unknown as Record<string, (a: object) => Promise<unknown>>).transfer({ from: stolen.account, to, amount: 1n }).then((tx) => sendWithSession(stolen, tx, fee));
-  // The same key, the same token: into Mercury works, to anybody else does not.
-  expect(await send(deskId())).toMatch(/^[0-9a-f]{64}$/);
-  await expect(send(Keypair.random().publicKey())).rejects.toThrow(/Error\(/);
+  const input = await page.evaluate(() => JSON.stringify({ session: JSON.parse(localStorage.getItem("mercury:passkey-session")!), fee: localStorage.getItem("mercury:fee-key") }));
+  const out = JSON.parse(execFileSync("pnpm", ["exec", "tsx", "scripts/session-theft.ts"], { input, encoding: "utf8", timeout: 120_000 }));
+  expect(out.hash).toMatch(/^[0-9a-f]{64}$/);
+  expect(out.stranger).toBe("refused");
 }
 
 test("a passkey account borrows, repays, deposits and withdraws", async ({ page }) => {
@@ -40,7 +37,7 @@ test("a passkey account borrows, repays, deposits and withdraws", async ({ page 
   await vaultFlow(page);
   await poolFlow(page);
   // Deployments made before the session guard ask for each action.
-  if (sessionGuard()) {
+  if (JSON.parse(readFileSync("lib/deployments.testnet.json", "utf8")).contracts["Session guard"]) {
     expect(prompts.count - before, "passkey prompts for every action so far").toBe(1);
     await strangersGetNothing(page);
     // Asked to be asked, it asks.
