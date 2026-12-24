@@ -191,6 +191,30 @@ fn interest_accrues_to_lenders() {
     assert!(s.desk.redeem(&lender, &shares) >= 100_012 * U);
 }
 
+/// A borrower signs for the exact USDC transfer. If that amount were the debt, one more second of interest would
+/// change it and the network would refuse the signature, so the transfer must be the amount they named.
+#[test]
+fn paying_in_full_survives_interest_on_the_way() {
+    let (s, _, b) = funded();
+    grade(&s, AAA);
+    s.desk.borrow(&b, &(500 * U));
+    s.usdc.mint(&b, &(20 * U));
+    let offer = 501 * U;
+    let mut signed = std::vec::Vec::new();
+    for later in [10u64, 86_000] {
+        s.env.ledger().set_timestamp(1_000_000 + later);
+        let before = s.usdc.balance(&b);
+        let owed = s.desk.debt_of(&b);
+        assert_eq!(s.desk.repay(&b, &b, &offer), owed);
+        signed.push(std::format!("{:?}", s.env.auths()));
+        assert_eq!(s.desk.debt_of(&b), 0);
+        assert_eq!(s.usdc.balance(&b), before - owed);
+        s.desk.borrow(&b, &(500 * U));
+    }
+    // Different debts, the same thing signed.
+    assert_eq!(signed[0], signed[1]);
+}
+
 #[test]
 fn lenders_cannot_pull_lent_out_cash() {
     let (s, lender, b) = funded();

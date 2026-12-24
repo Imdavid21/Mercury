@@ -329,18 +329,18 @@ impl MercuryDesk {
         env.events().publish((Symbol::new(&env, "borrow"), from), amount);
     }
 
-    /// Repay up to `amount` of `on_behalf`'s debt. Returns what was repaid.
+    /// Repay up to `amount` of `on_behalf`'s debt. Anything over the debt comes straight back. Returns what was repaid.
     pub fn repay(env: Env, from: Address, on_behalf: Address, amount: i128) -> i128 {
         from.require_auth();
         positive(&env, amount);
         let index = accrue(&env);
-        let paid = repay_inner(&env, &from, &on_behalf, amount, index);
+        let paid = repay_inner(&env, &from, &on_behalf, amount, amount, index);
         env.events().publish((Symbol::new(&env, "repay"), on_behalf), paid);
         paid
     }
 
     /// Repay part of a loan above its liquidation line and take `asset` collateral at a discount.
-    /// At most half the debt is repaid per call. Returns the collateral seized.
+    /// At most half the debt is repaid per call, and the rest of `amount` comes straight back. Returns the collateral seized.
     pub fn liquidate(env: Env, liquidator: Address, borrower: Address, asset: Address, amount: i128) -> i128 {
         liquidator.require_auth();
         positive(&env, amount);
@@ -365,7 +365,7 @@ impl MercuryDesk {
             seize = have;
             pay = have * price * BPS / (BPS + cfg.liq_bonus_bps as i128) / PRICE_ONE;
         }
-        let paid = repay_inner(&env, &liquidator, &borrower, pay, index);
+        let paid = repay_inner(&env, &liquidator, &borrower, amount, pay, index);
         posted.set(asset.clone(), have - seize);
         set_posted(&env, &borrower, &posted);
         token::Client::new(&env, &asset).transfer(&env.current_contract_address(), &liquidator, &seize);
@@ -441,7 +441,12 @@ fn add_scaled(env: &Env, who: &Address, delta: i128) {
     env.storage().instance().set(&DataKey::TotalScaled, &(scaled_total(env) + delta));
 }
 
-fn repay_inner(env: &Env, from: &Address, on_behalf: &Address, amount: i128, index: i128) -> i128 {
+/// Take `offered` from the payer, use up to `amount` of it against the debt, and hand the rest back.
+///
+/// The payer signs for the exact transfer, and the debt grows with every second between signing and landing. So the
+/// transfer is always the amount they named, never the debt itself. Otherwise paying a loan in full would be
+/// rejected whenever interest moved by a single unit on the way.
+fn repay_inner(env: &Env, from: &Address, on_behalf: &Address, offered: i128, amount: i128, index: i128) -> i128 {
     let scaled = scaled_of(env, on_behalf);
     if scaled == 0 {
         panic_with_error!(env, DeskError::NothingOwed);
@@ -450,7 +455,12 @@ fn repay_inner(env: &Env, from: &Address, on_behalf: &Address, amount: i128, ind
     let pay = amount.min(debt);
     let cut = if pay == debt { scaled } else { (pay * SCALE / index).min(scaled) };
     let cfg: Config = env.storage().instance().get(&DataKey::Config).unwrap();
-    token::Client::new(env, &cfg.usdc).transfer(from, &env.current_contract_address(), &pay);
+    let usdc = token::Client::new(env, &cfg.usdc);
+    let desk = env.current_contract_address();
+    usdc.transfer(from, &desk, &offered);
+    if offered > pay {
+        usdc.transfer(&desk, from, &(offered - pay));
+    }
     add_scaled(env, on_behalf, -cut);
     pay
 }

@@ -93,6 +93,12 @@ async function friendbot(address: string) {
   throw new Error("Stellar testnet's faucet did not answer. Try again in a moment.");
 }
 
+/** The hash of a transaction that landed and worked. The SDK also hands back ones that landed and failed. */
+function landed(sent: AnyKit): string {
+  if (sent.getTransactionResponse?.status === "FAILED") throw new Error("The transaction failed on Stellar testnet. Nothing was moved.");
+  return sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "";
+}
+
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
@@ -371,7 +377,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           return out;
         },
       });
-      return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+      return landed(sent);
     },
     [clientFor],
   );
@@ -428,7 +434,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           return { signedTxXdr, signerAddress: session.address };
         },
       });
-      return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+      return landed(sent);
     },
     [session, callWithKey, clientFor, feeSecret, loadPasskeyKit, loadWalletsKit],
   );
