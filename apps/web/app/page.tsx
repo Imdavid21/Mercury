@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
+import { PumpDemo } from "@/components/home/pump";
+import { Statement } from "@/components/home/statement";
 import { LiquidMark } from "@/components/home/liquid-mark";
 import { ByNetwork } from "@/components/network";
 import { BoardInfo } from "@/components/board-info";
@@ -11,6 +13,9 @@ import { fmtAgo, fmtPct, fmtUsd } from "@/lib/format";
 import { getHistory } from "@/lib/history";
 import { getLive } from "@/lib/live";
 import { nudgeKeeper } from "@/lib/keeper/nudge";
+import { PROTOCOLS } from "@/lib/rater/protocols";
+import { replaySweep } from "@/lib/rater/replay";
+import type { Grade } from "@/lib/rater/types";
 import { getTestnetSnapshot } from "@/lib/rater/blend";
 import { soft } from "@/lib/soft";
 import { txUrl } from "@/lib/testnet";
@@ -41,6 +46,8 @@ export default async function Home() {
 
   const last = history.actions.find((a) => byId.has(a.pool));
 
+  const sweep = replaySweep();
+
   return (
     <>
       <section className="relative isolate -mt-[76px] flex min-h-[min(100svh,960px)] flex-col justify-end overflow-hidden" aria-label="Mercury">
@@ -67,11 +74,19 @@ export default async function Home() {
         </div>
       </section>
 
+      <Statement
+        text="Know before you lend."
+        logos={Object.values(PROTOCOLS)
+          .filter((p, i, all) => all.findIndex((x) => x.logo === p.logo) === i)
+          .map((p) => ({ src: p.logo, name: p.name.replace(/ [vV][\d.]+$/, "") }))}
+      />
+      <PumpDemo before={sweep.without[1] as Grade} after={sweep.withRule[1] as Grade} />
+
       <ByNetwork
         mainnet={
           <>
       {markets.length > 0 && (
-        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-10 sm:grid-cols-4 sm:px-8">
+        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-28 sm:grid-cols-4 lg:pt-44 sm:px-8">
           {[
             { k: live?.routes ? "Live markets" : "Open markets", v: String(markets.length) },
             { k: "USDC supplied in them", v: fmtUsd(supplied) },

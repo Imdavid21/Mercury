@@ -33,6 +33,17 @@ test.describe("Markets", () => {
     await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   });
 
+  test("the attack demo answers its slider", async ({ page }) => {
+    await page.goto("/");
+    const pump = page.getByRole("region", { name: "The YieldBlox attack" });
+    await expect(pump.getByText("$10.97M")).toBeVisible();
+    await expect(async () => {
+      await pump.getByRole("slider").fill("50");
+      await pump.getByRole("slider").fill("1");
+      await expect(pump.getByText("$0.00M")).toBeVisible({ timeout: 2000 });
+    }).toPass();
+  });
+
   test("issuer icons load through our own route", async ({ page }) => {
     await page.goto("/");
     const icon = page.locator('img[src^="/api/icon/"]').first();

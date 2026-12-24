@@ -11,7 +11,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://mercury-ten-brown.vercel.app"),
-  title: { default: "Mercury | Post-quantum credit ratings for Stellar lending", template: "%s | Mercury" },
+  title: { default: "Mercury | Credit ratings for Stellar lending", template: "%s | Mercury" },
   description:
     "Independent credit ratings for every USDC lending market on Stellar, published onchain, with vaults and a borrowing desk that act on them.",
 };

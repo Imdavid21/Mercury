@@ -29,7 +29,6 @@ export interface BoardRow {
   capped: boolean;
   symbols: string[];
   risk: string;
-  quantum: { status: CheckStatus; label: string; detail: string };
   /** The seven SDF standards checks, in order, for the dots on the board. */
   checks: { title: string; status: CheckStatus; evidence: string }[];
   /** Set when this row comes from the last good read because its source did not answer. */
@@ -160,7 +159,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
 
       {tab === "markets" ? (
         <div className="overflow-x-auto">
-          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[1020px]" aria-label="Lending market ratings">
+          <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[920px]" aria-label="Lending market ratings">
             <thead>
               <tr>
                 <th className="!pl-6 max-md:!pl-5">Market</th>
@@ -169,7 +168,6 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 {head("apy", "Supply APY", true, "max-md:w-[70px]", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
-                <th className="max-md:hidden">Quantum</th>
                 <th className="max-md:hidden">Watch</th>
                 <th className="!pr-6 max-md:w-[104px] max-md:!pr-5">
                   <span className="sr-only">Deposit</span>
@@ -211,12 +209,6 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                         <span className={`block h-full rounded-full ${r.utilization > 0.9 ? "bg-bad" : r.utilization > 0.8 ? "bg-weak" : "bg-white"}`} style={{ width: `${Math.min(100, r.utilization * 100)}%` }} />
                       </span>
                       {pct(r.utilization, 0)}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap text-[13px] max-md:hidden" title={r.quantum.detail}>
-                    <span className="inline-flex items-center gap-1.5 text-fg-2">
-                      <i className={`size-[9px] rounded-full ${CHECK_DOT[r.quantum.status]}`} aria-hidden />
-                      {r.quantum.label}
                     </span>
                   </td>
                   <td className="text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>

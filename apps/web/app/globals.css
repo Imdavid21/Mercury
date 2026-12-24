@@ -358,3 +358,29 @@ a {
     animation: gauge-line 1100ms var(--ease-out) 150ms backwards;
   }
 }
+
+/* The wide slider on the home page. */
+.dial {
+  appearance: none;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.dial:active { cursor: grabbing; }
+.dial:focus-visible { outline: none; }
+.dial::-webkit-slider-runnable-track { height: 44px; background: none; }
+.dial::-moz-range-track { height: 44px; background: none; }
+.dial::-webkit-slider-thumb {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #fff;
+  border: 14px solid #fff;
+  box-shadow: 0 0 0 6px rgb(0 0 0 / 0.55), 0 8px 24px rgb(0 0 0 / 0.6);
+  transition: transform 0.2s var(--ease-out);
+}
+.dial::-moz-range-thumb { width: 44px; height: 44px; box-sizing: border-box; border: 0; border-radius: 999px; background: #fff; }
+.dial:active::-webkit-slider-thumb { transform: scale(0.92); }
+.dial:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--color-brand); outline-offset: 3px; }
+.dial:focus-visible::-moz-range-thumb { outline: 3px solid var(--color-brand); outline-offset: 3px; }
