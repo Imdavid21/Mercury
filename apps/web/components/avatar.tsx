@@ -16,7 +16,7 @@ function seeded(text: string) {
  * An account's picture: droplets of colour that ran together, drawn from the address. The same account always gets
  * the same one. `roll` draws another for people who want a different face.
  */
-export function Avatar({ address, roll = 0, size = 30 }: { address: string; roll?: number; size?: number }) {
+export function Avatar({ address, roll = 0, size = 30, className = "" }: { address: string; roll?: number; size?: number; className?: string }) {
   const id = useId().replace(/[^\w-]/g, "");
   const r = seeded(`${address}:${roll}`);
   const hue = Math.floor(r() * 360);
@@ -26,7 +26,7 @@ export function Avatar({ address, roll = 0, size = 30 }: { address: string; roll
   const drops = Array.from({ length: 5 }, (_, k) => ({ x: n(12 + r() * 76), y: n(12 + r() * 76), s: n(17 + r() * 19), fill: tint((k % 3) + 1, 0.68 + r() * 0.24, 0.1 + r() * 0.1) }));
   const turn = Math.floor(r() * 360);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="block flex-none rounded-full">
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className={`block flex-none rounded-full ${className}`}>
       <defs>
         <linearGradient id={`${id}g`} gradientTransform={`rotate(${turn} .5 .5)`}>
           <stop offset="0" stopColor={tint(0, 0.78, 0.15)} />

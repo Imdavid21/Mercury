@@ -64,8 +64,8 @@ export function PortfolioView() {
 
   if (!w.session) {
     return (
-      <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-        <h1 className="display text-[48px] sm:text-[72px]">Portfolio</h1>
+      <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
+        <h1 className="display text-[40px] sm:text-[72px]">Portfolio</h1>
         <div className="mt-3 max-w-[340px]">
           <StartButtons />
         </div>
@@ -97,14 +97,14 @@ export function PortfolioView() {
   const show = (n: number | undefined) => (s ? money(n ?? 0) : "…");
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-      <div className="flex flex-wrap items-center gap-5">
+    <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-4 sm:gap-5">
         <button type="button" onClick={w.reroll} aria-label="Draw another picture" title="Draw another picture" className="rounded-full transition-transform hover:scale-105 active:rotate-12">
-          <Avatar address={me} roll={w.roll} size={72} />
+          <Avatar address={me} roll={w.roll} size={72} className="max-sm:!size-12" />
         </button>
         <div>
-          <h1 className="display text-[40px] sm:text-[56px]">Portfolio</h1>
-          <p className="mt-2 text-fg-2">
+          <h1 className="display text-[30px] sm:text-[56px]">Portfolio</h1>
+          <p className="mt-1.5 text-[14px] text-fg-2 sm:mt-2 sm:text-[16px]">
             {SESSION_LABEL[w.session.kind]}
             <button
               type="button"
@@ -120,7 +120,7 @@ export function PortfolioView() {
             </button>
           </p>
         </div>
-        <button type="button" disabled={busy} onClick={() => void claimAll()} className="btn btn-secondary sm:ml-auto">
+        <button type="button" disabled={busy} onClick={() => void claimAll()} className="btn btn-secondary ml-auto max-sm:hidden">
           Get test funds
         </button>
       </div>
@@ -136,16 +136,20 @@ export function PortfolioView() {
         </p>
       )}
 
-      <dl className="card mt-8 grid divide-line max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+      <dl className="card mt-5 grid sm:mt-8 divide-line max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         <Figure k="Cash" v={show(s?.usdc)} />
         <Figure k="Earning" v={show(invested)} accent />
         <Figure k="Borrowed" v={show(s?.debt)} />
       </dl>
 
-      <div className="mt-10 grid items-start gap-10 lg:grid-cols-2">
-        <div className="space-y-10">
+      <button type="button" disabled={busy} onClick={() => void claimAll()} className={`btn mt-3 w-full sm:hidden ${s && s.usdc + invested < 1 ? "btn-primary" : "btn-secondary"}`}>
+        Get test funds
+      </button>
+
+      <div className="mt-8 grid items-start gap-8 sm:mt-10 sm:gap-10 lg:grid-cols-2">
+        <div className="space-y-8 sm:space-y-10">
           <section aria-label="Deposits">
-            <h2 className="mb-4 text-[26px] font-bold tracking-[-0.03em]">Deposits</h2>
+            <h2 className="mb-3 text-[20px] sm:mb-4 sm:text-[26px] font-bold tracking-[-0.03em]">Deposits</h2>
             <div className="card divide-y divide-line overflow-hidden">
               {deposits.map((d) => (
                 <Row key={d.name} href="/earn" icon="USDC" name={d.name} value={`${money(d.value)} USDC`} />
@@ -154,7 +158,7 @@ export function PortfolioView() {
             </div>
           </section>
           <section aria-label="Collateral">
-            <h2 className="mb-4 text-[26px] font-bold tracking-[-0.03em]">Collateral</h2>
+            <h2 className="mb-3 text-[20px] sm:mb-4 sm:text-[26px] font-bold tracking-[-0.03em]">Collateral</h2>
             <div className="card divide-y divide-line overflow-hidden">
               {held.map((a) => (
                 <Row key={a.symbol} href={`/borrow?asset=${a.symbol}`} icon={a.symbol} name={a.symbol} sub={a.posted > 0 ? `${money(a.posted)} in your loan` : undefined} value={money(a.amount + a.posted)} />
@@ -177,7 +181,7 @@ export function PortfolioView() {
 
 function Row({ href, icon, name, sub, value }: { href: string; icon: string; name: string; sub?: string; value: string }) {
   return (
-    <Link href={href} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-raised sm:px-6">
+    <Link href={href} className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-raised sm:px-6">
       <TokenIcon symbol={icon} size={32} />
       <span className="min-w-0">
         <span className="block font-semibold">{name}</span>
@@ -190,7 +194,7 @@ function Row({ href, icon, name, sub, value }: { href: string; icon: string; nam
 
 function Empty({ href, text, action }: { href: string; text: string; action: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-6 py-5 text-fg-2">
+    <div className="flex items-center justify-between gap-4 px-4 py-4 text-fg-2 sm:px-6">
       {text}
       <Link href={href} className="btn btn-secondary btn-sm">
         {action}

@@ -84,17 +84,22 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const status = statusLabel(i.status);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-8 sm:px-8 lg:pt-12">
+    <div className="mx-auto max-w-[1240px] px-4 pt-4 sm:px-8 sm:pt-8 lg:pt-12">
       <nav className="text-[14px] text-fg-2" aria-label="Breadcrumb">
         <Link href="/#markets" className="underline decoration-line-2 hover:text-fg">
           Ratings
         </Link>
       </nav>
 
-      <header className="mt-6">
-        <div className="flex items-center gap-4">
-          <PairIcon symbols={toRow(m).symbols} size={44} />
-          <h1 className="display text-[40px] sm:text-[64px]">{displayName(i.poolName)}</h1>
+      <header className="mt-4 sm:mt-6">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <span className="max-sm:hidden">
+            <PairIcon symbols={toRow(m).symbols} size={44} />
+          </span>
+          <span className="sm:hidden">
+            <PairIcon symbols={toRow(m).symbols} size={30} />
+          </span>
+          <h1 className="display text-[34px] sm:text-[64px]">{displayName(i.poolName)}</h1>
           <Info label="About this reading">
             <span className="block">
               Read from {net} {fmtAgo(i.readAt)}
@@ -103,20 +108,20 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             <span className="mt-3 block">{vaults.length ? `The grade clears the floor of the ${vaults.join(" and ")} ${vaults.length > 1 ? "vaults" : "vault"}.` : "The grade is under the floor of every Mercury vault."}</span>
           </Info>
         </div>
-        <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-fg-2">
+        <p className="mt-3 flex items-start gap-2 text-[15px] text-fg-2 sm:mt-4 sm:text-[16px] [&>img]:mt-[3px]">
           <ProtocolLogo src={profile?.logo ?? null} name={i.protocol} size={18} />
           <span>
             USDC market on {i.protocol}, Stellar {net}. {status !== "Active" ? `${status}.` : net === "testnet" ? "Open for lending and borrowing." : "Open for lending."}
           </span>
         </p>
-        <p className="mt-5 max-w-[44rem] text-[19px] leading-relaxed">{rationale(m)}</p>
+        <p className="mt-4 max-w-[44rem] text-[17px] sm:mt-5 sm:text-[19px] leading-relaxed">{rationale(m)}</p>
       </header>
 
       {net === "mainnet" && live?.routes && (live.ready(m) || (i.protocol.startsWith("Blend") && i.market.suppliedUsd > 0)) && (
-        <section className="card mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Lend here">
+        <section className="card mt-6 grid gap-5 p-5 sm:mt-10 sm:gap-8 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Lend here">
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="display text-[32px] sm:text-[40px]">{live.ready(m) ? "Lend here" : "Withdraw from here"}</h2>
+              <h2 className="display text-[26px] sm:text-[40px]">{live.ready(m) ? "Lend here" : "Withdraw from here"}</h2>
               <Info label="How this works">
                 {live.ready(m)
                   ? `Real USDC, from your wallet straight to the ${i.protocol} pool. Mercury holds nothing and takes no fee. A 10 USDC deposit was simulated ${fmtAgo(live.routes.at)} and went through, and yours is simulated again before you sign.`
@@ -129,13 +134,13 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       )}
 
       {i.pool === poolId() && (
-        <section className="card mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Use this pool">
-          <h2 className="display text-[32px] sm:text-[40px]">Lend or borrow here</h2>
+        <section className="card mt-6 grid gap-5 p-5 sm:mt-10 sm:gap-8 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Use this pool">
+          <h2 className="display text-[26px] sm:text-[40px]">Lend or borrow here</h2>
           <PoolPanel supplyApy={i.market.supplyApy} borrowApy={i.market.borrowApy} />
         </section>
       )}
 
-      <section className="mt-10">
+      <section className="mt-6 sm:mt-10">
         <RatingCard
           grade={m.grade}
           score={m.score}
@@ -161,8 +166,8 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       </section>
 
       {/* Four cards of very different heights: columns let the browser balance them instead of leaving a void. */}
-      <section className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
-          <div className="card p-6 sm:p-7">
+      <section className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-4 sm:[&>*]:mb-6 [&>*]:break-inside-avoid">
+          <div className="card p-5 sm:p-7">
             <h2 className="text-[22px] font-bold tracking-[-0.03em]">What would raise this grade</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-fg-2">
               {steps.length === 0
@@ -187,7 +192,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
               ))}
             </ol>
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card p-5 sm:p-7">
             <h2 className="text-[22px] font-bold tracking-[-0.03em]">Who can change the pool</h2>
             <p className={`mt-4 text-[26px] font-bold leading-tight tracking-[-0.03em] ${control.kind === "single" ? "text-bad" : control.kind === "unknown" || control.kind === "contract" ? "text-weak" : "text-fg"}`}>{control.label}</p>
             {control.detail && <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{control.detail}</p>}
@@ -196,7 +201,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
               <Row k="Admin" v={<Ext href={explorerFor(i.admin)}>{shortId(i.admin)}</Ext>} />
             </dl>
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold tracking-[-0.03em]">Quantum exposure</h2>
               <Info label="What this checks" href="/docs/methodology#quantum">
@@ -206,7 +211,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             <p className={`mt-4 text-[26px] font-bold leading-tight tracking-[-0.03em] ${quantum.status === "fail" ? "text-bad" : quantum.status === "pass" ? "text-fg" : "text-weak"}`}>{quantum.label}</p>
             <p className="mt-3 text-[14px] leading-relaxed text-fg-2">{quantum.detail}</p>
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold tracking-[-0.03em]">If collateral gaps down</h2>
               {st && (
@@ -243,9 +248,9 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         {m.standards && <Standards checks={m.standards} />}
       </section>
 
-      <section className="mt-14">
+      <section className="mt-10 sm:mt-14">
         <div className="flex items-center gap-3">
-          <h2 className="display text-[32px] sm:text-[40px]">Collateral and prices</h2>
+          <h2 className="display text-[26px] sm:text-[40px]">Collateral and prices</h2>
           <Info label="About this table" href="/docs/methodology">
             Every asset the pool accepts is listed, supplied or not, because an attacker can bring the collateral with them. DEX volume is read only where the
             price or a liquidation depends on it.
@@ -310,7 +315,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
       </section>
 
       <section className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <div className="card p-6 sm:p-7">
+        <div className="card p-5 sm:p-7">
           <h2 className="text-[22px] font-bold tracking-[-0.03em]">Protocol record</h2>
           {profile ? (
             <>
@@ -368,7 +373,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         </div>
 
         <div className="flex flex-col gap-6">
-          <div className="card p-6 sm:p-7">
+          <div className="card p-5 sm:p-7">
             <h2 className="text-[22px] font-bold tracking-[-0.03em]">Grades published onchain</h2>
             <p className="mt-1 text-[14px] text-fg-2">
               {series.length > 1
@@ -383,7 +388,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
               </div>
             )}
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card p-5 sm:p-7">
             <div className="flex items-center justify-between gap-3">
             <h2 className="text-[22px] font-bold tracking-[-0.03em]">Check it yourself</h2>
             <Info label="How to check the grade" href="/docs/source">

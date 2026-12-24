@@ -38,8 +38,8 @@ export function MainnetView({ pools }: { pools: Route[] }) {
 
   if (!account) {
     return (
-      <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-        <h1 className="display text-[48px] sm:text-[72px]">Portfolio</h1>
+      <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
+        <h1 className="display text-[40px] sm:text-[72px]">Portfolio</h1>
         <div className="mt-8 flex items-center gap-3">
           <button type="button" onClick={() => void connect().catch(() => undefined)} className="btn btn-primary">
             Connect a Stellar wallet
@@ -55,12 +55,12 @@ export function MainnetView({ pools }: { pools: Route[] }) {
   const year = mine.reduce((t, p) => t + held!.in[p.id] * p.apy, 0);
   const show = (n: number) => (held ? money(n) : "…");
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-      <div className="flex flex-wrap items-center gap-5">
-        <Avatar address={account} size={72} />
+    <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-4 sm:gap-5">
+        <Avatar address={account} size={72} className="max-sm:!size-12" />
         <div>
-          <h1 className="display text-[40px] sm:text-[56px]">Portfolio</h1>
-          <p className="num mt-2 text-fg-2">
+          <h1 className="display text-[30px] sm:text-[56px]">Portfolio</h1>
+          <p className="num mt-1.5 text-[14px] text-fg-2 sm:mt-2 sm:text-[16px]">
             {short(account)}
             <button type="button" onClick={() => void connect().catch(() => undefined)} className="ml-3 underline decoration-line-2 hover:text-fg">
               Change
@@ -71,15 +71,15 @@ export function MainnetView({ pools }: { pools: Route[] }) {
           </p>
         </div>
       </div>
-      <dl className="card mt-8 grid divide-line max-sm:divide-y sm:grid-cols-3 sm:divide-x">
+      <dl className="card mt-5 grid sm:mt-8 divide-line max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         <Figure k="In your wallet" v={show(held?.wallet ?? 0)} />
         <Figure k="Supplied" v={show(supplied)} />
         <Figure k="Earning a year" v={show(year)} accent />
       </dl>
       {!!held?.missed && <p className="mt-3 text-[14px] text-weak">{held.missed === pools.length ? "Mainnet did not answer." : `${held.missed} pools did not answer, so this may be missing a deposit.`}</p>}
-      <div className="mt-10 grid items-start gap-10 lg:grid-cols-2">
+      <div className="mt-8 grid items-start gap-8 sm:mt-10 sm:gap-10 lg:grid-cols-2">
         <section aria-label="Deposits">
-          <h2 className="mb-4 text-[26px] font-bold tracking-[-0.03em]">Deposits</h2>
+          <h2 className="mb-3 text-[20px] sm:mb-4 sm:text-[26px] font-bold tracking-[-0.03em]">Deposits</h2>
           <ul className="card divide-y divide-line">
             {(mine.length ? mine : pools.filter((p) => p.open)).map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-5 py-4 sm:px-6">

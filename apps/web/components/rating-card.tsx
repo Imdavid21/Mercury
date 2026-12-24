@@ -32,10 +32,10 @@ export function RatingCard({
   const at = GRADES.indexOf(grade);
   return (
     <div className="card overflow-hidden">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div>
           <div className="flex items-end gap-4">
-            <GradeLetter grade={grade} size={96} />
+            <GradeLetter grade={grade} size={84} />
             <div className="pb-2">
               <div className="figure text-[24px] leading-none">
                 {score}
@@ -65,7 +65,7 @@ export function RatingCard({
       </div>
 
       {flags.length > 0 && (
-        <ul className="flex flex-col gap-1.5 border-t border-line bg-weak-tint px-6 py-4 text-[15px] sm:px-8">
+        <ul className="flex flex-col gap-1.5 border-t border-line bg-weak-tint px-5 py-3.5 text-[15px] sm:py-4 sm:px-8">
           {flags.map((f) => (
             <li key={f} className="text-weak">
               {f}
@@ -75,7 +75,7 @@ export function RatingCard({
       )}
 
       <div className="border-t border-line" role="list" aria-label="Factor scores">
-        <div className="grid grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] items-center gap-4 border-b border-line px-6 py-3 text-[13px] text-fg-3 sm:px-8" aria-hidden>
+        <div className="grid grid-cols-[minmax(0,1.35fr)_44px_minmax(0,1fr)_16px] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] sm:gap-4 border-b border-line px-5 py-3 text-[13px] text-fg-3 sm:px-8" aria-hidden>
           <span>Factor</span>
           <span className="text-right">Weight</span>
           <span>Score</span>
@@ -83,20 +83,20 @@ export function RatingCard({
         </div>
         {factors.map((f) => (
           <details key={f.name} role="listitem" className="group border-b border-line last:border-b-0">
-            <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] items-center gap-4 px-6 py-4 text-[15px] transition-colors hover:bg-raised sm:px-8 [&::-webkit-details-marker]:hidden">
+            <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1.35fr)_44px_minmax(0,1fr)_16px] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_56px_minmax(0,1.3fr)_24px] sm:gap-4 px-5 py-3.5 text-[15px] sm:py-4 transition-colors hover:bg-raised sm:px-8 [&::-webkit-details-marker]:hidden">
               <span className="font-semibold">{f.name}</span>
               <span className="num text-right text-fg-2">{f.weight}%</span>
               <span className="flex items-center gap-3">
                 <span className="block flex-1">
                   <Bar score={f.score} tone={toneFor(f.score)} />
                 </span>
-                <span className="num w-8 text-right font-semibold">{f.score === null ? "n/a" : Math.round(f.score)}</span>
+                <span className="num w-7 text-right sm:w-8 font-semibold">{f.score === null ? "n/a" : Math.round(f.score)}</span>
               </span>
               <svg viewBox="0 0 16 16" className="size-4 text-fg-3 transition-transform group-open:rotate-180" aria-hidden>
                 <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </summary>
-            <div className="px-6 pb-6 pt-1 sm:px-8">
+            <div className="px-5 pb-5 pt-1 sm:pb-6 sm:px-8">
               {f.lines.length > 0 && (
                 <dl className="grid gap-x-10 sm:grid-cols-2">
                   {f.lines.map((l) => (

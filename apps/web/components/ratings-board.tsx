@@ -140,7 +140,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           ]}
         />
         {tab === "markets" && rows.length > 6 && (
-          <div className="grid flex-1 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
+          <div className="hidden flex-1 flex-wrap items-center justify-end gap-2 sm:flex">
             <select value={band} onChange={(e) => setBand(e.target.value as Band)} className="field !py-1.5 text-[14px]" aria-label="Grade band">
               <option value="all">All grades</option>
               <option value="ig">Investment grade</option>
@@ -152,7 +152,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 <option key={p}>{p}</option>
               ))}
             </select>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="field w-full !py-1.5 text-[14px] max-sm:col-span-2 sm:w-44" aria-label="Search markets" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="field w-full !py-1.5 text-[14px] sm:w-44" aria-label="Search markets" />
           </div>
         )}
       </div>
@@ -162,14 +162,14 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[920px]" aria-label="Lending market ratings">
             <thead>
               <tr>
-                <th className="!pl-6 max-md:!pl-5">Market</th>
-                {head("grade", "Grade", false, "max-md:w-[72px]")}
+                <th className="!pl-6 max-md:!pl-4">Market</th>
+                {head("grade", "Grade", false, "max-md:w-[70px]")}
                 <th className="max-md:hidden">SDF standards</th>
-                {head("apy", "Supply APY", true, "max-md:w-[70px]", "APY")}
+                {head("apy", "Supply APY", true, "max-md:w-[108px] max-md:!pr-4", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
                 <th className="max-md:hidden">Watch</th>
-                <th className="!pr-6 max-md:w-[104px] max-md:!pr-5">
+                <th className="!pr-6 max-md:hidden">
                   <span className="sr-only">Deposit</span>
                 </th>
               </tr>
@@ -177,13 +177,16 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id} className="group cursor-pointer transition-colors hover:bg-raised" onClick={() => router.push(`/markets/${r.id}`)}>
-                  <td className="!pl-6 max-md:overflow-hidden max-md:!pl-5">
+                  <td className="!pl-6 max-md:!pl-4 max-md:!pr-1">
                     <Link href={`/markets/${r.id}`} className="flex min-w-0 items-center gap-2 md:gap-3" onClick={(e) => e.stopPropagation()}>
-                      <span className="flex-none max-md:-mr-3.5 max-md:origin-left max-md:scale-[0.77]">
+                      <span className="flex-none max-md:hidden">
                         <PairIcon symbols={r.symbols} size={26} fixed />
                       </span>
+                      <span className="flex-none md:hidden">
+                        <PairIcon symbols={r.symbols.slice(0, 2)} size={24} />
+                      </span>
                       <span className="flex min-w-0 flex-col leading-tight">
-                        <b className="font-semibold text-fg group-hover:text-brand max-md:line-clamp-2 md:truncate">{r.name}</b>
+                        <b className="font-semibold text-fg group-hover:text-brand md:truncate">{r.name}</b>
                         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-3">
                           <ProtocolLogo src={r.logo} name={r.protocol} size={14} />
                           <span className="truncate">{r.protocol}</span>
@@ -201,7 +204,14 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                   <td className="max-md:hidden">
                     <Checks checks={r.checks} />
                   </td>
-                  <td className="num text-right font-medium">{pct(r.apy)}</td>
+                  <td className="num text-right font-medium max-md:!pr-4">
+                    {pct(r.apy)}
+                    {r.route && (
+                      <span className="mt-1.5 block md:hidden [&_button]:min-h-[34px] [&_button]:px-3.5 [&_button]:text-[14px]">
+                        <RouteButton route={r.route} />
+                      </span>
+                    )}
+                  </td>
                   <td className="num text-right max-md:hidden">{fmtUsd(r.supplied)}</td>
                   <td className="num text-right max-md:hidden">
                     <span className="inline-flex items-center gap-2">
@@ -212,7 +222,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                     </span>
                   </td>
                   <td className="text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>
-                  <td className="!pr-6 text-right max-md:!pr-5">{r.route && <RouteButton route={r.route} />}</td>
+                  <td className="!pr-6 text-right max-md:hidden">{r.route && <RouteButton route={r.route} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -224,7 +234,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           <table className="table w-full text-[15px] max-md:table-fixed md:min-w-[820px]" aria-label="Collateral asset ratings">
             <thead>
               <tr>
-                <th className="!pl-6 max-md:!pl-5">Asset</th>
+                <th className="!pl-6 max-md:!pl-4">Asset</th>
                 <th className="max-md:w-[78px]">Grade</th>
                 <th className="!text-right max-md:w-[104px] max-md:!pr-5">Borrow limit</th>
                 <th className="!text-right max-md:hidden">On Stellar</th>

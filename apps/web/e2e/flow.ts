@@ -83,7 +83,7 @@ export async function vaultFlow(page: Page) {
     await page.locator("[data-vault=Core]").click();
     await expect(page.locator("[data-selected-vault]")).toHaveText("Core", { timeout: 2000 });
   }).toPass();
-  const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Deposit", exact: true }) });
+  const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: /^Deposit into/ }) });
   const amount = card.getByPlaceholder("Amount");
   await expect(amount).toBeVisible({ timeout: 60_000 });
   await amount.fill("25");

@@ -70,9 +70,9 @@ export default async function Borrow() {
   const utilization = state && total > 0 ? state.debt / total : null;
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
+    <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
       <div className="flex items-center gap-4">
-        <h1 className="display text-[48px] sm:text-[72px]">Borrow</h1>
+        <h1 className="display text-[40px] sm:text-[72px]">Borrow</h1>
         <Info label="How loans work" href="/docs/earn-and-borrow">
           The asset&apos;s grade sets your limit: AAA {pct(ltvBps[7])}, AA {pct(ltvBps[6])}, A {pct(ltvBps[5])}, BBB {pct(ltvBps[4])}. A cut lowers it at once. {pct(buffer)} above
           the limit, anyone can repay part of the loan for collateral worth {pct(bonus)} more.
@@ -81,33 +81,34 @@ export default async function Borrow() {
 
       <ByNetwork
         mainnet={
-          <div className="card mt-10 flex flex-col items-start gap-6 p-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[19px]">Loans are not on mainnet yet.</p>
+          <div className="card mt-6 flex flex-col items-start gap-5 p-5 lg:mt-10 sm:p-8 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[17px] sm:text-[19px]">Loans are not on mainnet yet.</p>
             <SwitchTo to="testnet">Borrow on testnet</SwitchTo>
           </div>
         }
         testnet={
           <>
-      <dl className="card mt-10 grid grid-cols-2 divide-line max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
+      {/* On a phone the loan comes first, then the figures behind it. */}
+      <div className="mt-6 grid items-start gap-4 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
+      <dl className="card max-lg:order-2 grid lg:col-span-2 grid-cols-2 divide-line max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r lg:grid-cols-4 lg:divide-x">
         <Stat k="Ready to borrow" v={state ? fmtUsd(state.cash) : "n/a"} sub="USDC in the desk now" />
         <Stat k="Lent out" v={state ? fmtUsd(state.debt) : "n/a"} sub={utilization === null ? "of the desk's funds" : `${(utilization * 100).toFixed(0)}% of the desk's funds`} />
         <Stat k="Borrow rate" v={rateBps === null ? "n/a" : `${(rateBps / 100).toFixed(2)}%`} sub="a year, fixed" accent />
         <Stat k="Lenders earn" v={rateBps === null || utilization === null ? "n/a" : `${((rateBps / 100) * utilization).toFixed(2)}%`} sub="a year, at this utilization" />
       </dl>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">
+        <div className="max-lg:order-1 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2">
           <DeskPanel assets={assets} rateBps={rateBps} rules={{ ltvBps, liqBufferBps: buffer }} />
         </div>
 
-        <div className="min-w-0 lg:col-start-1">
+        <div className="min-w-0 max-lg:order-3 lg:col-start-1 lg:row-start-2">
           <div className="card overflow-x-auto">
             <table className="table w-full text-[15px] max-sm:table-fixed sm:min-w-[560px]" aria-label="Collateral you can borrow against">
               <thead>
                 <tr>
-                  <th className="!pl-6 max-sm:!pl-5">Collateral</th>
+                  <th className="!pl-6 max-sm:!pl-4">Collateral</th>
                   <th className="max-sm:w-[74px]">Grade</th>
-                  <th className="!text-right max-sm:w-[78px] max-sm:!pr-5">
+                  <th className="!text-right max-sm:w-[78px] max-sm:!pr-4">
                     <span className="sm:hidden">Limit</span>
                     <span className="max-sm:hidden">Borrows up to</span>
                   </th>
@@ -117,7 +118,7 @@ export default async function Borrow() {
               <tbody>
                 {listed.map((r) => (
                   <tr key={r.symbol} className="group transition-colors hover:bg-raised">
-                    <td className="!pl-6 max-sm:overflow-hidden max-sm:!pl-5">
+                    <td className="!pl-6 max-sm:overflow-hidden max-sm:!pl-4">
                       <Link href={`/assets/${r.symbol}`} className="flex min-w-0 items-center gap-3">
                         <TokenIcon symbol={r.symbol} size={32} />
                         <span className="flex min-w-0 flex-col leading-tight">
@@ -131,7 +132,7 @@ export default async function Borrow() {
                     <td>
                       <GradeMark grade={r.grade} />
                     </td>
-                    <td className="num text-right font-semibold max-sm:!pr-5">{Math.round(r.ltv * 100)}%</td>
+                    <td className="num text-right font-semibold max-sm:!pr-4">{Math.round(r.ltv * 100)}%</td>
                     <td className="!pr-6 text-[14px] text-fg-2 max-sm:hidden">{r.profile.issuer}</td>
                   </tr>
                 ))}
@@ -151,9 +152,9 @@ const pct = (bps: number | undefined) => `${((bps ?? 0) / 100).toFixed(0)}%`;
 
 function Stat({ k, v, sub, accent }: { k: string; v: string; sub: string; accent?: boolean }) {
   return (
-    <div className="px-6 py-5 sm:px-8 sm:py-6">
+    <div className="px-4 py-4 sm:px-8 sm:py-6">
       <dt className="text-[14px] text-fg-2">{k}</dt>
-      <dd className={`figure mt-2.5 text-[28px] leading-none ${accent ? "text-brand" : "text-fg"}`}>{v}</dd>
+      <dd className={`figure mt-2 text-[22px] sm:mt-2.5 sm:text-[28px] leading-none ${accent ? "text-brand" : "text-fg"}`}>{v}</dd>
       <dd className="mt-2 text-[13px] text-fg-3">{sub}</dd>
     </div>
   );

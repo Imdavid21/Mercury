@@ -177,10 +177,10 @@ function Figures({ label, items }: { label: string; items: { k: string; v: strin
       className={`card mt-6 grid divide-line ${four ? "grid-cols-2 max-xl:[&>*:nth-child(-n+2)]:border-b max-xl:[&>*:nth-child(odd)]:border-r xl:grid-cols-4 xl:divide-x" : "max-sm:divide-y sm:grid-cols-3 sm:divide-x"}`}
     >
       {items.map((x) => (
-        <div key={x.k} className="min-w-0 border-line px-5 py-5 sm:px-7 sm:py-6">
+        <div key={x.k} className={`min-w-0 border-line px-5 py-4 sm:block sm:px-7 sm:py-6 ${four ? "" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"}`}>
           <dt className="text-[14px] text-fg-2">{x.k}</dt>
-          <dd className="figure mt-2.5 text-[26px] leading-none sm:text-[28px]">{x.v}</dd>
-          <dd className="mt-2 text-[13px] text-fg-3">{x.sub}</dd>
+          <dd className={`figure text-[24px] leading-none sm:mt-2.5 sm:text-[28px] ${four ? "mt-2.5" : "col-start-2 row-span-2 row-start-1"}`}>{x.v}</dd>
+          <dd className={`text-[13px] text-fg-3 sm:mt-2 ${four ? "mt-2" : "mt-0.5"}`}>{x.sub}</dd>
         </div>
       ))}
     </dl>

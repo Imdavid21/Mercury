@@ -60,13 +60,13 @@ export function DeskLend() {
   const stage = (s: "check" | "sign" | "send" | "done") => setStatus({ kind: "working", stage: s });
 
   return (
-    <div className="card p-6 sm:p-7">
+    <div className="card p-5 sm:p-7">
       <h2 className="text-[22px] font-bold tracking-[-0.03em]">Lend to borrowers</h2>
       {!w.session ? (
         <StartButtons />
       ) : (
         <>
-          <dl className="mt-6 grid grid-cols-2 gap-4">
+          <dl className="mt-5 grid grid-cols-2 gap-4">
             <div>
               <dt className="text-[14px] text-fg-2">In your account</dt>
               <dd className="figure mt-2 text-[24px] leading-none">{bal ? money(bal.usdc) : "…"}</dd>

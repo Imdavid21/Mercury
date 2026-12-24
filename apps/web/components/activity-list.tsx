@@ -29,9 +29,9 @@ export function ActivityList({ load, explorer, note, stamp }: { load: () => Prom
 
   return (
     <section aria-label="Activity">
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-[26px] font-bold tracking-[-0.03em]">Activity</h2>
+          <h2 className="text-[20px] font-bold sm:text-[26px] tracking-[-0.03em]">Activity</h2>
           <Info label="Where this comes from">{note}</Info>
         </div>
         <ExtLink href={explorer} className="text-[14px] text-fg-2 underline decoration-line-2 hover:text-fg">
@@ -67,7 +67,7 @@ export function ActivityList({ load, explorer, note, stamp }: { load: () => Prom
                   href={`https://stellar.expert/explorer/${r.net === "mainnet" ? "public" : "testnet"}/tx/${r.tx}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-raised sm:px-6"
+                  className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:py-3.5 transition-colors hover:bg-raised sm:px-6"
                 >
                   <TokenIcon symbol={r.symbol} size={36} />
                   <span className="min-w-0">

@@ -8,7 +8,7 @@ import { DOCS } from "./pages";
 export function DocsNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Docs" className="max-lg:relative max-lg:-mx-5 max-lg:overflow-x-auto max-lg:px-5 sm:max-lg:-mx-8 sm:max-lg:px-8 lg:sticky lg:top-28">
+    <nav aria-label="Docs" className="max-lg:relative max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 sm:max-lg:-mx-8 sm:max-lg:px-8 lg:sticky lg:top-28">
       <ul className="flex gap-1.5 lg:flex-col lg:gap-1">
         {DOCS.map((d) => (
           <li key={d.href}>

@@ -39,75 +39,62 @@ export function EarnVaults({ cards, desk }: { cards: VaultCard[]; desk: { apy: n
   const [picked, setSel] = useState<Key | "desk" | null>(null);
   const sel = picked ?? order[0];
   const info: Record<string, VaultInfo> = Object.fromEntries(cards.map((c) => [c.key, { apy: c.apy, lending: c.lending, state: c.state }]));
-  const deskCard = (
-        <button
-          key="desk"
-          type="button"
-          role="radio"
-          aria-checked={sel === "desk"}
-          data-vault="Desk"
-          onClick={() => setSel("desk")}
-          className={`card p-6 text-left transition-colors sm:p-7 ${sel === "desk" ? "!border-white bg-fill" : "hover:bg-fill"}`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <span>
-              <span className="block text-[28px] font-bold leading-none tracking-[-0.04em]">Borrowers</span>
-              <span className="mt-2.5 block text-[14px] text-fg-2">Lend straight to the borrowing desk</span>
-            </span>
-            <span className="w-full sm:w-auto sm:text-right">
-              <span className="figure block text-[28px] leading-none text-brand">{desk.apy === null ? "n/a" : `${(desk.apy * 100).toFixed(2)}%`}</span>
-              <span className="mt-1.5 block text-[14px] text-fg-2">APY now</span>
-            </span>
-          </div>
-        </button>
-  );
+  const box = (on: boolean) =>
+    `w-full text-left transition-colors max-lg:px-5 max-lg:py-4 lg:rounded-card lg:border lg:p-7 ${on ? "bg-fill lg:border-white" : "hover:bg-fill lg:border-line-2 lg:bg-raised"}`;
   return (
     <div>
-      <div className="mb-5 flex">
+      <div className="mb-4 flex lg:mb-5">
         <Segmented id="earn-sort" value={by} onChange={setBy} options={[{ value: "yield", label: "Highest yield" }, { value: "safety", label: "Safest" }]} />
       </div>
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="flex flex-col gap-4" role="radiogroup" aria-label="Vaults">
+    <div className="grid items-start gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+      {/* On a phone this is one short list, so the deposit panel it controls stays in view right below it. */}
+      <div className="max-lg:divide-y max-lg:divide-line max-lg:overflow-hidden max-lg:rounded-card max-lg:border max-lg:border-line-2 max-lg:bg-raised lg:flex lg:flex-col lg:gap-4" role="radiogroup" aria-label="Vaults">
         {order.map((id) => {
           const c = cards.find((x) => x.key === id);
-          if (!c) return deskCard;
-          const on = sel === c.key;
+          const on = sel === id;
+          const apy = c ? (c.total === null ? null : c.apy) : desk.apy;
           return (
-            <button
-              key={c.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              data-vault={c.name}
-              onClick={() => setSel(c.key)}
-              className={`card p-6 text-left transition-colors sm:p-7 ${on ? "!border-white bg-fill" : "hover:bg-fill"}`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <span className="flex items-center gap-3">
-                  <span className="text-[28px] font-bold leading-none tracking-[-0.04em]">{c.name}</span>
-                  <span className="flex items-center gap-2 text-[14px] text-fg-2">
-                    Floor <GradeMark grade={c.floor} />
+            <button key={id} type="button" role="radio" aria-checked={on} data-vault={c ? c.name : "Desk"} onClick={() => setSel(id)} className={box(on)}>
+              <span className="flex items-center justify-between gap-4 lg:items-start">
+                <span className="flex min-w-0 items-center gap-3.5">
+                  <i aria-hidden className={`grid size-5 flex-none place-items-center rounded-full ring-1 lg:hidden ${on ? "bg-white ring-white" : "ring-line-2"}`}>
+                    {on && <i className="size-2 rounded-full bg-black" />}
+                  </i>
+                  <span className="min-w-0 lg:flex lg:items-center lg:gap-3">
+                    <span className="flex items-center gap-2.5 text-[17px] font-bold leading-tight tracking-[-0.03em] lg:text-[28px] lg:leading-none lg:tracking-[-0.04em]">{c ? c.name : "Borrowers"}</span>
+                    <span className="mt-0.5 block text-[13px] text-fg-2 lg:hidden">{c ? `Lends at ${c.floor} or better` : "Straight to the borrowing desk"}</span>
+                    {c && (
+                      <span className="flex items-center gap-2 text-[14px] text-fg-2 max-lg:hidden">
+                        Floor <GradeMark grade={c.floor} />
+                      </span>
+                    )}
                   </span>
                 </span>
-                <span className="w-full sm:w-auto sm:text-right">
-                  <span className={`figure block text-[28px] leading-none ${c.lending && c.apy > 0 ? "text-brand" : "text-fg-3"}`}>{c.total === null ? "n/a" : `${(c.apy * 100).toFixed(2)}%`}</span>
-                  <span className="mt-1.5 block text-[14px] text-fg-2">APY now</span>
+                <span className="flex-none text-right">
+                  <span className={`figure block text-[20px] leading-none lg:text-[28px] ${apy ? "text-brand" : "text-fg-3"}`}>{apy === null ? "n/a" : `${(apy * 100).toFixed(2)}%`}</span>
+                  <span className="mt-1 block text-[13px] text-fg-2 lg:mt-1.5 lg:text-[14px]">
+                    <span className="max-lg:hidden">APY now</span>
+                    <span className={`lg:hidden ${c && c.state !== "lending" ? STATE_TONE[c.state] : ""}`}>{c && c.state !== "lending" ? STATE_WORD[c.state] : "APY now"}</span>
+                  </span>
                 </span>
-              </div>
-              <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5">
-                <div>
-                  <dt className="text-[14px] text-fg-2">In the vault</dt>
-                  <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${fmt(c.total)} USDC`}</dd>
-                </div>
-                <div>
-                  <dt className="text-[14px] text-fg-2">Lent out</dt>
-                  <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${Math.round(c.lentShare * 100)}%`}</dd>
-                </div>
-                <div>
-                  <dt className="text-[14px] text-fg-2">Status</dt>
-                  <dd className={`mt-1 font-semibold ${STATE_TONE[c.state]}`}>{STATE_WORD[c.state]}</dd>
-                </div>
-              </dl>
+              </span>
+              {!c && <span className="mt-2.5 block text-[14px] text-fg-2 max-lg:hidden">Lend straight to the borrowing desk</span>}
+              {c && (
+                <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-line pt-5 max-lg:hidden">
+                  <div>
+                    <dt className="text-[14px] text-fg-2">In the vault</dt>
+                    <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${fmt(c.total)} USDC`}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[14px] text-fg-2">Lent out</dt>
+                    <dd className="mt-1 font-semibold">{c.total === null ? "n/a" : `${Math.round(c.lentShare * 100)}%`}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[14px] text-fg-2">Status</dt>
+                    <dd className={`mt-1 font-semibold ${STATE_TONE[c.state]}`}>{STATE_WORD[c.state]}</dd>
+                  </div>
+                </dl>
+              )}
             </button>
           );
         })}

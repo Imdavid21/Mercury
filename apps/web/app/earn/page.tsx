@@ -72,9 +72,9 @@ export default async function Earn() {
   });
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
+    <div className="mx-auto max-w-[1240px] px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14">
       <div className="flex items-center gap-4">
-        <h1 className="display text-[48px] sm:text-[72px]">Earn</h1>
+        <h1 className="display text-[40px] sm:text-[72px]">Earn</h1>
         <ByNetwork
           mainnet={<BoardInfo />}
           testnet={
@@ -85,7 +85,7 @@ export default async function Earn() {
           }
         />
       </div>
-      <div className="mt-10">
+      <div className="mt-5 lg:mt-10">
         <ByNetwork
           testnet={<EarnVaults cards={cards} desk={{ apy: deskCfg && deskUtil !== null ? (Number(deskCfg.rate_bps) / 10_000) * (Number(deskUtil) / 10_000) : null }} />}
           mainnet={live && live.markets.length ? <RatingsBoard rows={live.markets.map((m) => toRow(m, live.ready(m)))} assets={[]} /> : <p className="text-fg-2">No mainnet market answered just now.</p>}

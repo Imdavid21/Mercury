@@ -123,13 +123,12 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
   }
 
   return (
-    <div className="card p-6 sm:p-7">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[22px] font-bold tracking-[-0.03em]">Deposit</h2>
-        <span className="chip" data-selected-vault>{vault.name}</span>
-      </div>
+    <div className="card p-5 sm:p-7">
+      <h2 className="text-[22px] font-bold tracking-[-0.03em]">
+        Deposit into <span data-selected-vault>{vault.name}</span>
+      </h2>
 
-      <div className="mt-6">
+      <div className="mt-5 sm:mt-6">
         {!w.session ? (
           <div>
             <StartButtons />
@@ -169,8 +168,8 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
                 {units && units > 0n && pos && (
                   <p className="num mt-3 text-[14px] text-fg-2" aria-live="polite">
                     {fromUnits(units) <= pos.value + 1e-7
-                      ? `Withdraw returns ${money(fromUnits(units))} USDC, no fee. ${vault.name} position after: ${money(Math.max(0, pos.value - fromUnits(units)))}.`
-                      : `Deposit moves ${money(fromUnits(units))} USDC in. ${vault.name} position after: ${money(pos.value + fromUnits(units))}.`}
+                      ? `Withdraw ${money(fromUnits(units))} and ${money(Math.max(0, pos.value - fromUnits(units)))} USDC stays in ${vault.name}. No fee.`
+                      : `You will have ${money(pos.value + fromUnits(units))} USDC in ${vault.name}.`}
                   </p>
                 )}
                 <div className="mt-4 grid grid-cols-2 gap-3">

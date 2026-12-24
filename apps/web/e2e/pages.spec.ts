@@ -275,3 +275,34 @@ test.describe("Grades are well formed", () => {
     }
   });
 });
+
+test.describe("On a phone", () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, "phone layout"));
+
+  test("no page is wider than the screen", async ({ page }) => {
+    for (const path of ["/", "/earn", "/borrow", "/portfolio", "/docs", "/docs/stats", "/assets/USDY"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize()!.width, path).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("market names are whole, and Supply stays inside the table", async ({ page }) => {
+    await page.goto("/");
+    const table = page.getByRole("table", { name: "Lending market ratings" });
+    for (const name of await table.locator("tbody b").all()) expect(await name.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    const edge = (await table.boundingBox())!;
+    for (const b of await table.getByRole("button", { name: "Supply", exact: true }).all()) {
+      const box = (await b.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width - 12);
+    }
+  });
+
+  test("the deposit panel sits right under the vault list", async ({ page }) => {
+    await page.goto("/earn");
+    const list = (await page.getByRole("radiogroup", { name: "Vaults" }).boundingBox())!;
+    const panel = (await page.getByRole("heading", { name: /^(Deposit into|Lend to borrowers)/ }).boundingBox())!;
+    expect(list.height).toBeLessThan(360);
+    expect(panel.y - (list.y + list.height)).toBeLessThan(80);
+  });
+});

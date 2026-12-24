@@ -184,8 +184,8 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   const scale = Math.max(line, debt, limit, 1) * 1.1;
 
   return (
-    <div className="card p-6 sm:p-7">
-      <div className="flex items-start justify-between gap-3">
+    <div className="card p-5 sm:p-7">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-[22px] font-bold tracking-[-0.03em]">Your loan</h2>
         {w.session ? (
           <div className={`text-right text-[15px] font-semibold ${STATE[state].tone}`}>{STATE[state].text}</div>
@@ -205,12 +205,15 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
         </div>
       ) : (
         <>
-          <div className="mt-6">
-            <div className="flex justify-between gap-3 text-[14px] text-fg-2">
+          {/* With nothing posted there is no limit to draw, so the panel goes straight to the first step. */}
+          {state !== "empty" && (
+          <div className="mt-5 sm:mt-6">
+            <div className="flex items-end justify-between gap-3 text-[14px] text-fg-2">
               <span>
-                Borrowed <b className="num font-semibold text-fg">{money(debt)}</b> of {money(limit)} USDC
+                Borrowed
+                <b className="figure mt-1 block text-[24px] leading-none text-fg">{money(debt)}</b>
               </span>
-              <span className="text-right">Liquidation above {money(line)}</span>
+              <span className="num text-right">Limit {money(limit)} USDC</span>
             </div>
             <div className="relative mt-2.5 h-3 overflow-hidden rounded-full bg-fill" aria-hidden>
               <motion.div className="absolute inset-y-0 left-0 rounded-full bg-fill-2" animate={{ width: `${(limit / scale) * 100}%` }} transition={spring} />
@@ -221,12 +224,13 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
               <p className={`mt-2.5 text-[14px] ${debt >= line ? "text-bad" : "text-fg-2"}`}>
                 {debt >= line
                   ? "Anyone can repay part of this loan and take collateral at a discount. Repay or add collateral."
-                  : `Safe unless the collateral loses ${Math.max(0, (1 - debt / line) * 100).toFixed(0)}% of its value, or its grade is cut.`}
+                  : `Can be liquidated above ${money(line)}. Safe unless the collateral loses ${Math.max(0, (1 - debt / line) * 100).toFixed(0)}% of its value, or its grade is cut.`}
               </p>
             )}
           </div>
+          )}
 
-          <div className="mt-6 flex justify-center">
+          <div className="mt-5 flex sm:mt-6 sm:justify-center [&>*]:max-sm:w-full [&_button]:max-sm:flex-1">
             <Segmented
               id="desk"
               value={tab}
@@ -242,8 +246,8 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
           {tab === "collateral" && (
             <div className="mt-5">
               <p className="text-[14px] text-fg-2">
-                Posted {money(posted(sym))}. In your account {money(held)}.
-                {a && ` Each ${sym} adds ${a.price * a.ltv < 0.1 ? (a.price * a.ltv).toFixed(4) : money(a.price * a.ltv)} USDC of limit.`}
+                {noTokens ? "You need collateral first. " : `Posted ${money(posted(sym))}. In your account ${money(held)}. `}
+                {a && `Each ${sym} lets you borrow ${a.price * a.ltv < 0.1 ? (a.price * a.ltv).toFixed(4) : money(a.price * a.ltv)} USDC.`}
               </p>
               {noTokens ? (
                 <button type="button" disabled={busy} onClick={fund} className="btn btn-primary mt-4 w-full">

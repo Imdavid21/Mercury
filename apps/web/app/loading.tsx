@@ -1,7 +1,7 @@
 /** Shown while a page reads mainnet: the shape of the page, so nothing jumps when data lands. */
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-[1240px] animate-pulse px-5 pt-10 sm:px-8 lg:pt-14" aria-busy="true" aria-label="Loading">
+    <div className="mx-auto max-w-[1240px] animate-pulse px-4 pt-6 sm:px-8 sm:pt-10 lg:pt-14" aria-busy="true" aria-label="Loading">
       <div className="h-[72px] w-80 max-w-full rounded-lg bg-fill" />
       <div className="mt-4 h-5 w-[32rem] max-w-full rounded-sm bg-fill" />
       <div className="card mt-10 overflow-hidden">

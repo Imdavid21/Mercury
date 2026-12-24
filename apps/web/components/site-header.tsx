@@ -73,7 +73,7 @@ export function SiteHeader() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-8 md:h-[76px]">
           <Link href="/" className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.03em] text-fg">
             <Mark className="h-7 w-7" strokeWidth={3} />
             Mercury

@@ -45,13 +45,13 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative isolate -mt-[76px] flex min-h-[min(100svh,960px)] flex-col justify-end overflow-hidden" aria-label="Mercury">
+      <section className="relative isolate -mt-16 md:-mt-[76px] flex min-h-[min(100svh,960px)] flex-col justify-end overflow-hidden" aria-label="Mercury">
         <div className="absolute inset-0 -z-10">
           <LiquidMark />
           <div className="absolute inset-x-0 top-[70px] h-16 bg-gradient-to-b from-black to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/70 to-transparent lg:h-1/3 lg:via-black/20" />
         </div>
-        <div className="mx-auto w-full max-w-[1240px] px-5 pb-28 pt-[44svh] sm:px-8 md:pb-14 lg:pb-24 lg:pt-40">
+        <div className="mx-auto w-full max-w-[1240px] px-4 pb-[84px] pt-[44svh] sm:px-8 md:pb-14 lg:pb-24 lg:pt-40">
           <h1 className="display text-[60px] leading-[0.92] sm:text-[96px] lg:text-[128px]">
             Money,
             <br />
@@ -80,7 +80,7 @@ export default async function Home() {
         mainnet={
           <>
       {markets.length > 0 && (
-        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-16 sm:grid-cols-4 sm:px-8 lg:pt-24">
+        <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-6 px-4 pt-2 sm:grid-cols-4 sm:pt-16 sm:px-8 lg:pt-24">
           {[
             { k: live?.routes ? "Live markets" : "Open markets", v: String(markets.length) },
             { k: "USDC supplied in them", v: fmtUsd(supplied) },
@@ -89,16 +89,16 @@ export default async function Home() {
           ].map((x) => (
             <div key={x.k}>
               <dt className="text-[15px] text-fg-2">{x.k}</dt>
-              <dd className="figure mt-3 text-[32px] leading-none text-fg">{x.v}</dd>
+              <dd className="figure mt-2 text-[26px] sm:mt-3 sm:text-[32px] leading-none text-fg">{x.v}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
-        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pt-10 sm:pt-16 sm:px-8">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-center gap-4">
-            <h2 className="display text-[40px] sm:text-[52px]">{live?.routes ? "Live markets" : "Open markets"}</h2>
+            <h2 className="display text-[32px] sm:text-[52px]">{live?.routes ? "Live markets" : "Open markets"}</h2>
             <BoardInfo>
               {snap && (
                 <span className="mt-3 block">
@@ -136,13 +136,13 @@ export default async function Home() {
           </>
         }
         testnet={
-          <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pt-2 sm:pt-16 sm:px-8">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
               <div className="flex items-center gap-4">
-                <h2 className="display text-[40px] sm:text-[52px]">Test markets</h2>
+                <h2 className="display text-[32px] sm:text-[52px]">Test markets</h2>
                 <BoardInfo />
               </div>
-              <Link href="/earn" className="btn btn-secondary">
+              <Link href="/earn" className="btn btn-secondary max-sm:min-h-[40px] max-sm:px-4 max-sm:text-[15px]">
                 Deposit through a vault
               </Link>
             </div>
