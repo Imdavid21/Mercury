@@ -39,6 +39,7 @@ const config: NextConfig = {
       { source: "/desk", destination: "/borrow", permanent: true },
       { source: "/desk/:symbol", destination: "/assets/:symbol", permanent: true },
       { source: "/vaults", destination: "/earn", permanent: true },
+      ...["/stat", "/stats", "/docs/stat"].map((source) => ({ source, destination: "/docs/stats", permanent: true })),
     ];
   },
 };

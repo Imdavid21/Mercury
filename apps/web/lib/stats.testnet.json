@@ -1,0 +1,13 @@
+{
+  "generatedAt": 0,
+  "deployedAt": "",
+  "fromLedger": 0,
+  "toLedger": 0,
+  "accounts": { "total": 0, "simulated": 0 },
+  "transactions": { "total": 0, "simulated": 0 },
+  "volumeUsd": { "total": 0, "simulated": 0 },
+  "byAction": [],
+  "byHour": [],
+  "byVenue": [],
+  "latest": []
+}
