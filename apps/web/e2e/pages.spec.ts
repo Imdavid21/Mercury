@@ -226,8 +226,7 @@ test.describe("Stats", () => {
     const n = (x: number) => x.toLocaleString("en-US");
     await expect(page.locator("#main").getByText(`${n(stats.accounts.simulated)} of ${n(stats.accounts.total)} accounts are our own test bots.`)).toBeVisible();
     await expect(page.locator("#main").getByRole("list", { name: "Latest transactions" }).getByRole("link").first()).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
-    await page.locator("#main").getByText("Show as a table").click();
-    await expect(page.locator("#main").getByRole("table", { name: /^Use (an hour|a day|every)/ })).toBeVisible();
+    await expect(page.locator("#main").getByRole("table", { name: /^Use (a minute|an hour|a day|every)/ })).toBeVisible();
   });
 
   test("what testnet holds comes from the contracts", async ({ page }) => {

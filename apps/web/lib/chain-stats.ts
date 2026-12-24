@@ -15,7 +15,8 @@ export interface Stats {
   /** Every amount moved, added up. Faucet claims are left out. */
   volumeUsd: { total: number; simulated: number };
   byAction: { action: Action; count: number; usd: number }[];
-  byHour: { t: number; count: number; usd: number }[];
+  /** Minutes with nothing in them are left out. */
+  byMinute: { t: number; count: number; usd: number }[];
   byVenue: { name: string; address: string; count: number; usd: number }[];
   latest: { hash: string; t: number; action: string; usd: number; account: string }[];
 }
@@ -63,7 +64,7 @@ export interface Done {
   usd: number;
 }
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function addUp(
@@ -76,7 +77,7 @@ export function addUp(
   const txs = (rows: Done[]) => new Set(rows.map((r) => r.hash)).size;
   const people = (rows: Done[]) => new Set(rows.map((r) => r.account)).size;
   const made = done.filter((d) => simulated.has(d.account));
-  const hours = Map.groupBy(done, (d) => Math.floor(d.t / HOUR) * HOUR);
+  const minutes = Map.groupBy(done, (d) => Math.floor(d.t / MINUTE) * MINUTE);
   return {
     ...meta,
     accounts: { total: people(done), simulated: people(made) },
@@ -86,7 +87,7 @@ export function addUp(
       const rows = done.filter((d) => d.action === action);
       return { action, count: rows.length, usd: usd(rows) };
     }),
-    byHour: [...hours].sort(([a], [b]) => a - b).map(([t, rows]) => ({ t, count: txs(rows), usd: usd(rows) })),
+    byMinute: [...minutes].sort(([a], [b]) => a - b).map(([t, rows]) => ({ t, count: txs(rows), usd: usd(rows) })),
     byVenue: venues.map(({ name, address }) => {
       const rows = done.filter((d) => d.venue === address);
       return { name, address, count: rows.length, usd: usd(rows) };

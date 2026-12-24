@@ -57,13 +57,6 @@
    "usd": 0
   }
  ],
- "byHour": [
-  {
-   "t": 1798102800000,
-   "count": 22413,
-   "usd": 7585800.44
-  }
- ],
  "byVenue": [
   {
    "name": "Prime vault",
@@ -236,6 +229,13 @@
    "action": "deposit",
    "usd": 85.34,
    "account": "GBN3YHPIAOHUMM36ORZ6FYLFH4RNKHH53TUYV333VAEHQRGYXQEQL4LG"
+  }
+ ],
+ "byMinute": [
+  {
+   "t": 1798102800000,
+   "count": 22413,
+   "usd": 7585800.44
   }
  ]
 }

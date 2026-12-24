@@ -7,7 +7,7 @@ export interface Share {
   total: number;
   simulated: number;
 }
-export interface HourStat {
+export interface Slot {
   t: number;
   count: number;
   usd: number;
@@ -24,7 +24,8 @@ export interface TestnetStats {
   transactions: Share;
   volumeUsd: Share;
   byAction: { action: StatAction; count: number; usd: number }[];
-  byHour: HourStat[];
+  /** Transactions in each minute that had any. */
+  byMinute: Slot[];
   byVenue: { name: string; address: string; count: number; usd: number }[];
   latest: { hash: string; t: number; action: string; usd: number; account: string }[];
 }
@@ -47,25 +48,46 @@ const ACTION: Record<StatAction, string> = {
 };
 export const actionName = (a: string) => ACTION[a as StatAction] ?? a.replace(/_/g, " ");
 
-const HOUR = 3_600_000;
-const STEPS = [1, 2, 3, 6, 12, 24];
+const MINUTE = 60_000;
+const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440];
 
-/** Hours with nothing in them count as zero, and long spans are grouped so there are never more than `max` columns. */
-export function columns(byHour: HourStat[], max = 48): { step: number; cols: HourStat[] } {
-  if (!byHour.length) return { step: 1, cols: [] };
-  const first = Math.min(...byHour.map((h) => h.t));
-  const last = Math.max(...byHour.map((h) => h.t));
-  const count = (step: number) => Math.floor(last / (step * HOUR)) - Math.floor(first / (step * HOUR)) + 1;
-  const step = STEPS.find((s) => count(s) <= max) ?? Math.ceil((last - first) / HOUR / (max - 1) / 24) * 24;
-  const width = step * HOUR;
+/** `step` is in minutes. */
+export interface Span {
+  step: number;
+  cols: Slot[];
+}
+
+/** Minutes with nothing in them count as zero, and long spans are grouped so there are never more than `max` columns. */
+export function columns(rows: Slot[], max = 60): Span {
+  if (!rows.length) return { step: 1, cols: [] };
+  const first = rows.reduce((t, r) => Math.min(t, r.t), Infinity);
+  const last = rows.reduce((t, r) => Math.max(t, r.t), 0);
+  const count = (step: number) => Math.floor(last / (step * MINUTE)) - Math.floor(first / (step * MINUTE)) + 1;
+  const step = STEPS.find((s) => count(s) <= max) ?? Math.ceil((last - first) / MINUTE / (max - 1) / 1440) * 1440;
+  const width = step * MINUTE;
   const start = Math.floor(first / width);
   const cols = Array.from({ length: count(step) }, (_, i) => ({ t: (start + i) * width, count: 0, usd: 0 }));
-  for (const h of byHour) {
-    const c = cols[Math.floor(h.t / width) - start];
-    c.count += h.count;
-    c.usd += h.usd;
+  for (const r of rows) {
+    const c = cols[Math.floor(r.t / width) - start];
+    c.count += r.count;
+    c.usd += r.usd;
   }
   return { step, cols };
+}
+
+/** The busiest hour, a minute at a time. */
+export function busiestHour(rows: Slot[]): Span {
+  const sorted = [...rows].sort((a, b) => a.t - b.t);
+  let best = 0;
+  let from = 0;
+  let sum = 0;
+  let lo = 0;
+  for (const r of sorted) {
+    sum += r.count;
+    while (sorted[lo].t <= r.t - 60 * MINUTE) sum -= sorted[lo++].count;
+    if (sum > best) [best, from] = [sum, sorted[lo].t];
+  }
+  return columns(sorted.filter((r) => r.t >= from && r.t < from + 60 * MINUTE));
 }
 
 /** The top of an axis: the next round number, always even so its middle is whole. */

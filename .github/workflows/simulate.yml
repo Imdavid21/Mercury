@@ -14,9 +14,10 @@ on:
       seed:
         description: "Seed for who does what"
         default: "mercury"
+  # A push only refreshes the totals. Put [simulate] in the commit message to open accounts as well.
   push:
     branches: ["wip/sim"]
-    paths: ["apps/web/scripts/simulate.ts", "apps/web/scripts/stats.ts", ".github/workflows/simulate.yml"]
+    paths: ["apps/web/scripts/simulate.ts", "apps/web/scripts/stats.ts", "apps/web/lib/chain-stats.ts", ".github/workflows/simulate.yml"]
 
 concurrency:
   group: simulate
@@ -38,7 +39,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Use Mercury
-        if: github.event_name == 'push' || inputs.accounts != '0'
+        if: contains(github.event.head_commit.message, '[simulate]') || (github.event_name != 'push' && inputs.accounts != '0')
         env:
           ACCOUNTS: ${{ inputs.accounts || '150' }}
           MINUTES: ${{ inputs.minutes || '25' }}

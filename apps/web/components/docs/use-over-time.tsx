@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Segmented } from "@/components/ui";
 import { fmtUsd } from "@/lib/format";
-import { axisTop, type HourStat } from "@/lib/stats";
+import { axisTop, type Slot, type Span } from "@/lib/stats";
 
 type Measure = "count" | "usd";
 const whole = (n: number) => n.toLocaleString("en-US");
@@ -11,14 +11,23 @@ const compact = (n: number) => (n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : who
 const time = (t: number, day = true) =>
   new Date(t).toLocaleString("en-US", { timeZone: "UTC", hourCycle: "h23", hour: "2-digit", minute: "2-digit", ...(day ? { month: "short", day: "numeric" } : {}) });
 
-/** Use over time, one column per hour or per few hours. One measure at a time, so there is one axis. */
-export function Hours({ cols, step }: { cols: HourStat[]; step: number }) {
+const every = (step: number) => {
+  if (step === 1) return "a minute";
+  if (step < 60) return `every ${step} minutes`;
+  if (step === 60) return "an hour";
+  return step === 1440 ? "a day" : step < 1440 ? `every ${step / 60} hours` : `every ${step / 1440} days`;
+};
+
+/** Use over time: the busiest hour by the minute, or everything. One measure at a time, so there is one axis. */
+export function UseOverTime({ all, busy }: { all: Span; busy: Span }) {
+  const [range, setRange] = useState<"busy" | "all">("busy");
+  const { cols, step } = range === "busy" ? busy : all;
   const [by, setBy] = useState<Measure>("count");
   const [at, setAt] = useState<number | null>(null);
   const show = (n: number) => (by === "count" ? compact(n) : fmtUsd(n));
   const top = axisTop(Math.max(...cols.map((c) => c[by])));
-  const each = step === 1 ? "an hour" : step === 24 ? "a day" : `every ${step} hours`;
-  const span = (c: HourStat) => `${time(c.t)} to ${time(c.t + step * 3_600_000, step >= 24)} UTC`;
+  const each = every(step);
+  const most = Math.max(...cols.map((c) => c[by]));
   const hot = at === null ? null : cols[at];
   const pick = (e: React.PointerEvent<HTMLDivElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
@@ -31,8 +40,20 @@ export function Hours({ cols, step }: { cols: HourStat[]; step: number }) {
         <span className="text-[17px] font-semibold">
           {by === "count" ? "Transactions" : "Volume"} {each}
         </span>
+        <div className="flex flex-wrap gap-2">
+          {all.step > 1 && (
+            <Segmented
+              id="use-range"
+              value={range}
+              onChange={(r) => (setAt(null), setRange(r))}
+              options={[
+                { value: "busy", label: "Busiest hour" },
+                { value: "all", label: "All" },
+              ]}
+            />
+          )}
         <Segmented
-          id="hours"
+          id="use-measure"
           value={by}
           onChange={setBy}
           options={[
@@ -40,6 +61,7 @@ export function Hours({ cols, step }: { cols: HourStat[]; step: number }) {
             { value: "usd", label: "Volume" },
           ]}
         />
+        </div>
       </figcaption>
       <div className="mt-6 flex gap-3">
         <div className="num flex h-[200px] flex-none flex-col justify-between text-right text-[12px] leading-none text-fg-3" aria-hidden>
@@ -88,29 +110,34 @@ export function Hours({ cols, step }: { cols: HourStat[]; step: number }) {
           </div>
         </div>
       </div>
-      <details className="mt-5 text-[14px] text-fg-2">
-        <summary className="w-fit cursor-pointer hover:text-fg">Show as a table</summary>
-        <div className="mt-3 max-h-[280px] overflow-auto">
-          <table className="table w-full" aria-label={`Use ${each}`}>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th className="!text-right">Transactions</th>
-                <th className="!text-right">Volume</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cols.map((c) => (
-                <tr key={c.t}>
-                  <td>{span(c)}</td>
-                  <td className="num text-right">{whole(c.count)}</td>
-                  <td className="num text-right">{fmtUsd(c.usd)}</td>
+      <div className="mt-6 max-h-[340px] overflow-auto border-t border-line" tabIndex={0} role="region" aria-label="Use over time, as a table">
+        <table className="w-full text-[14px]" aria-label={`Use ${each}`}>
+          <thead className="sticky top-0 z-[1] bg-surface text-left text-fg-3">
+            <tr>
+              <th className="py-2.5 pr-4 font-medium">Time, UTC</th>
+              <th className="w-[45%] py-2.5 font-medium max-sm:hidden" aria-hidden />
+              <th className="py-2.5 pl-4 text-right font-medium">Transactions</th>
+              <th className="py-2.5 pl-4 text-right font-medium">Volume</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Newest first. Quiet spells are on the chart; as rows they would only be zeros. */}
+            {cols
+              .filter((c) => c.count > 0)
+              .reverse()
+              .map((c) => (
+                <tr key={c.t} className="border-t border-line">
+                  <td className="num whitespace-nowrap py-2 pr-4 text-fg-2">{time(c.t, step >= 60 || range === "all")}</td>
+                  <td className="max-sm:hidden" aria-hidden>
+                    <span className="block h-1.5 rounded-full bg-brand" style={{ width: `${Math.max(1, (c[by] / most) * 100)}%` }} />
+                  </td>
+                  <td className="num py-2 pl-4 text-right">{whole(c.count)}</td>
+                  <td className="num py-2 pl-4 text-right">{fmtUsd(c.usd)}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

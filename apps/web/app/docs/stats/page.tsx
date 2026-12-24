@@ -1,4 +1,4 @@
-import { Hours } from "@/components/docs/hours";
+import { UseOverTime } from "@/components/docs/use-over-time";
 import { H2, P, Title } from "@/components/docs/parts";
 import { ExtLink } from "@/components/ext-link";
 import { GradeMark, gradeBand } from "@/components/grade";
@@ -8,7 +8,7 @@ import { fmtAgo, fmtUsd, fromUnits7, shortId } from "@/lib/format";
 import { getLive } from "@/lib/live";
 import { GRADES } from "@/lib/rater/types";
 import { soft } from "@/lib/soft";
-import { actionName, columns, getStats, type Share, type TestnetStats } from "@/lib/stats";
+import { actionName, busiestHour, columns, getStats, type Share, type TestnetStats } from "@/lib/stats";
 import { TESTNET, VAULTS, contractUrl, deskAssets, deskId, txUrl, vaultId } from "@/lib/testnet";
 
 export const revalidate = 60;
@@ -96,7 +96,8 @@ export default async function Stats() {
 }
 
 function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
-  const { step, cols } = columns(s.byHour);
+  const all = columns(s.byMinute);
+  const busy = busiestHour(s.byMinute);
   const others = s.accounts.total - s.accounts.simulated;
   const bots = (x: Share, f: (n: number) => string) => `${f(x.simulated)} from our bots`;
   return (
@@ -116,7 +117,7 @@ function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
           { k: "Volume, test dollars", v: fmtUsd(s.volumeUsd.total), sub: bots(s.volumeUsd, fmtUsd) },
         ]}
       />
-      {cols.length > 0 && <Hours cols={cols} step={step} />}
+      {all.cols.length > 0 && <UseOverTime all={all} busy={busy} />}
 
       <h3 className="mt-10 text-[20px] font-semibold tracking-[-0.02em]">What they did</h3>
       <Bars label="Use by action" head={["Action", "Times", "Volume"]} rows={s.byAction.filter((a) => a.count > 0).sort((a, b) => b.count - a.count).map((a) => ({ key: a.action, name: actionName(a.action), count: a.count, usd: a.usd }))} />

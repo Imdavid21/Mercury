@@ -45,7 +45,7 @@ describe("addUp", () => {
     expect(s.transactions).toEqual({ total: 3, simulated: 2 });
     expect(s.volumeUsd).toEqual({ total: 16, simulated: 15 });
     expect(s.byAction.find((a) => a.action === "claim")).toEqual({ action: "claim", count: 1, usd: 0 });
-    expect(s.byHour).toEqual([{ t: 3_600_000, count: 2, usd: 15 }, { t: 7_200_000, count: 1, usd: 1 }]);
+    expect(s.byMinute).toEqual([{ t: 3_600_000, count: 2, usd: 15 }, { t: 7_200_000, count: 1, usd: 1 }]);
     expect(s.latest[0].hash).toBe("c");
   });
 });
