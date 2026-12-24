@@ -230,6 +230,21 @@ test.describe("Stats", () => {
     await expect(page.getByRole("table", { name: /^Use (an hour|a day|every)/ })).toBeVisible();
   });
 
+  test("what testnet holds comes from the contracts", async ({ page }) => {
+    test.setTimeout(120_000);
+    const base = process.env.E2E_BASE_URL ?? "";
+    test.skip(process.env.MERCURY_OFFLINE === "1" || /localhost:31/.test(base), "needs testnet");
+    // The page is rebuilt at most once a minute, so one missed read can take a minute to clear.
+    await expect(async () => {
+      await page.goto("/docs/stats");
+      const held = page.locator('dl[aria-label="Held on testnet"] dd.figure');
+      const figures = await held.allInnerTexts();
+      expect(figures).toHaveLength(4);
+      for (const f of figures) expect(f).toMatch(/^\$[1-9]/);
+      console.log("held on testnet", figures.join(" "));
+    }).toPass({ timeout: 80_000, intervals: [5_000] });
+  });
+
   test("the short addresses lead here", async ({ page }) => {
     for (const path of ["/stats", "/docs/stat"]) {
       await page.goto(path);
