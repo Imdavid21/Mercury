@@ -2,6 +2,7 @@
 
 import { fromUnits7 as num, money } from "@/lib/format";
 import { useCallback, useState } from "react";
+import { deskError } from "@/lib/errors";
 import { deskId, txUrl, usdcId } from "@/lib/testnet";
 import { Action } from "./ui";
 import { useWallet } from "./wallet/wallet";
@@ -47,8 +48,7 @@ export function DeskLend({ rateBps, utilization }: { rateBps: number | null; uti
       setAmount("");
       await refresh();
     } catch (e) {
-      const m = (e as Error)?.message ?? String(e);
-      setMsg({ ok: false, text: m.length > 160 ? `${m.slice(0, 160)}…` : m });
+      setMsg({ ok: false, text: deskError(e) });
     } finally {
       setBusy(false);
     }

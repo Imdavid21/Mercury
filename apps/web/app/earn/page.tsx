@@ -107,9 +107,10 @@ export default async function Earn() {
         <p className="mt-5 text-[15px] text-fg-2">
           The test vaults lend into one testnet pool,{" "}
           <Link href={`/markets/${testPool.id}`} className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
-            rated {testPool.grade}
+            which scores {testPool.score} today
           </Link>
-          , which pays {fmtPct(poolApy)} today.
+          {" "}
+          and pays {fmtPct(poolApy)}. Vaults act on the grade in force onchain, shown on each card.
         </p>
       )}
 
@@ -134,9 +135,9 @@ export default async function Earn() {
       </div>
 
       <div className="mt-16 grid gap-6 lg:grid-cols-2">
-        <section className="card self-start p-6 sm:p-7">
+        <section className="card min-w-0 self-start p-6 sm:p-7">
           <h2 className="text-[22px] font-bold tracking-[-0.03em]">Keeper activity</h2>
-          <p className="mt-1 text-[14px] text-fg-2">{rounds ? `Last round ${fmtAgo(rounds)}. Runs every 30 minutes.` : "Runs every 30 minutes."}</p>
+          <p className="mt-1 text-[14px] text-fg-2">{rounds ? `Last round ${fmtAgo(rounds)}.` : "No round published yet."} Due every 30 minutes while the keeper is up.</p>
           {recent.length > 0 && (
             <ul className="mt-4 divide-y divide-line text-[15px]">
               {recent.map((a) => (
@@ -153,7 +154,7 @@ export default async function Earn() {
             </ul>
           )}
         </section>
-        <section className="card self-start p-6 sm:p-7">
+        <section className="card min-w-0 self-start p-6 sm:p-7">
           <h2 className="text-[22px] font-bold tracking-[-0.03em]">Contracts</h2>
           <p className="mt-1 text-[14px] text-fg-2">Stellar testnet{TESTNET.deployedAt ? `, deployed ${new Date(TESTNET.deployedAt).toUTCString().slice(5, 16)}` : ""}.</p>
           <dl className="mt-4 divide-y divide-line text-[15px]">

@@ -109,7 +109,7 @@ const STANDARDS: { title: string; met: string; reads: string }[] = [
 const LIMITS: string[] = [
   "Grades are published by one keeper key. On testnet that key also holds the admin role of every Mercury contract. A raise waits an hour before it takes effect, which bounds what a stolen key can do, but it does not remove the trust.",
   "Audits, incidents and launch dates cannot be read from chain. They are kept in a reviewed file in the repository and each entry links to its source.",
-  "Three protocols do not expose their oracle and collateral in a form Mercury reads yet. Their markets are scored on what can be read and held at BB.",
+  "Mercury does not read the oracle and collateral of Peridot, Alula, Slender or BLNT V3 yet. Their markets are scored on what can be read and held at BB.",
   "DEX volume comes from Horizon trade aggregations over seven days. A market that was deep last week and empty today is caught on the next read, not before.",
   "The stress figure is a bound with every borrower at the limit and no liquidations. It ranks markets. It does not forecast a loss.",
 ];

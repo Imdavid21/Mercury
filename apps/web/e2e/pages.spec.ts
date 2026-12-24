@@ -88,8 +88,8 @@ test.describe("Earn", () => {
 test.describe("Borrow", () => {
   test("shows the fixed rate before anything is signed", async ({ page }) => {
     await page.goto("/borrow");
-    await expect(page.getByText("Fixed rate a year")).toBeVisible();
-    await expect(page.getByText(/^\d+\.\d{2}%$/).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText("Fixed rate a year")).toBeVisible();
+    await expect(page.getByRole("main").getByText(/^\d+\.\d{2}%$/).first()).toBeVisible();
   });
 
   test("planner shows what a downgrade does to a loan", async ({ page }) => {

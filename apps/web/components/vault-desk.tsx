@@ -64,12 +64,14 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
 
   useRefresh(refresh);
 
+  const [typed, setTyped] = useState(false);
   const act = async (label: string, fn: () => Promise<string>) => {
     setStatus({ kind: "working", label });
     try {
       const hash = await fn();
       setStatus({ kind: "done", label, hash });
       setAmount("");
+      setTyped(false);
       await refresh();
     } catch (e) {
       setStatus({ kind: "error", message: vaultError(e) });
@@ -77,13 +79,18 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
   };
 
   const step = vaultNext({ signedIn: !!w.session, usdc: pos?.usdc ?? 0, deposited: pos?.value ?? 0 });
-  // Prefill the amount each time the suggested next step changes; the person can still type over it.
+  // Prefill the suggested amount until the person types one. Balances load after the panel appears, so without
+  // the check a slow read would overwrite what they had already typed.
   const prefill = `${step.step}:${step.amount}`;
   const [prefilled, setPrefilled] = useState("");
   if (prefilled !== prefill) {
     setPrefilled(prefill);
-    setAmount(step.amount > 0 ? String(step.amount) : "");
+    if (!typed) setAmount(step.amount > 0 ? String(step.amount) : "");
   }
+  const type = (v: string) => {
+    setTyped(v !== "");
+    setAmount(v);
+  };
 
   const units = toUnits(amount);
   const canDeposit = !!units && units > 0n && pos !== null && fromUnits(units) <= pos.usdc;
@@ -164,7 +171,7 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
             )}
             {here?.state === "ready" && (
               <p role="note" className="mt-5 rounded-lg bg-fill px-4 py-3 text-[15px] text-fg-2">
-                {vault.name} can lend. The keeper moves deposits into the pool on its next round, within 30 minutes.
+                {vault.name} can lend. The keeper moves deposits into the pool on its next round.
               </p>
             )}
 
@@ -182,10 +189,10 @@ export function VaultDesk({ info, selected, onSelect }: { info: Record<string, V
                     inputMode="decimal"
                     placeholder="Amount"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                    onChange={(e) => type(e.target.value.replace(/[^\d.]/g, ""))}
                     className="num h-16 w-full bg-transparent text-[28px] font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3"
                   />
-                  <button type="button" className="chip hover:text-fg" onClick={() => setAmount(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
+                  <button type="button" className="chip hover:text-fg" onClick={() => type(String(step.step === "withdraw" ? (pos?.value ?? 0) : (pos?.usdc ?? 0)))}>
                     Max
                   </button>
                 </label>

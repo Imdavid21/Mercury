@@ -1,157 +1,151 @@
 # Mercury
 
-Credit ratings for Stellar lending, and two products that act on them.
+Credit ratings for Stellar lending that move money onchain.
 
-Live: https://mercury-ten-brown.vercel.app
+On 22 February 2026 an attacker drained $10.97M from the YieldBlox pool on Blend. The pool priced a tokenized treasury from a Stellar DEX market where almost nothing traded. Every fact needed to see that was public. Nothing onchain acted on it.
 
-Mercury reads every USDC lending market it can find on Stellar mainnet, scores each one from onchain data, and publishes a letter grade to a contract. The grades are then used in two places:
+Mercury reads every USDC lending market it can find on Stellar mainnet, grades each one from AAA to D, and publishes the grade to a contract. Two products then obey it:
 
-- **Earn.** Three USDC vaults (Prime, Core, Yield) that only lend to markets at or above a grade floor. The vault contract enforces the floor, so the keeper cannot place funds below it.
-- **Borrow.** A lending desk that lends USDC against tokenized treasuries, up to a limit set by each asset's grade. A downgrade lowers the limit at once.
+- **Earn.** Three USDC vaults with a grade floor. The contract refuses to lend below it, and when a market is cut under the floor anyone can pull the vault's funds out.
+- **Borrow.** A desk that lends USDC against tokenized treasuries. The asset's grade sets the borrowing limit, and a cut lowers it in the same ledger.
 
-Ratings are read from mainnet. Deposits, loans and vaults run on testnet with free test tokens.
+Any contract can do the same with one call: `grade_of(market, max_age)`.
 
-Built for Stellar Hacks: Full Orbit.
+Built for Stellar Hacks: Full Orbit. Live site: https://mercury-ten-brown.vercel.app. If it does not answer, `pnpm demo` runs the same app locally.
 
-## Try it in two minutes
+## How to run
 
-1. Open the [ratings board](https://mercury-ten-brown.vercel.app). Each row is a live mainnet market with its grade, score and published history. Open one to see the six factors, the caps that applied and the raw inputs.
-2. Open [Borrow](https://mercury-ten-brown.vercel.app/borrow) and sign in. A passkey creates a Stellar smart account, with no seed phrase. A Stellar wallet works too.
-3. Press **Get test funds**. This needs no signature.
-4. Post tUSDY as collateral, then borrow USDC. The panel shows the fixed rate, your limit and how far the collateral can fall before liquidation.
-5. Open [Earn](https://mercury-ten-brown.vercel.app/earn), pick a vault and deposit. Each card shows what that grade floor admits on mainnet today.
+Needs Node 22 and pnpm 10. No environment variables, no keys, no wallet.
 
-## What it rates
+```bash
+pnpm demo     # installs, then starts the app at http://localhost:3000
+pnpm judge    # checks the claims in this file against Stellar testnet
+```
 
-Seven protocols on Stellar mainnet: Blend v2 and v2.1, Templar Precept, BLNT V3, Peridot, Alula and Slender. Markets and inputs are public at [`/api/markets`](https://mercury-ten-brown.vercel.app/api/markets).
+[JUDGE.md](JUDGE.md) is a five minute walkthrough with what to expect at each step.
 
-Methodology v0.3 scores each market 0 to 100 on six weighted factors:
+## What is real and what is not
+
+| Part | State |
+| --- | --- |
+| Market ratings | Real. Read live from Stellar mainnet: 13 markets across 7 protocols. If no endpoint answers, the app shows the last read stored in the repo and says so. |
+| Ratings contract, vaults, desk, price guard | Real contracts on **testnet**. Not audited. Not on mainnet. |
+| Blend pool the vaults use | Real Blend v2 contracts, deployed to testnet by this repo's script. |
+| USDC, USDY, deJAAA, CETES on testnet | **Test tokens** that stand in for the real assets. |
+| Testnet prices | **Mocked.** Two feeds pinned by this repo. The price guard's median, spread and freshness checks run on them for real. |
+| Grade publishing | One keeper key signs every grade. It needs `KEEPER_SECRET` in the host or in GitHub Actions. While it is not running, no new grades reach the contract and vaults stop lending after a day. The desk accepts asset grades for 30 days. |
+| Demo account | A testnet key kept in your browser, funded by friendbot. |
+| Passkey account | A real OpenZeppelin smart account. A second testnet key in the browser pays its fees, where mainnet would use a relayer. |
+| YieldBlox replay | A reconstruction. Inputs the public record leaves out are swept over 108 combinations. |
+
+The full list of privileged roles, limits and dependencies is on the app's `/risk` page.
+
+## What it found on mainnet
+
+`pnpm judge --offline` recomputes these from the committed read:
+
+- **No market** holds first-loss capital worth 5% of what it lent, the benchmark in [SDF's DeFi security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices).
+- **Fixed v2.1**, the largest market on Blend, rates BBB. Its score is held there by a backstop under 1% of borrowing.
+- **YieldBlox** is on ice and rates B. Its oracle still prices XLM from DEX trades with no limit on a price jump.
+- The **USPC market on Templar Precept** can be changed by one key and has no first-loss capital. It rates CCC.
+
+These move with the chain. The app shows the current read.
+
+## How a grade is made
+
+Methodology v0.4 is a pure function in [`score.ts`](apps/web/lib/rater/score.ts).
 
 | Factor | Weight | Measures |
 | --- | --- | --- |
-| Oracle integrity | 20% | Price freshness per collateral asset, weighted by borrowing power |
-| Security and track record | 20% | Audits, formal verification, months in production, incidents in the last year |
-| Collateral quality | 15% | Asset class of each collateral, and how aggressive its collateral factor is |
+| Oracle integrity | 20% | Price age, and where each price comes from, read from the oracle contract |
+| Security and track record | 20% | Audits, months live, incidents, and who holds the admin role, followed down to signers and timelocks |
+| Collateral quality | 15% | Asset class, collateral factor, and whether a liquidator could sell it |
 | Backstop coverage | 15% | First-loss capital against everything borrowed |
 | Liquidity | 15% | Utilization and withdrawable balance |
 | Size | 15% | USDC supplied, on a log scale |
 
-Hard caps then apply, so one serious flaw cannot be averaged away. A frozen pool is D. Stale or unpriced collateral caps at B. No backstop, no audit of its own, or a recent protocol incident caps at BB. A thin backstop or a recent exploit of the pool caps at BBB. The full table is on the [methodology page](https://mercury-ten-brown.vercel.app/methodology), and the code is `apps/web/lib/rater/score.ts`.
+Hard caps then apply, so one serious flaw cannot be averaged away. The **thin-market rule** caps a market at B when collateral is priced from Stellar DEX trades and too little of it trades there. That is the YieldBlox condition. Each report says which caps bind and what would lift each one, and checks the market against seven areas of SDF's standards.
 
-Collateral assets (USDY, deJAAA, CETES, BENJI) are graded by a separate methodology, v0.2: underlying credit, price integrity, redemption, and wrapper and issuer. Loan-to-value follows the grade: AAA 90%, AA 85%, A 75%, BBB 60%, nothing below BBB. BENJI only moves between issuer-approved wallets, so it is graded but not accepted.
+The keeper publishes the grade with a hash of its inputs. A **cut applies at once. A raise waits an hour**, so a wrong or stolen key cannot pull funds toward a market on the spot.
 
-## Deployed contracts (Stellar testnet)
+## Use a grade in your contract
+
+```rust
+match RatingsClient::new(&env, &ratings).grade_of(&market, &86_400) {
+    Some(grade) if grade >= 4 => { /* BBB or better: lend */ }
+    _ => return Err(Error::BelowFloor),
+}
+```
+
+[`examples/grade_gate`](examples/grade_gate) is the whole integration as a contract, with six tests.
+
+## Deployed on Stellar testnet
 
 | Contract | Address |
 | --- | --- |
-| Mercury Ratings | [`CBUYFSDY2L2BOGEIAZK242V5UCI6VWBL7IQ5Q2RXDSUNHDGDYCLDGF7P`](https://stellar.expert/explorer/testnet/contract/CBUYFSDY2L2BOGEIAZK242V5UCI6VWBL7IQ5Q2RXDSUNHDGDYCLDGF7P) |
-| Borrowing desk | [`CA2FAAXPW6HSFGICQRQNA77DYSTZ423W4DHDWE5I55XGUACPUDGOXHY3`](https://stellar.expert/explorer/testnet/contract/CA2FAAXPW6HSFGICQRQNA77DYSTZ423W4DHDWE5I55XGUACPUDGOXHY3) |
-| Prime vault | [`CDOLGBJK63ERWBARMX4T5USSJYM3XQICXL5VDENWQLSKNY6PIINPWLGI`](https://stellar.expert/explorer/testnet/contract/CDOLGBJK63ERWBARMX4T5USSJYM3XQICXL5VDENWQLSKNY6PIINPWLGI) |
-| Core vault | [`CATBBGUNZAUQ7MA7ICUQSWG22RNFTI2X6NQTVC3IIDZW34CT6D2N2UIC`](https://stellar.expert/explorer/testnet/contract/CATBBGUNZAUQ7MA7ICUQSWG22RNFTI2X6NQTVC3IIDZW34CT6D2N2UIC) |
-| Yield vault | [`CCXCMREMWXT4HFA3KWJ6AF6FZQXHEF2G7O26SXVHTN5MLLXJNI44LYAR`](https://stellar.expert/explorer/testnet/contract/CCXCMREMWXT4HFA3KWJ6AF6FZQXHEF2G7O26SXVHTN5MLLXJNI44LYAR) |
-| Price Guard | [`CAHBOB4IMJCSP6U3ZJ7F53DP7FOACVRHAVRJABW6ESPQLKIRYRODJ6YC`](https://stellar.expert/explorer/testnet/contract/CAHBOB4IMJCSP6U3ZJ7F53DP7FOACVRHAVRJABW6ESPQLKIRYRODJ6YC) |
-| Blend pool the vaults lend into | [`CBJGOPS5UVEH66VBH2BKRLVV3P4KFHS23DKQ3UP62YEKAKV7SPVQ7PRN`](https://stellar.expert/explorer/testnet/contract/CBJGOPS5UVEH66VBH2BKRLVV3P4KFHS23DKQ3UP62YEKAKV7SPVQ7PRN) |
-| Test USDC | [`CCHPCFJGVST7BBQA4O22W5Q4IHP3BVVL7URBMT2MC2T2Y7ZSQDXGOTL2`](https://stellar.expert/explorer/testnet/contract/CCHPCFJGVST7BBQA4O22W5Q4IHP3BVVL7URBMT2MC2T2Y7ZSQDXGOTL2) |
+| Mercury Ratings | [`CD2JNTHTB6KVJ4PJTQI2XSC4MGHGXE3BCNIO5RTPCFBMIDHHWPTI2ZNJ`](https://stellar.expert/explorer/testnet/contract/CD2JNTHTB6KVJ4PJTQI2XSC4MGHGXE3BCNIO5RTPCFBMIDHHWPTI2ZNJ) |
+| Borrowing desk | [`CBWZ676H4A3UBF6VAHEB4UEQ4PD5R34NZTT76N3HSCV5X7OWYHS7XTKX`](https://stellar.expert/explorer/testnet/contract/CBWZ676H4A3UBF6VAHEB4UEQ4PD5R34NZTT76N3HSCV5X7OWYHS7XTKX) |
+| Prime vault | [`CCKCYQMC5NGI7QXSNAAIZIWVTTXVDCUPTIHFKHYBEPLI3A72N7AY4JJ3`](https://stellar.expert/explorer/testnet/contract/CCKCYQMC5NGI7QXSNAAIZIWVTTXVDCUPTIHFKHYBEPLI3A72N7AY4JJ3) |
+| Core vault | [`CB4GA4SNVAH5CQYWGROC55WIXPHXIK5YOP7FDSOSKVGPAPKYNYBC7CRE`](https://stellar.expert/explorer/testnet/contract/CB4GA4SNVAH5CQYWGROC55WIXPHXIK5YOP7FDSOSKVGPAPKYNYBC7CRE) |
+| Yield vault | [`CBNHWHDXECQKK546UVXT4IMXXBVKGNOYWYPUTMVI7QWEACE22KQFUR7A`](https://stellar.expert/explorer/testnet/contract/CBNHWHDXECQKK546UVXT4IMXXBVKGNOYWYPUTMVI7QWEACE22KQFUR7A) |
+| Price Guard | [`CCGXHA3RDBHDEWIJCDMWQC4BWJDSZT2FFBTJUFFBQPB3TN3LEMYJJXIP`](https://stellar.expert/explorer/testnet/contract/CCGXHA3RDBHDEWIJCDMWQC4BWJDSZT2FFBTJUFFBQPB3TN3LEMYJJXIP) |
+| Blend pool the vaults lend into | [`CCUXJEOL7P7M6654XD4IWJNGBIWAX3BAVH55UIGUOV7RQJKC4JU66YAW`](https://stellar.expert/explorer/testnet/contract/CCUXJEOL7P7M6654XD4IWJNGBIWAX3BAVH55UIGUOV7RQJKC4JU66YAW) |
+| Test USDC | [`CB554AYDWDDWED2V2DUEXNUEPELTP7EE27BMB56UNOKG5RL2RMS2WFCN`](https://stellar.expert/explorer/testnet/contract/CB554AYDWDDWED2V2DUEXNUEPELTP7EE27BMB56UNOKG5RL2RMS2WFCN) |
 
-All 22 addresses, with the Blend stack and the vault adapters, are in `apps/web/lib/deployments.testnet.json` and listed on the Earn page.
+All 23 addresses are in [`deployments.testnet.json`](apps/web/lib/deployments.testnet.json) with the SHA-256 of each WASM. CI rebuilds the contracts and compares, and `pnpm judge` compares them with what the chain runs.
 
-The deploy workflow also runs the whole story onchain, and records each transaction:
+The deploy also ran the whole story onchain:
 
 | Step | Transaction |
 | --- | --- |
-| User deposits 1,000 USDC into Core | [`dcf3842c18f9`](https://stellar.expert/explorer/testnet/tx/dcf3842c18f9a203019dc8cc19b520e5948fcb865cd7e9ba50c336cc2af7ea4b) |
-| Keeper moves 400 USDC into the pool | [`bb8bc5675696`](https://stellar.expert/explorer/testnet/tx/bb8bc5675696c970ff4c3f25268c8c3687a6c705a4b02b558d30a9658aebf28c) |
-| The market is downgraded to B | [`6fd730288876`](https://stellar.expert/explorer/testnet/tx/6fd7302888767a1e02b3b89d6fbdf9b615828c0ba4c873a3597c583145ce8eb0) |
-| Anyone exits the downgraded market | [`f4dbf6ff69a5`](https://stellar.expert/explorer/testnet/tx/f4dbf6ff69a5b490ab613b7f69267bbf4f747257d2d0fb7a17b54880f778bfd4) |
-| User posts 1,000 tUSDY | [`278b75ae4c5b`](https://stellar.expert/explorer/testnet/tx/278b75ae4c5beb58135678d6b1e8bc0bf56b7cf150deb3d4693037f76b4ed526) |
-| User borrows 800 USDC at the AA limit | [`86b32674883a`](https://stellar.expert/explorer/testnet/tx/86b32674883aecefcff0bcc66fd153199b06657a4d8bee321f1ca76d7d76184b) |
-| tUSDY is downgraded to BBB | [`b80294ae123a`](https://stellar.expert/explorer/testnet/tx/b80294ae123a4499c716f90ae8ee890957b143f1e7aebfd97b2a5d86974e5b60) |
-| Anyone liquidates part of the loan above the new line | [`d6c3239b294d`](https://stellar.expert/explorer/testnet/tx/d6c3239b294d9ead937ffdae2c078978629ab981290292d12276e786aab046fe) |
-
-Full hashes for all 20 steps are in the same JSON file. Every grade the keeper publishes afterwards is an event on the ratings contract, shown on the board and each report.
-
-## How to run
-
-Requirements: Node 22, pnpm 10, Rust stable.
-
-```bash
-pnpm demo
-```
-
-That installs dependencies and starts the app at http://localhost:3000 with live mainnet ratings. No environment variables are needed. `STELLAR_MAINNET_RPC` optionally sets the RPC endpoint; otherwise the app tries several public endpoints in order.
+| User deposits 1,000 USDC into Core | [`0c8432bffafe`](https://stellar.expert/explorer/testnet/tx/0c8432bffafec2433e01a11e810d7abc89ce9d731a6e450f5c4c1e226a407566) |
+| Keeper moves 400 USDC into the pool | [`bac119a09989`](https://stellar.expert/explorer/testnet/tx/bac119a099899da843a98ed2c08c4caf8d79b3adf5a15908194ee1e8e12b73a5) |
+| The market is cut to B | [`58490d5a9b36`](https://stellar.expert/explorer/testnet/tx/58490d5a9b361fc40d3f1e4317dc6ab0e7f67738b7c3269d5b6e10f20568ed8d) |
+| Anyone pulls the vault out of it | [`c018f7a12253`](https://stellar.expert/explorer/testnet/tx/c018f7a12253d7d300c855194c107f287b95282e86fc56670c8c3df1f3536271) |
+| User posts 1,000 tUSDY | [`6f7e92557e07`](https://stellar.expert/explorer/testnet/tx/6f7e92557e0753f0e157dfc2aef135c799a05f3954446bc542868ede42206780) |
+| User borrows 800 USDC at the AA limit | [`764c3b067152`](https://stellar.expert/explorer/testnet/tx/764c3b06715251276cbf24ca12492326c66fc0c1d871a845a818e24ef3b2a488) |
+| tUSDY is cut to BBB | [`727613e20050`](https://stellar.expert/explorer/testnet/tx/727613e20050eb5abf79a65a1cd94eaf4591f64c5c3e6b01a4e0783a2ff2bf22) |
+| Anyone liquidates part of the loan | [`9aa709346dc5`](https://stellar.expert/explorer/testnet/tx/9aa709346dc558de001db11e55582b399a4b18ec4de811f9f6cb28dd591b9c6c) |
 
 ## Tests
 
 ```bash
-pnpm --filter web test        # 32 unit tests: methodology and allocation
-pnpm --filter web typecheck
-pnpm --filter web lint
-cd contracts && cargo test    # 37 contract tests, including a round trip through a real Blend pool
-pnpm --filter web exec playwright test   # end-to-end, against the live site
+pnpm --filter web test                   # methodology, oracles, replay, allocation
+cd contracts && cargo test               # 53 contract tests, including a real Blend pool round trip
+cd examples/grade_gate && cargo test     # the integration example
+pnpm --filter web exec playwright install chromium
+pnpm --filter web exec playwright test   # builds this checkout, then pages, APIs and testnet money flows
 ```
 
-The end-to-end suite runs in GitHub Actions after every deploy and once a day. It checks the board, reports, Earn, Borrow, sign-in, redirects and the APIs on desktop and mobile, then runs the money flow with a virtual passkey: create an account, get test funds, post collateral, borrow and deposit.
-
-## How it stays running
-
-- **Keeper.** One round refreshes the test price feeds, publishes every grade in one `publish_batch`, rebalances each vault within its caps and exits any market below the floor. A GitHub Actions schedule calls `/api/keeper/run` every 30 minutes, and site traffic starts a round when the last one is over 35 minutes old.
-- **No shared secret.** The run endpoint only starts a round when one is due, judged from the ratings contract, so a caller cannot add rounds. Every move a round makes is checked by the vault contracts.
-- **Alerts.** If a round fails or the last one is over 75 minutes old, the workflow fails and opens a GitHub issue, then closes it when rounds recover.
-- **Errors.** Browser and server errors are written to the Vercel log, tagged `[mercury]`.
-- **Stale data.** If a protocol's reader fails, its markets keep their last good rating for up to 24 hours, marked Stale.
-
-To run your own keeper: make a testnet keypair, set its secret as `KEEPER_SECRET` in Vercel, put its public key in `apps/web/lib/keeper.json`, and push. The deploy workflow hands the rater, keeper and admin roles to that key. The secret lives only in Vercel.
+The browser suite opens a demo account and a passkey account on testnet. Each one posts collateral, borrows, repays, takes collateral back, deposits into a vault and withdraws.
 
 ## Layout
 
 ```
-apps/web                    Next.js 16 app, rater and APIs
-  lib/rater/score.ts        the methodology, as pure functions
-  lib/rater/blend.ts        reads Blend-family pools, oracles and backstops from mainnet
-  lib/rater/others.ts       reads Peridot, Alula, Slender and BLNT V3
-  lib/rater/protocols.ts    audits, incidents and age of each protocol, with sources
-  lib/assets/               collateral asset profiles and their methodology
-  lib/allocate.ts           the keeper's allocation rule
-  lib/keeper/run.ts         one keeper round
-  lib/history.ts            grade history, read from the ratings contract's events
-  e2e/                      Playwright tests
+apps/web                     Next.js app, rater, keeper and APIs
+  lib/rater/score.ts         the methodology, pure functions
+  lib/rater/read.ts          mainnet and testnet reads
+  lib/rater/oracles.ts       identifies price sources and admin control
+  lib/rater/replay.ts        the YieldBlox reconstruction
+  lib/keeper/round.ts        one keeper round
+  scripts/judge.ts           pnpm judge
+  scripts/deploy-testnet.ts  deploys the testnet stack and runs the story above
 contracts/
-  mercury_ratings           onchain grade registry
-  mercury_vault             vault with SEP-41 shares and grade-enforced rebalancing
-  mercury_desk              USDC loans against tokenized assets, sized by grade
-  price_guard               median of SEP-40 feeds with freshness and spread checks
-  blend_adapter             supplies vault USDC to Blend v2 pools and forks
-  mock_feed, test_usdc      testnet only
-apps/web/scripts/deploy-testnet.ts   deploys the testnet stack and runs the demo flow
+  mercury_ratings            grades, with instant cuts and delayed raises
+  mercury_vault              grade floor, caps and public exit
+  mercury_desk               loans sized by grade
+  price_guard                median of feeds, refuses stale or split prices
+  blend_adapter              supplies vault USDC to Blend v2 pools
+  mock_feed, test_usdc       testnet only
+examples/grade_gate          read a grade from your own contract
 ```
 
-## Contracts
+## Unfinished
 
-| Contract | Key functions |
-| --- | --- |
-| `mercury_ratings` | `publish`, `publish_batch`, `get`, `grade_of(market, max_age)`, `markets` |
-| `mercury_vault` | `deposit`, `withdraw`, `rebalance(targets)`, `exit_market(market)`, `total_assets`, `allocations`, SEP-41 token functions |
-| `mercury_desk` | `lend`, `redeem`, `post`, `unpost`, `borrow`, `repay`, `liquidate`, `position`, `ltv_of` |
-| `price_guard` | `price(token)`, `feeds(token)`, `set_config(token, config)` |
-| `blend_adapter` | `supply`, `withdraw`, `balance`, `market_supply` |
-
-Amounts are i128 with 7 decimals. Grades are stored as numbers: 0 D, 1 CCC, 2 B, 3 BB, 4 BBB, 5 A, 6 AA, 7 AAA.
-
-## Trust model
-
-| Role | Can | Cannot |
-| --- | --- | --- |
-| Admin | Register adapters, set the rater, pause deposits | Send vault funds anywhere except a registered market |
-| Rater | Publish grades | Touch vault or desk funds |
-| Keeper | Propose allocations | Pick a market below the floor, break caps, or withdraw for itself |
-| Anyone | Exit a downgraded or stale market, liquidate a loan above its line | Change targets or settings |
-
-## Known limits
-
-- There is one rater key, held by the keeper. That is a centralisation point; a production version would use several raters or a committee.
-- Protocol records (audits, incidents) are reviewed by hand and versioned with the methodology, because onchain data cannot show them.
-- Collateral concentration by depositor is not scored yet; it needs an event indexer.
-- Vaults and the desk run on testnet, where the pool has little borrowing, so testnet vault yield is near zero. Each vault card shows what its floor pays on mainnet today.
+- No audit, no multisig, no timelock on vault and desk settings. One key holds every role.
+- Grades cannot be disputed onchain. Inputs are public and hashed, so a wrong grade can be shown to be wrong, not overturned.
+- Peridot, Alula, Slender and BLNT oracles are not read yet. Their markets are held at BB or lower.
+- Nothing is deployed on mainnet.
 
 ## License
 

@@ -293,6 +293,19 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [clientFor],
   );
 
+  /** Sign and submit one call with a testnet key kept in this browser. */
+  const callWithKey = useCallback(
+    async (secret: string, contractId: string, method: string, args: Record<string, unknown>) => {
+      const { Keypair, contract } = await import("@stellar/stellar-sdk");
+      const kp = Keypair.fromSecret(secret);
+      const client = await clientFor(contractId, kp.publicKey());
+      const tx = await client[method](args);
+      const sent = await tx.signAndSend({ signTransaction: contract.basicNodeSigner(kp, TESTNET_PASSPHRASE).signTransaction });
+      return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+    },
+    [clientFor],
+  );
+
   const call = useCallback(
     async (contractId: string, method: string, args: Record<string, unknown>) => {
       if (!session) throw new Error("Sign in first.");
@@ -302,12 +315,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           remember(null);
           throw new Error("The demo account is no longer in this browser. Start a new one.");
         }
-        const { Keypair, contract } = await import("@stellar/stellar-sdk");
-        const kp = Keypair.fromSecret(secret);
-        const client = await clientFor(contractId, kp.publicKey());
-        const tx = await client[method](args);
-        const sent = await tx.signAndSend({ signTransaction: contract.basicNodeSigner(kp, TESTNET_PASSPHRASE).signTransaction });
-        return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
+        return callWithKey(secret, contractId, method, args);
       }
       if (session.kind === "passkey") {
         const kit = await loadPasskeyKit();
@@ -345,7 +353,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       });
       return (sent.sendTransactionResponse?.hash ?? sent.getTransactionResponse?.txHash ?? "") as string;
     },
-    [session, clientFor, loadPasskeyKit, loadWalletsKit],
+    [session, callWithKey, clientFor, loadPasskeyKit, loadWalletsKit],
   );
 
   const fund = useCallback(
@@ -373,21 +381,28 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Every test token has a public faucet: 1,000 per account per hour, claimed by the account itself.
+      // A passkey account would be asked to approve each claim, so its fee account claims and passes the tokens on.
+      const helper = session.kind === "passkey" ? await feeSecret(false) : null;
+      const { Keypair } = await import("@stellar/stellar-sdk");
+      const claimant = helper ? Keypair.fromSecret(helper).publicKey() : me;
       let last = "";
       let waited = 0;
       for (const [i, [symbol, id]] of tokens.entries()) {
-        const wait = Number(await read<bigint | number>(id, "faucet_wait", { who: me }).catch(() => 0));
+        const wait = Number(await read<bigint | number>(id, "faucet_wait", { who: claimant }).catch(() => 0));
         if (wait > 0) {
           waited = Math.max(waited, wait);
           continue;
         }
         onStep?.(`Claiming ${symbol}, ${i + 1} of ${tokens.length}`);
-        last = await call(id, "faucet", { to: me });
+        if (helper) {
+          await callWithKey(helper, id, "faucet", { to: claimant });
+          last = await callWithKey(helper, id, "transfer", { from: claimant, to: me, amount: 1_000n * 10_000_000n });
+        } else last = await call(id, "faucet", { to: me });
       }
       if (!last) throw new Error(`Test funds can be claimed once an hour. Try again in ${Math.max(1, Math.ceil(waited / 60))} minutes.`);
       return last;
     },
-    [session, call, read],
+    [session, call, callWithKey, feeSecret, read],
   );
 
   const value = useMemo<WalletCtx>(
