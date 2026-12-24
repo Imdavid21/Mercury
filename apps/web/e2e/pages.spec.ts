@@ -42,6 +42,9 @@ test.describe("Markets", () => {
       await pump.getByRole("slider").fill("1");
       await expect(pump.getByText("$0.00M")).toBeVisible({ timeout: 2000 });
     }).toPass();
+    await expect(pump.getByText("Vault refuses")).toBeVisible();
+    await pump.getByRole("switch", { name: "Price check" }).click();
+    await expect(pump.getByText("Vault lends")).toBeVisible();
   });
 
   test("issuer icons load through our own route", async ({ page }) => {

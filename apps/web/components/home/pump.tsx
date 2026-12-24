@@ -1,14 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
-import Link from "next/link";
 import { useState } from "react";
 import { ExtLink } from "@/components/ext-link";
 import { GradeLetter } from "@/components/grade";
 import { Info } from "@/components/info";
 import { TokenIcon } from "@/components/token-icon";
 import { spring } from "@/components/ui";
-import type { Grade } from "@/lib/rater/types";
+import { GRADES, type Grade } from "@/lib/rater/types";
 import { Dial } from "./dial";
 
 /** What the attacker took from YieldBlox on 22 Feb 2026, with USTRY pushed to about a hundred times its value. */
@@ -32,7 +31,7 @@ export function PumpDemo({ before, after }: { before: Grade; after: Grade }) {
           <ExtLink href="https://rekt.news/yieldblox-rekt" className="underline decoration-line-2 hover:text-fg">
             Source
           </ExtLink>
-          . At other settings the loss is scaled from that one. The two grades replay the pool as it stood the day before, without and with Mercury&apos;s thin-market rule.
+          . At other settings the loss is scaled from that one. The grade replays the pool as it stood the day before. Price check is Mercury&apos;s thin-market rule, on or off. The vault is the Core vault, which lends at BBB or better. Mercury did not exist then.
         </Info>
       </div>
 
@@ -60,25 +59,68 @@ export function PumpDemo({ before, after }: { before: Grade; after: Grade }) {
                 <p className="figure mt-4 text-[44px] leading-none text-bad sm:text-[60px]">${lost.toFixed(2)}M</p>
               </div>
             </div>
-            <div className="p-6 sm:p-10">
-              <p className="text-fg-2">What a Mercury Core vault would have lent it</p>
-              <p className="figure mt-4 text-[44px] leading-none text-brand sm:text-[60px]">$0.00</p>
-              <div className="mt-6 flex items-center gap-4">
-                <span className="opacity-50">
-                  <GradeLetter grade={before} size={34} />
-                </span>
-                <svg viewBox="0 0 40 12" className="w-10 text-fg-3" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M1 6h36M32 1l5 5-5 5" />
-                </svg>
-                <GradeLetter grade={after} size={34} />
-                <Link href="/docs/methodology" className="ml-auto text-[14px] text-fg-2 underline decoration-line-2 hover:text-fg">
-                  Replay it
-                </Link>
-              </div>
-            </div>
+            <Verdict before={before} after={after} />
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+/** Grade a Core vault needs before it lends. */
+const FLOOR = GRADES.indexOf("BBB");
+
+/** Where the pool sat on the grade scale the day before, and what the check on its price source does to it. */
+function Verdict({ before, after }: { before: Grade; after: Grade }) {
+  const [on, setOn] = useState(true);
+  const grade = on ? after : before;
+  const at = GRADES.indexOf(grade);
+  const passes = at >= FLOOR;
+  const x = (i: number) => `${((i + 0.5) / GRADES.length) * 100}%`;
+  return (
+    <div className="p-6 sm:p-10">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-fg-2">Mercury&apos;s grade, replayed</p>
+        <button type="button" role="switch" aria-checked={on} onClick={() => setOn((v) => !v)} className="flex flex-none items-center gap-2.5 text-[14px] font-semibold">
+          Price check
+          <span className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? "justify-end bg-brand" : "justify-start bg-fill-2"}`}>
+            <motion.span layout transition={spring} className="size-5 rounded-full bg-black" />
+          </span>
+        </button>
+      </div>
+      <div className="mt-4 flex items-end justify-between gap-4" aria-live="polite">
+        <motion.span key={grade} initial={{ y: on ? -28 : 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={spring} className="block">
+          <GradeLetter grade={grade} size={104} />
+        </motion.span>
+        <motion.span
+          key={passes ? "in" : "out"}
+          initial={{ scale: 1.5, rotate: -10, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={spring}
+          className={`mb-3 rounded-full px-5 py-2 text-[16px] font-bold ${passes ? "bg-bad text-black" : "bg-brand text-black"}`}
+        >
+          {passes ? "Vault lends" : "Vault refuses"}
+        </motion.span>
+      </div>
+      <div className="relative mt-8" aria-hidden>
+        <div className="flex gap-1">
+          {GRADES.map((g, i) => (
+            <span key={g} className={`h-2.5 flex-1 rounded-full ${i >= FLOOR ? "bg-fill-2" : "bg-weak/25"}`} />
+          ))}
+        </div>
+        <motion.span className="absolute top-[5px] size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_6px_#0c0c0c]" initial={false} animate={{ left: x(at) }} transition={spring} />
+        <span className="absolute -top-2 h-[26px] w-[2px] -translate-x-1/2 bg-white" style={{ left: `${(FLOOR / GRADES.length) * 100}%` }} />
+        <div className="mt-3 flex gap-1 text-center text-[12px] text-fg-3">
+          {GRADES.map((g) => (
+            <span key={g} className={`flex-1 ${g === grade ? "font-bold text-fg" : ""}`}>
+              {g}
+            </span>
+          ))}
+        </div>
+        <span className="mt-1.5 block text-[12px] text-fg-2" style={{ marginLeft: `calc(${(FLOOR / GRADES.length) * 100}% - 1px)` }}>
+          Vault floor
+        </span>
+      </div>
+    </div>
   );
 }
