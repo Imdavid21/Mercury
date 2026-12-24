@@ -55,7 +55,7 @@ interface PreceptSources {
 }
 
 async function preceptSources(): Promise<PreceptSources> {
-  const res = await withTimeout(fetch(PRECEPT_REGISTRY, { cache: "no-store" }), 6000);
+  const res = await withTimeout(fetch(PRECEPT_REGISTRY, { next: { revalidate: 60 } }), 6000);
   if (!res.ok) throw new Error(`Precept registry ${res.status}`);
   const rows: RegistryRow[] = [];
   for (const line of (await res.text()).split("\n")) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { freshServer, keepFresh } from "@/lib/fresh-rpc";
 import type { Stage } from "@/components/progress";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PASSKEY, TESTNET, TESTNET_PASSPHRASE, TESTNET_RPC } from "@/lib/testnet";
@@ -142,24 +143,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       accountWasmHash: PASSKEY.accountWasmHash,
       webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
       storage: new IndexedDBStorage(),
+      indexerUrl: false,
       rpName: "Mercury",
       timeoutInSeconds: 60,
     });
-    // A device that has never seen the account needs its birth record, which the kit reads from a public index of
-    // Stellar smart accounts and then checks against the chain itself. The index runs a ledger or two behind, so
-    // wait for it to catch up instead of failing the sign-in.
-    const index = (kit as AnyKit).indexer;
-    if (index) {
-      const lookup = index.lookupWalletCandidates.bind(index);
-      index.lookupWalletCandidates = async (id: string) => {
-        const { sequence } = await (kit as AnyKit).rpc.getLatestLedger();
-        for (let i = 0; ; i++) {
-          const found = await lookup(id).catch((e: Error) => (i < 20 ? null : Promise.reject(e)));
-          if ((found?.indexedThroughLedger >= sequence && found.candidates?.length) || i >= 20) return found;
-          await new Promise((r) => setTimeout(r, 1500));
-        }
-      };
-    }
+    keepFresh((kit as AnyKit).rpc);
+    // A device that has never seen the account is pointed at the transaction that made it by a note on chain. The
+    // kit then checks that transaction, the contract and the passkey for itself.
+    (kit as AnyKit).indexer = {
+      lookupWalletCandidates: async (credentialHex: string) => {
+        const { readBirthNote } = await import("@/lib/passkey-birth");
+        const born = await readBirthNote(credentialHex);
+        const bytes = Uint8Array.from(credentialHex.match(/../g) ?? [], (h) => parseInt(h, 16));
+        const contractId = (kit as AnyKit).credentials.deps.deriveContractAddress(bytes);
+        const candidates = born
+          ? [{ contractId, birthWasmHash: PASSKEY.accountWasmHash, creationTransactionHash: born.hash, creationLedger: born.ledger, derivedAddress: true, collision: false }]
+          : [];
+        return { schema: 2, complete: true, indexedThroughLedger: Number.MAX_SAFE_INTEGER, candidates };
+      },
+      getContractDetails: async () => null,
+    };
     (kit as AnyKit).relayer = {
       isConfigured: true,
       send: async (func: string, auth: string[]) => {
@@ -272,6 +275,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const why = r?.submitResult?.error ? ` (${String(r.submitResult.error).slice(0, 160)})` : "";
         throw new Error(`Your passkey was made, but the account could not be created on Stellar testnet${why}. Try again in a moment.`);
       }
+      // Lets another device find this account. Without it the account still works here, so a failure is not fatal.
+      const { leaveBirthNote } = await import("@/lib/passkey-birth");
+      const note = async () => leaveBirthNote(await feeSecret(false), r.credentialId, r.submitResult.hash);
+      await note().catch(note).catch((e: Error) => console.warn(`[mercury] ${e.message}`));
       store.set(HAS_PASSKEY, "1");
       remember({ kind: "passkey", address: r.contractId });
     });
@@ -331,6 +338,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       contractId,
       networkPassphrase: TESTNET_PASSPHRASE,
       rpcUrl: TESTNET_RPC,
+      server: await freshServer(),
       publicKey,
     });
     clients.current.set(key, client);
@@ -444,7 +452,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           signal: AbortSignal.timeout(240_000),
         }).catch(() => null);
         const body = res ? ((await res.json().catch(() => ({}))) as { hash?: string; error?: string }) : {};
-        if (res?.ok && body.hash) return body.hash;
+        if (res?.ok && body.hash) {
+          // Seeing it land here means the balances read next include it.
+          await (await freshServer()).pollTransaction(body.hash, { attempts: 20, sleepStrategy: () => 1000 }).catch(() => undefined);
+          return body.hash;
+        }
         // 503 means this server has no faucet key (a local run). Anything else is a real answer.
         if (res && res.status !== 503) throw new Error(body.error ?? "Test funds could not be sent. Try again shortly.");
       }

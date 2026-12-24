@@ -1,5 +1,6 @@
 import { Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { TESTNET_PASSPHRASE, TESTNET_RPC } from "./testnet";
+import { freshServer } from "./fresh-rpc";
+import { TESTNET_PASSPHRASE } from "./testnet";
 
 const FAILED = "The transaction failed on Stellar testnet. Nothing was moved.";
 
@@ -19,7 +20,7 @@ export async function payFees(secret: string, func: string, auth: string[]): Pro
 
 async function send(secret: string, func: string, auth: string[]): Promise<string> {
   const kp = Keypair.fromSecret(secret);
-  const server = new rpc.Server(TESTNET_RPC);
+  const server = await freshServer();
   const account = await server.getAccount(kp.publicKey());
   const tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: TESTNET_PASSPHRASE })
     .addOperation(

@@ -50,7 +50,7 @@ async function getJson<T>(url: string): Promise<T | null> {
   let last: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await timed(fetch(url, { cache: "no-store", headers: { accept: "application/json" } }));
+      const res = await timed(fetch(url, { next: { revalidate: 60 }, headers: { accept: "application/json" } }));
       if (res.status === 404) return null;
       if (res.ok) return (await res.json()) as T;
       last = new Error(`${new URL(url).host} ${res.status}`);
