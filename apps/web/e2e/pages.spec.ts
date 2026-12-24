@@ -47,7 +47,7 @@ test.describe("Markets", () => {
 
   test("issuer icons load through our own route", async ({ page }) => {
     await page.goto("/");
-    const icon = page.locator('img[src^="/api/icon/"]').first();
+    const icon = page.locator('img[src^="/api/icon/"]').filter({ visible: true }).first();
     await icon.scrollIntoViewIfNeeded();
     await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   });

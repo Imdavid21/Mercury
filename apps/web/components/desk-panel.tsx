@@ -51,6 +51,7 @@ const moves = {
   repay: { token: "USDC", out: true, place: "tank", name: "Lenders" } as Move,
 };
 
+const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const noSubscribe = () => () => undefined;
 
 /**
@@ -151,12 +152,25 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   const leave = () =>
     act(debt > 1e-7 ? "Loan closed, all collateral back" : "Took back all collateral", debt > 1e-7 ? moves.repay : moves.unlock(symbols.find((s) => posted(s) > 0) ?? sym), async () => {
       let hash = "";
-      // A little over the debt covers interest that builds up on the way. The contract takes only what is owed.
-      const pay = toUnits(field(Math.min(debt * 1.0001 + 1e-6, cash)));
-      if (pos!.debt > 0n && pay) hash = await w.call(desk, "repay", { from: me, on_behalf: me, amount: pay }, stage);
-      for (const c of pos!.collateral.filter((x) => x.amount > 0n)) {
+      // Read it again rather than trust what is on screen, which can be a step behind.
+      const now = () => w.read<Pos>(desk, "position", { who: me });
+      let p = await now();
+      if (p.debt > 0n) {
+        // A little over the debt covers interest that builds up on the way. The contract takes only what is owed.
+        const pay = toUnits(field(Math.min(num(p.debt) * 1.0001 + 1e-6, cash)));
+        if (pay) hash = await w.call(desk, "repay", { from: me, on_behalf: me, amount: pay }, stage);
+        // Some public nodes answer from a ledger ago. Collateral only leaves once the loan reads as cleared.
+        for (let i = 0; i < 12 && (p = await now()).debt > 0n; i++) await pause(1_500);
+      }
+      for (const c of p.collateral.filter((x) => x.amount > 0n)) {
         setMove(moves.unlock(symbols.find((s) => assets[s] === c.asset) ?? sym));
-        hash = await w.call(desk, "unpost", { from: me, asset: c.asset, amount: c.amount }, stage);
+        const take = () => w.call(desk, "unpost", { from: me, asset: c.asset, amount: c.amount }, stage);
+        // Refused as if the loan were still open: the node asked was behind, so ask again before giving up.
+        hash = await take().catch(async (e) => {
+          if (p.debt > 0n || !/#3\b|#4\b/.test(String((e as Error)?.message ?? e))) throw e;
+          await pause(6_000);
+          return take();
+        });
       }
       return hash;
     });
