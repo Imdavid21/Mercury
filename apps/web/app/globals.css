@@ -76,10 +76,13 @@ body::before {
   border-radius: 8px;
 }
 /* These draw their own ring on the box around the text, so the text itself gets none. */
-.well input:focus-visible,
+.well input:focus-visible {
+  outline: none;
+  border-radius: 0;
+}
 .field:focus-visible {
   outline: none;
-  border-radius: inherit;
+  border-radius: 9999px;
 }
 
 a {
