@@ -30,6 +30,8 @@ export const usdcId = () => TESTNET.contracts["Test USDC"];
 export const poolId = () => TESTNET.contracts["Blend pool"];
 export const deskId = () => TESTNET.contracts["Collateral desk"];
 export const deskAssets = () => TESTNET.desk?.assets ?? {};
+/** Tokens "Get test funds" hands out, in the order they land. */
+export const fundSymbols = () => ["USDC", ...Object.keys(deskAssets())];
 
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const contractUrl = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;

@@ -10,7 +10,7 @@ import { short } from "@/components/site-header";
 import { TokenIcon } from "@/components/token-icon";
 import { StartButtons } from "@/components/wallet/sign-in";
 import { SESSION_LABEL, useWallet } from "@/components/wallet/wallet";
-import { VAULTS, deskAssets, deskId, usdcId, vaultId } from "@/lib/testnet";
+import { VAULTS, deskAssets, deskId, fundSymbols, usdcId, vaultId } from "@/lib/testnet";
 import { testnetActivity } from "@/lib/activity";
 import { useRefresh } from "@/lib/use-refresh";
 import { Figure } from "./figure";
@@ -127,7 +127,7 @@ export function PortfolioView() {
 
       {busy && (
         <div className="card mt-6 py-6">
-          <FundPath symbols={["USDC", ...Object.keys(deskAssets())]} landed={landed} />
+          <FundPath symbols={fundSymbols()} landed={landed} />
         </div>
       )}
       {msg && (

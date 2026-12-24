@@ -1,5 +1,5 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
-import { activityShown, borrowFlow, vaultFlow } from "./flow";
+import { activityShown, poolFlow, borrowFlow, vaultFlow } from "./flow";
 
 /** The same flow signed by a smart account, behind a passkey that Chrome emulates. No relayer is involved. */
 async function virtualPasskey(page: Page) {
@@ -27,6 +27,7 @@ test("a passkey account borrows, repays, deposits and withdraws", async ({ page 
   // Post, borrow, repay, take back, then two to close the loan. None for test funds.
   expect(prompts.count - before, "passkey prompts for six signed actions").toBeLessThanOrEqual(6);
   await vaultFlow(page);
+  await poolFlow(page);
   await activityShown(page);
 
   // Sign out and come back with the same passkey: the same account opens.

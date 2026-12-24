@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
-import { PumpDemo } from "@/components/home/pump";
+import { Heist } from "@/components/home/heist";
 import { Statement } from "@/components/home/statement";
 import { LiquidMark } from "@/components/home/liquid-mark";
 import { ByNetwork } from "@/components/network";
@@ -80,7 +80,7 @@ export default async function Home() {
           .filter((p, i, all) => all.findIndex((x) => x.logo === p.logo) === i)
           .map((p) => ({ src: p.logo, name: p.name.replace(/ [vV][\d.]+$/, "") }))}
       />
-      <PumpDemo before={sweep.without[1] as Grade} after={sweep.withRule[1] as Grade} />
+      <Heist grade={sweep.withRule[1] as Grade} />
 
       <ByNetwork
         mainnet={

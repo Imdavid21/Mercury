@@ -40,6 +40,8 @@ interface WalletCtx {
   read: <T>(contractId: string, method: string, args: Record<string, unknown>) => Promise<T>;
   /** Add 1,000 test USDC and 1,000 of each collateral token. Reports how many have landed, or null when they come together. */
   fund: (onLanded?: (landed: number | null) => void) => Promise<string>;
+  /** Claim 1,000 of one test token from its own faucet. */
+  claim: (token: string) => Promise<string>;
   /** Which drawing of the account's picture to show, and a way to draw another. */
   roll: number;
   reroll: () => void;
@@ -495,6 +497,21 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [session, call, callWithKey, feeSecret, read],
   );
 
+  const claim = useCallback(
+    async (token: string) => {
+      if (!session) throw new Error("Sign in first.");
+      const me = session.address;
+      // As with test funds, a passkey is not asked: its fee account claims and passes the tokens on.
+      const helper = session.kind === "passkey" ? await feeSecret(false) : null;
+      if (!helper) return call(token, "faucet", { to: me });
+      const { Keypair } = await import("@stellar/stellar-sdk");
+      const from = Keypair.fromSecret(helper).publicKey();
+      await callWithKey(helper, token, "faucet", { to: from });
+      return callWithKey(helper, token, "transfer", { from, to: me, amount: 1_000n * 10_000_000n });
+    },
+    [session, call, callWithKey, feeSecret],
+  );
+
   // The picture's seed offset, kept per browser. It is only a drawing, so nothing onchain depends on it.
   const [roll, setRoll] = useState(0);
   useEffect(() => {
@@ -528,11 +545,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       call,
       read,
       fund,
+      claim,
       roll,
       reroll,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, busy, error, passkeys, dialogOpen, call, read, fund, roll, reroll],
+    [session, busy, error, passkeys, dialogOpen, call, read, fund, claim, roll, reroll],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

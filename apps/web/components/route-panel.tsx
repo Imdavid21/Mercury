@@ -207,7 +207,7 @@ export function RoutePanel({ route }: { route: Route }) {
         </>
       )}
 
-      <StatusView status={step} href={(h) => `https://stellar.expert/explorer/public/tx/${h}`} />
+      <StatusView status={step} move={{ token: "USDC", out: mode === "supply", place: "logo", logo: route.logo, name: route.protocol }} href={(h) => `https://stellar.expert/explorer/public/tx/${h}`} />
     </div>
   );
 }

@@ -79,6 +79,10 @@ export async function repayMaxFlow(page: Page) {
 /** Deposit into a vault and take part of it out again, on the Earn page. */
 export async function vaultFlow(page: Page) {
   await page.goto("/earn");
+  await expect(async () => {
+    await page.locator("[data-vault=Core]").click();
+    await expect(page.locator("[data-selected-vault]")).toHaveText("Core", { timeout: 2000 });
+  }).toPass();
   const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Deposit", exact: true }) });
   const amount = card.getByPlaceholder("Amount");
   await expect(amount).toBeVisible({ timeout: 60_000 });
@@ -97,4 +101,35 @@ export async function activityShown(page: Page) {
   for (const what of ["Withdrew", "Deposited", "Took back collateral", "Repaid", "Borrowed", "Added collateral"])
     await expect(list.getByText(what, { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await expect(list.getByRole("link").nth(1)).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\//);
+}
+
+/** Lend to the testnet pool from its own page, borrow from it, then repay and unlock. */
+export async function poolFlow(page: Page) {
+  await page.goto("/");
+  await expect(async () => {
+    await page.getByRole("radio", { name: "Testnet", exact: true }).click();
+    await page.getByRole("link", { name: /Mercury Testnet Pool/ }).first().click({ timeout: 3000 });
+    await expect(page).toHaveURL(/\/markets\/C/);
+  }).toPass();
+  const panel = page.getByRole("region", { name: "Use this pool" });
+  const amount = panel.getByRole("textbox", { name: "Amount in USDC" });
+  await expect(panel.getByText(/You have/)).toBeVisible({ timeout: 60_000 });
+  await amount.fill("20");
+  await panel.getByRole("button", { name: "Lend", exact: true }).click();
+  await done(page, /Lent 20/);
+  await expect(panel.getByText(/Lent here (20|19\.99)/)).toBeVisible({ timeout: 60_000 });
+
+  await panel.getByRole("tab", { name: "Borrow", exact: true }).click();
+  await panel.getByRole("button", { name: "Get test XLM to borrow against" }).click();
+  await done(page, /Test XLM added/);
+  await amount.fill("15");
+  await panel.getByRole("button", { name: "Borrow USDC" }).click();
+  await done(page, /Borrowed 15/);
+  await panel.getByRole("button", { name: /^Repay 15.* and unlock XLM$/ }).click();
+  await done(page, /Repaid, XLM unlocked/);
+  await expect(panel.getByRole("button", { name: /and unlock XLM$/ })).toHaveCount(0);
+
+  await panel.getByRole("tab", { name: "Lend", exact: true }).click();
+  await panel.getByRole("button", { name: "Withdraw all" }).click();
+  await done(page, /Withdrew everything/);
 }

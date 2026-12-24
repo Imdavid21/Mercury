@@ -1,7 +1,7 @@
 import type { rpc } from "@stellar/stellar-sdk";
 import { freshServer } from "./fresh-rpc";
 import { fromUnits7, money } from "./format";
-import { TESTNET, VAULTS, deskAssets, deskId, vaultId } from "./testnet";
+import { TESTNET, VAULTS, deskAssets, deskId, poolId, usdcId, vaultId } from "./testnet";
 
 export interface Activity {
   id: string;
@@ -31,7 +31,12 @@ export async function testnetActivity(who: string): Promise<Activity[]> {
   const symbols = new Map(Object.entries(deskAssets()).map(([s, id]) => [id, s]));
 
   const me = new Address(who).toScVal().toXDR("base64");
-  const filters = [{ type: "contract" as const, contractIds: contracts, topics: [["*", me], ["*", me, "*"]] }];
+  const pool = poolId();
+  const filters = [
+    { type: "contract" as const, contractIds: contracts, topics: [["*", me], ["*", me, "*"]] },
+    // Blend names the asset first and the account second.
+    ...(pool ? [{ type: "contract" as const, contractIds: [pool], topics: [["*", "*", me]] }] : []),
+  ];
   const tip = (await server.getLatestLedger()).sequence;
   // Nothing happened before these contracts existed, and nothing older than a week is kept.
   const age = TESTNET.deployedAt ? Date.now() / 1000 - Date.parse(TESTNET.deployedAt) / 1000 + 3_600 : 7 * DAY;
@@ -63,13 +68,27 @@ export async function testnetActivity(who: string): Promise<Activity[]> {
       const contract = String(ev.contractId ?? "");
       const vault = vaults.get(contract);
       const asset = ev.topic[2] ? (symbols.get(String(scValToNative(ev.topic[2]))) ?? "Collateral") : "USDC";
-      const row = describe(name, n, asset, vault);
+      const row = contract === pool ? describePool(name, n, String(scValToNative(ev.topic[1])) === usdcId() ? "USDC" : "XLM") : describe(name, n, asset, vault);
       if (row) out.push({ id: ev.id, at: Math.floor(Date.parse(ev.ledgerClosedAt) / 1000), tx: ev.txHash, net: "testnet", ...row });
     } catch {
       // an event that does not decode is not one of ours
     }
   }
   return out.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));
+}
+
+/** One event of the testnet pool in words. */
+export function describePool(name: string, n: number, symbol: string): Pick<Activity, "what" | "where" | "amount" | "symbol"> | null {
+  const row: Record<string, [string, number]> = {
+    supply: ["Lent", -n],
+    withdraw: ["Withdrew", n],
+    supply_collateral: ["Added collateral", -n],
+    withdraw_collateral: ["Took back collateral", n],
+    borrow: ["Borrowed", n],
+    repay: ["Repaid", -n],
+  };
+  const r = row[name];
+  return r ? { what: r[0], where: "Testnet pool", amount: r[1], symbol } : null;
 }
 
 /** One contract event in words. */

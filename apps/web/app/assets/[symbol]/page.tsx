@@ -5,7 +5,7 @@ import { TokenIcon } from "@/components/token-icon";
 import { PROFILES, REVIEWED } from "@/lib/assets/profiles";
 import { ASSET_METHODOLOGY, rateAsset } from "@/lib/assets/score";
 import { contractUrl, deskAssets } from "@/lib/testnet";
-import { ExtLink } from "@/components/ext-link";
+import { Info } from "@/components/info";
 import { fmtUsd } from "@/lib/format";
 
 /** Rebuilt at most once a minute; the mainnet snapshot underneath is shared and refreshed every five. */
@@ -49,6 +49,11 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
         <div className="flex items-center gap-4">
           <TokenIcon symbol={p.symbol} size={48} />
           <h1 className="display text-[40px] sm:text-[64px]">{p.symbol}</h1>
+          {r.eligible && (
+            <Link href={`/borrow?asset=${p.symbol}`} className="btn btn-primary ml-auto">
+              Borrow against it
+            </Link>
+          )}
         </div>
         <p className="mt-4 text-fg-2">
           {p.name}, issued by {p.issuer}
@@ -71,25 +76,34 @@ export default async function AssetPage({ params }: { params: Promise<{ symbol: 
         />
       </section>
 
-      <section className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <p className="flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-fg-2">
-          <span>Reviewed {reviewed}, collateral methodology v{ASSET_METHODOLOGY}.</span>
-          {p.sources.map((src) => (
-            <ExtLink key={src.url} className="underline decoration-line-2 hover:text-fg" href={src.url}>
-              {src.label}
-            </ExtLink>
-          ))}
-          {test && (
-            <ExtLink className="underline decoration-line-2 hover:text-fg" href={contractUrl(test)}>
-              t{p.symbol} test token
-            </ExtLink>
-          )}
-        </p>
-        {r.eligible && (
-          <Link href={`/borrow?asset=${p.symbol}`} className="btn btn-primary">
-            Borrow against t{p.symbol}
-          </Link>
-        )}
+      <section className="mt-14" aria-label="Sources">
+        <div className="flex items-center gap-3">
+          <h2 className="display text-[32px] sm:text-[40px]">What this is based on</h2>
+          <Info label="When this was reviewed" href="/docs/methodology">
+            Reviewed {reviewed} with collateral methodology v{ASSET_METHODOLOGY}. These facts are not onchain, so each one links to where it was read.
+          </Info>
+        </div>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[...p.sources, ...(test ? [{ label: "Test token contract", url: contractUrl(test) }] : [])].map((src) => {
+            const host = new URL(src.url).hostname.replace(/^(www|app|digitalassets|curation)\./, "");
+            return (
+              <li key={src.url}>
+                <a href={src.url} target="_blank" rel="noopener noreferrer" className="card group flex h-full items-center gap-4 p-5 transition-colors hover:bg-raised">
+                  <span className="grid size-12 flex-none place-items-center rounded-lg bg-fill text-[20px] font-bold uppercase group-hover:bg-white group-hover:text-black" aria-hidden>
+                    {host[0]}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug">{src.label}</span>
+                    <span className="mt-0.5 block truncate text-[14px] text-fg-3">{host}</span>
+                  </span>
+                  <svg viewBox="0 0 16 16" className="ml-auto size-4 flex-none text-fg-3 group-hover:text-fg" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-label="Opens in a new tab">
+                    <path d="M5 11 11 5M6 5h5v5" />
+                  </svg>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </div>
   );

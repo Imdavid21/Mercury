@@ -1,3 +1,5 @@
+import { PoolPanel } from "@/components/pool-panel";
+import { poolId } from "@/lib/testnet";
 import { Info } from "@/components/info";
 import { quantumCheck } from "@/lib/rater/quantum";
 import Link from "next/link";
@@ -104,7 +106,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-fg-2">
           <ProtocolLogo src={profile?.logo ?? null} name={i.protocol} size={18} />
           <span>
-            USDC market on {i.protocol}, Stellar {net}. {status === "Active" ? "Open for lending and borrowing." : `${status}.`}
+            USDC market on {i.protocol}, Stellar {net}. {status !== "Active" ? `${status}.` : net === "testnet" ? "Open for lending and borrowing." : "Open for lending."}
           </span>
         </p>
         <p className="mt-5 max-w-[44rem] text-[19px] leading-relaxed">{rationale(m)}</p>
@@ -123,6 +125,13 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
           <RoutePanel route={toRoute(m, live.ready(m))} />
+        </section>
+      )}
+
+      {i.pool === poolId() && (
+        <section className="card mt-10 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_420px]" aria-label="Use this pool">
+          <h2 className="display text-[32px] sm:text-[40px]">Lend or borrow here</h2>
+          <PoolPanel supplyApy={i.market.supplyApy} borrowApy={i.market.borrowApy} />
         </section>
       )}
 

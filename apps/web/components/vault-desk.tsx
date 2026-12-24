@@ -4,8 +4,8 @@ import { fromUnits7 as fromUnits, money } from "@/lib/format";
 import { useCallback, useState } from "react";
 import { vaultError } from "@/lib/errors";
 import { vaultNext } from "@/lib/flow";
-import { deskAssets, txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
-import { StatusView, type Stage, type Status } from "./progress";
+import { fundSymbols, txUrl, VAULTS, usdcId, vaultId } from "@/lib/testnet";
+import { StatusView, type Move, type Stage, type Status } from "./progress";
 import { Action } from "./ui";
 import { StartButtons } from "./wallet/sign-in";
 import { useWallet } from "./wallet/wallet";
@@ -43,6 +43,7 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
   const [amount, setAmount] = useState("");
   const [pos, setPos] = useState<Position | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [move, setMove] = useState<Move | null>(null);
   const vault = VAULTS.find((v) => v.key === tab)!;
   const vid = vaultId(vault.label);
   const usdc = usdcId();
@@ -62,7 +63,8 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
   useRefresh(refresh);
 
   const [typed, setTyped] = useState(false);
-  const act = async (label: string, fn: () => Promise<string>) => {
+  const act = async (label: string, m: Move | null, fn: () => Promise<string>) => {
+    setMove(m);
     setStatus({ kind: "working", stage: "check" });
     try {
       const hash = await fn();
@@ -96,12 +98,12 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
   const busy = status.kind === "working" || status.kind === "funding";
   const stage = (x: Stage) => setStatus({ kind: "working", stage: x });
   const deposit = () =>
-    act(`Deposited ${money(fromUnits(units!))} USDC into ${vault.name}`, () =>
+    act(`Deposited ${money(fromUnits(units!))} USDC into ${vault.name}`, { token: "USDC", out: true, place: "tank", name: `${vault.name} vault` }, () =>
       w.call(vid, "deposit", { from: w.session!.address, amount: units! }, stage),
     );
 
   const withdraw = () =>
-    act(`Withdrew ${money(fromUnits(units!))} USDC from ${vault.name}`, async () => {
+    act(`Withdrew ${money(fromUnits(units!))} USDC from ${vault.name}`, { token: "USDC", out: false, place: "tank", name: `${vault.name} vault` }, async () => {
       // Convert the USDC amount to shares at the current price, capped at what the account holds.
       const value = pos!.value || 1;
       let shares = (pos!.shares * units!) / BigInt(Math.round(value * 1e7));
@@ -109,7 +111,7 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
       return w.call(vid, "withdraw", { from: w.session!.address, shares }, stage);
     });
 
-  const claim = () => act("Test funds added", () => w.fund((landed) => setStatus({ kind: "funding", landed })));
+  const claim = () => act("Test funds added", null, () => w.fund((landed) => setStatus({ kind: "funding", landed })));
   const here = info[vault.key];
 
   if (!vid) {
@@ -182,7 +184,7 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
               </div>
             )}
 
-            <StatusView status={status} symbols={["USDC", ...Object.keys(deskAssets())]} href={txUrl} />
+            <StatusView status={status} move={move} symbols={fundSymbols()} href={txUrl} />
           </>
         )}
       </div>

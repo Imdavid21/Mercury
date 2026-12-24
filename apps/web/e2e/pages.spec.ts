@@ -33,18 +33,19 @@ test.describe("Markets", () => {
     await expect.poll(() => page.locator("canvas").first().evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(300);
   });
 
-  test("the attack demo answers its slider", async ({ page }) => {
+  test("the attack plays out step by step", async ({ page }) => {
     await page.goto("/");
-    const pump = page.getByRole("region", { name: "The YieldBlox attack" });
-    await expect(pump.getByText("$10.97M")).toBeVisible();
+    const story = page.getByRole("region", { name: "The YieldBlox attack" });
     await expect(async () => {
-      await pump.getByRole("slider").fill("50");
-      await pump.getByRole("slider").fill("1");
-      await expect(pump.getByText("$0.00M")).toBeVisible({ timeout: 2000 });
+      await story.getByRole("button", { name: "Step 1", exact: true }).click();
+      await expect(story.getByRole("button", { name: "Fake its price" })).toBeVisible({ timeout: 2000 });
     }).toPass();
-    await expect(pump.getByText("Vault refuses")).toBeVisible();
-    await pump.getByRole("switch", { name: "Price check" }).click();
-    await expect(pump.getByText("Vault lends")).toBeVisible();
+    await story.getByRole("button", { name: "Fake its price" }).click();
+    await expect(story.getByText("100x", { exact: true })).toBeVisible();
+    await story.getByRole("button", { name: "Borrow against it" }).click();
+    await expect(story.getByText("gone", { exact: true })).toBeVisible();
+    await story.getByRole("button", { name: "See what Mercury does" }).click();
+    await expect(story.getByText("Vaults stay out")).toBeVisible();
   });
 
   test("issuer icons load through our own route", async ({ page }) => {
@@ -86,6 +87,13 @@ test.describe("Earn", () => {
     const cards = page.getByRole("radiogroup", { name: "Vaults" }).getByRole("radio");
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) await expect(card).toContainText(/APY|Holding cash/);
+    // Best yield first by default; Safest puts the highest floor on top.
+    const apys = await cards.evaluateAll((els) => els.map((e) => parseFloat(/([\d.]+)%/.exec((e as HTMLElement).innerText)?.[1] ?? "0")));
+    expect(apys).toEqual([...apys].sort((a, b) => b - a));
+    await expect(async () => {
+      await page.getByRole("tab", { name: "Safest" }).click();
+      await expect(cards.first()).toHaveAttribute("data-vault", "Prime", { timeout: 2000 });
+    }).toPass();
     const second = cards.nth(1);
     await second.click();
     await expect(second).toHaveAttribute("aria-checked", "true");
@@ -93,7 +101,7 @@ test.describe("Earn", () => {
     expect(name).not.toBe("");
     await expect(page.locator("[data-selected-vault]")).toHaveText(name);
     // One panel at a time: lending to borrowers replaces the vault panel.
-    await cards.nth(3).click();
+    await page.locator("[data-vault=Desk]").click();
     await expect(page.getByRole("heading", { name: "Lend to borrowers" })).toBeVisible();
     await expect(page.locator("[data-selected-vault]")).toHaveCount(0);
   });

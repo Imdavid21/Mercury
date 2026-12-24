@@ -26,6 +26,13 @@ const TOKEN: Record<number, string> = {
   4: "Test funds can be claimed once an hour.",
 };
 
+const POOL: Record<number, string> = {
+  10: "That is more than the account holds.",
+  1205: "That would put the loan over its limit. Repay first, or try a smaller amount.",
+  1206: "The pool is not taking this kind of request right now.",
+  1207: "The pool does not have that much USDC free right now. Try a smaller amount.",
+};
+
 function explain(e: unknown, table: Record<number, string>) {
   const m = (e as Error)?.message ?? String(e);
   const code = /Error\(Contract, #(\d+)\)/.exec(m)?.[1];
@@ -40,3 +47,4 @@ function explain(e: unknown, table: Record<number, string>) {
 export const deskError = (e: unknown) => explain(e, DESK);
 export const vaultError = (e: unknown) => explain(e, VAULT);
 export const tokenError = (e: unknown) => explain(e, TOKEN);
+export const poolError = (e: unknown) => explain(e, { ...TOKEN, ...POOL });

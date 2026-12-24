@@ -7,7 +7,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { GRADES } from "@/lib/rater/types";
 import { deskError } from "@/lib/errors";
 import { deskAssets, deskId, txUrl, usdcId } from "@/lib/testnet";
-import { StatusView, type Stage, type Status } from "./progress";
+import { StatusView, type Move, type Stage, type Status } from "./progress";
 import { TokenIcon } from "./token-icon";
 import { Segmented, spring } from "./ui";
 import { StartButtons } from "./wallet/sign-in";
@@ -44,6 +44,13 @@ export interface DeskRules {
   liqBufferBps: number;
 }
 
+const moves = {
+  lock: (token: string): Move => ({ token, out: true, place: "lock", name: "Collateral" }),
+  unlock: (token: string): Move => ({ token, out: false, place: "lock", name: "Collateral" }),
+  borrow: { token: "USDC", out: false, place: "tank", name: "Lenders" } as Move,
+  repay: { token: "USDC", out: true, place: "tank", name: "Lenders" } as Move,
+};
+
 const noSubscribe = () => () => undefined;
 
 /**
@@ -66,6 +73,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   const [pos, setPos] = useState<Pos | null>(null);
   const [bal, setBal] = useState<{ usdc: number; tokens: Record<string, number> } | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [move, setMove] = useState<Move | null>(null);
   const token = assets[sym];
 
   const refresh = useCallback(async () => {
@@ -121,7 +129,8 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   // Collateral that can leave while the loan stays inside its limit.
   const free = debt <= 1e-7 ? posted(sym) : power > 0 ? Math.min(posted(sym), room / power) : 0;
 
-  const act = async (label: string, fn: () => Promise<string>) => {
+  const act = async (label: string, m: Move | null, fn: () => Promise<string>) => {
+    setMove(m);
     setStatus({ kind: "working", stage: "check" });
     try {
       const hash = await fn();
@@ -136,16 +145,19 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
     }
   };
   const stage = (x: Stage) => setStatus({ kind: "working", stage: x });
-  const fund = () => act("Test funds added", () => w.fund((landed) => setStatus({ kind: "funding", landed })));
+  const fund = () => act("Test funds added", null, () => w.fund((landed) => setStatus({ kind: "funding", landed })));
 
   /** Clear the loan if there is one, then take every posted token back. One call each, in order. */
   const leave = () =>
-    act(debt > 1e-7 ? "Loan closed, all collateral back" : "Took back all collateral", async () => {
+    act(debt > 1e-7 ? "Loan closed, all collateral back" : "Took back all collateral", debt > 1e-7 ? moves.repay : moves.unlock(symbols.find((s) => posted(s) > 0) ?? sym), async () => {
       let hash = "";
       // A little over the debt covers interest that builds up on the way. The contract takes only what is owed.
       const pay = toUnits(field(Math.min(debt * 1.0001 + 1e-6, cash)));
       if (pos!.debt > 0n && pay) hash = await w.call(desk, "repay", { from: me, on_behalf: me, amount: pay }, stage);
-      for (const c of pos!.collateral) if (c.amount > 0n) hash = await w.call(desk, "unpost", { from: me, asset: c.asset, amount: c.amount }, stage);
+      for (const c of pos!.collateral.filter((x) => x.amount > 0n)) {
+        setMove(moves.unlock(symbols.find((s) => assets[s] === c.asset) ?? sym));
+        hash = await w.call(desk, "unpost", { from: me, asset: c.asset, amount: c.amount }, stage);
+      }
       return hash;
     });
 
@@ -261,7 +273,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
                     <button
                       type="button"
                       disabled={busy || !units || n > held + 1e-7}
-                      onClick={() => act(`Posted ${money(n)} ${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }, stage))}
+                      onClick={() => act(`Posted ${money(n)} ${sym}`, moves.lock(sym), () => w.call(desk, "post", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-primary"
                     >
                       Add
@@ -269,7 +281,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
                     <button
                       type="button"
                       disabled={busy || !units || n > posted(sym) + 1e-7}
-                      onClick={() => act(`Took back ${money(n)} ${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }, stage))}
+                      onClick={() => act(`Took back ${money(n)} ${sym}`, moves.unlock(sym), () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-secondary"
                     >
                       Take back
@@ -302,7 +314,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
               <button
                 type="button"
                 disabled={busy || !units || n <= 0 || debt + n > limit + 1e-7}
-                onClick={() => act(`Borrowed ${money(n)} USDC`, () => w.call(desk, "borrow", { from: me, amount: units! }, stage))}
+                onClick={() => act(`Borrowed ${money(n)} USDC`, moves.borrow, () => w.call(desk, "borrow", { from: me, amount: units! }, stage))}
                 className="btn btn-primary mt-4 w-full"
               >
                 Borrow USDC
@@ -329,7 +341,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
               <button
                 type="button"
                 disabled={busy || !units || n <= 0 || debt <= 1e-7 || n > cash + 1e-7}
-                onClick={() => act(`Repaid ${money(Math.min(n, debt))} USDC`, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }, stage))}
+                onClick={() => act(`Repaid ${money(Math.min(n, debt))} USDC`, moves.repay, () => w.call(desk, "repay", { from: me, on_behalf: me, amount: units! }, stage))}
                 className="btn btn-primary mt-4 w-full"
               >
                 Repay
@@ -344,7 +356,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
         </>
       )}
 
-      <StatusView status={status} symbols={["USDC", ...symbols]} href={txUrl} />
+      <StatusView status={status} move={move} symbols={["USDC", ...symbols]} href={txUrl} />
 
       {w.session && debt > 1e-7 && (
         <details className="group mt-6 border-t border-line pt-4">

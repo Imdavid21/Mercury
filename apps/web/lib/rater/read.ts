@@ -1,3 +1,4 @@
+import { TESTNET } from "@/lib/testnet";
 import { createHash } from "node:crypto";
 import {
   Backstop,
@@ -160,8 +161,14 @@ const symbolCache = new Map<string, string>();
 async function symbolOf(network: Network, assetId: string) {
   const key = `${network.passphrase}:${assetId}`;
   if (symbolCache.has(key)) return symbolCache.get(key)!;
+  // This repository deployed the test tokens, so their names are known. A name decides an asset's class and so the
+  // grade: a node that fails to answer must not turn a known token into an unknown one.
+  if (network.passphrase === Networks.TESTNET) {
+    const known = Object.entries(TESTNET.contracts).find(([name, id]) => id === assetId && name.startsWith("Test "));
+    if (known) return known[0].slice(5);
+  }
   try {
-    const m = await TokenMetadata.load(network, assetId);
+    const m = await retry(() => TokenMetadata.load(network, assetId));
     symbolCache.set(key, m.symbol);
     return m.symbol;
   } catch {
