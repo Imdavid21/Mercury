@@ -141,11 +141,25 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       networkPassphrase: TESTNET_PASSPHRASE,
       accountWasmHash: PASSKEY.accountWasmHash,
       webauthnVerifierAddress: PASSKEY.webauthnVerifierAddress,
-      indexerUrl: false,
       storage: new IndexedDBStorage(),
       rpName: "Mercury",
       timeoutInSeconds: 60,
     });
+    // A device that has never seen the account needs its birth record, which the kit reads from a public index of
+    // Stellar smart accounts and then checks against the chain itself. The index runs a ledger or two behind, so
+    // wait for it to catch up instead of failing the sign-in.
+    const index = (kit as AnyKit).indexer;
+    if (index) {
+      const lookup = index.lookupWalletCandidates.bind(index);
+      index.lookupWalletCandidates = async (id: string) => {
+        const { sequence } = await (kit as AnyKit).rpc.getLatestLedger();
+        for (let i = 0; ; i++) {
+          const found = await lookup(id).catch((e: Error) => (i < 20 ? null : Promise.reject(e)));
+          if ((found?.indexedThroughLedger >= sequence && found.candidates?.length) || i >= 20) return found;
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      };
+    }
     (kit as AnyKit).relayer = {
       isConfigured: true,
       send: async (func: string, auth: string[]) => {

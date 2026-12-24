@@ -8,6 +8,7 @@ async function virtualPasskey(page: Page) {
   await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
+  page.on("console", (m) => m.text().startsWith("[mercury]") && console.log(m.text()));
   const prompts = { count: 0 };
   cdp.on("WebAuthn.credentialAsserted", () => prompts.count++);
   return prompts;
@@ -43,7 +44,10 @@ test("a passkey account borrows, repays, deposits and withdraws", async ({ page 
   await page.goto("/earn");
   await page.getByRole("button", { name: "More ways to sign in" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Sign in with a passkey/ }).click();
-  await expect.poll(session, { timeout: 90_000 }).toBe(address);
+  await expect.poll(session, { timeout: 90_000 }).toBe(address).catch(async (e) => {
+    console.log("Dialog said:", await page.getByRole("dialog").innerText().catch(() => "closed"));
+    throw e;
+  });
   await vaultFlow(page);
 });
 
