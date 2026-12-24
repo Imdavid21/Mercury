@@ -1,5 +1,5 @@
 {
- "generatedAt": 1798096791,
+ "generatedAt": 1798098508,
  "rpc": "https://soroban-rpc.mainnet.stellar.gateway.fm",
  "markets": [
   {
@@ -13,20 +13,20 @@
     "status": 0,
     "admin": "CDGQFAOSQXRZEEVAXL4CIWNJZJINYOHYRGFRUCWSNIMW2LBOVLUC3CPK",
     "oracle": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
-    "readAt": 1798096791,
+    "readAt": 1798098508,
     "market": {
-     "supplied": 13881373.1609465,
-     "borrowed": 12387523.2408305,
-     "suppliedUsd": 13878677.398278642,
-     "borrowedUsd": 12385117.58381713,
-     "utilization": 0.8923846,
+     "supplied": 13881222.2412384,
+     "borrowed": 12387584.9662752,
+     "suppliedUsd": 13878594.525868135,
+     "borrowedUsd": 12385239.996441085,
+     "utilization": 0.8923988,
      "maxUtilization": 0.9,
-     "supplyApy": 0.06745233450774468,
-     "borrowApy": 0.09579391319229869
+     "supplyApy": 0.06748964911002964,
+     "borrowApy": 0.09584606114892047
     },
     "pool_totals": {
-     "suppliedUsd": 95204687.5969925,
-     "borrowedUsd": 12504430.93376427
+     "suppliedUsd": 95350171.09490274,
+     "borrowedUsd": 12504675.829869691
     },
     "backstop": {
      "valueUsd": 123357.22744562097,
@@ -50,8 +50,8 @@
       "symbol": "XLM",
       "cls": "major",
       "cFactor": 0.75,
-      "suppliedUsd": 81275262.6481603,
-      "priceAge": 291,
+      "suppliedUsd": 81420848.0958596,
+      "priceAge": 208,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -64,8 +64,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0.95,
-      "suppliedUsd": 13878677.398278642,
-      "priceAge": 291,
+      "suppliedUsd": 13878594.525868135,
+      "priceAge": 208,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -78,8 +78,8 @@
       "symbol": "EURC",
       "cls": "fx",
       "cFactor": 0.95,
-      "suppliedUsd": 50747.550553566114,
-      "priceAge": 291,
+      "suppliedUsd": 50728.47317500538,
+      "priceAge": 208,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -89,7 +89,7 @@
      }
     ]
    },
-   "inputsHash": "015802622f715e1ee3cf95672c2c0a80c366c4b3a54fd9e419398091f6e6502a"
+   "inputsHash": "61756b2577d9abe96afa56434c566ab1cf1461a0b742ba730710cda1e3ce04f9"
   },
   {
    "inputs": {
@@ -102,20 +102,20 @@
     "status": 0,
     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
     "oracle": "CATCV2SDNCBG7B6QREAXRFTM3IW63ZYCT2TVCZHPIUI7AIWNTC2OLXVP",
-    "readAt": 1798096789,
+    "readAt": 1798098505,
     "market": {
-     "supplied": 64725.3373909,
-     "borrowed": 5.6159408,
-     "suppliedUsd": 64710.69651958218,
-     "borrowedUsd": 5.61467047419104,
+     "supplied": 64725.1513286,
+     "borrowed": 5.6159409,
+     "suppliedUsd": 64711.4813766394,
+     "borrowedUsd": 5.6147548132819205,
      "utilization": 0.0000868,
      "maxUtilization": 0.99,
      "supplyApy": 0,
      "borrowApy": 0.00010780579473124163
     },
     "pool_totals": {
-     "suppliedUsd": 64719.66506525367,
-     "borrowedUsd": 5.61467047419104
+     "suppliedUsd": 64720.46722234921,
+     "borrowedUsd": 5.6147548132819205
     },
     "backstop": {
      "valueUsd": 0,
@@ -141,8 +141,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0,
-      "suppliedUsd": 64710.69651958218,
-      "priceAge": 2323,
+      "suppliedUsd": 64711.4813766394,
+      "priceAge": 1233,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -153,8 +153,8 @@
       "symbol": "XLM",
       "cls": "major",
       "cFactor": 0.8,
-      "suppliedUsd": 8.96854567148595,
-      "priceAge": 1912,
+      "suppliedUsd": 8.98584570980775,
+      "priceAge": 807,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -162,7 +162,7 @@
      }
     ]
    },
-   "inputsHash": "44c5d4c375d3f759718954eafa40c53c33972cb0868c513a32cef08c42576469"
+   "inputsHash": "00720c74b89c1df1cdaf8e61b29db3707b918440516b6e139833be77cc1ee418"
   },
   {
    "inputs": {
@@ -175,20 +175,20 @@
     "status": 3,
     "admin": "GAX2VVWVHU5YQY5J3NJBXKHI3FFKZN54BE6GRJCWSIKSBZTQWJJNJMPC",
     "oracle": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
-    "readAt": 1798096786,
+    "readAt": 1798098498,
     "market": {
-     "supplied": 8709285.9027659,
-     "borrowed": 20445.0611916,
-     "suppliedUsd": 8707594.559443582,
-     "borrowedUsd": 20441.090760716594,
+     "supplied": 8709285.9037231,
+     "borrowed": 20445.0645344,
+     "suppliedUsd": 8707637.235901525,
+     "borrowedUsd": 20441.19428368364,
      "utilization": 0.0023476,
      "maxUtilization": 0.9,
      "supplyApy": 0.00000560001538096877,
      "borrowApy": 0.003016327563017729
     },
     "pool_totals": {
-     "suppliedUsd": 8851134.946328163,
-     "borrowedUsd": 56434.66394017941
+     "suppliedUsd": 8851275.895421246,
+     "borrowedUsd": 56426.397310987624
     },
     "backstop": {
      "valueUsd": 1.9058560374267379e-10,
@@ -210,8 +210,8 @@
       "symbol": "XLM",
       "cls": "major",
       "cFactor": 0.75,
-      "suppliedUsd": 70292.79923253931,
-      "priceAge": 286,
+      "suppliedUsd": 70418.71231778375,
+      "priceAge": 198,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -224,8 +224,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0.95,
-      "suppliedUsd": 8707594.559443582,
-      "priceAge": 286,
+      "suppliedUsd": 8707637.235901525,
+      "priceAge": 198,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -238,8 +238,8 @@
       "symbol": "EURC",
       "cls": "fx",
       "cFactor": 0.95,
-      "suppliedUsd": 73247.58765204196,
-      "priceAge": 286,
+      "suppliedUsd": 73219.9472019372,
+      "priceAge": 198,
       "priceSource": {
        "kind": "exchanges",
        "label": "Reflector, exchange feed",
@@ -249,7 +249,7 @@
      }
     ]
    },
-   "inputsHash": "49b5706e2702f570f4e282153957958d0a7b56e5cffa4e334db88b13a5b59e5d"
+   "inputsHash": "541486259446b6833a870f16adad1f8a32080e135798364fb9a538e72f21665b"
   },
   {
    "inputs": {
@@ -262,20 +262,20 @@
     "status": 3,
     "admin": "CANSYFVMIP7JVYEZQ463Y2I2VLEVNLDJJ4QNZTDBGLOOGKURPTW4A6FQ",
     "oracle": "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR",
-    "readAt": 1798096786,
+    "readAt": 1798098497,
     "market": {
-     "supplied": 49906.5906212,
-     "borrowed": 33460.7358242,
-     "suppliedUsd": 49906.5906212,
-     "borrowedUsd": 33460.7358242,
-     "utilization": 0.6704673,
+     "supplied": 49906.6615414,
+     "borrowed": 33460.8067444,
+     "suppliedUsd": 49906.6615414,
+     "borrowedUsd": 33460.8067444,
+     "utilization": 0.6704678,
      "maxUtilization": 0.95,
      "supplyApy": 0.026515660437248734,
      "borrowApy": 0.039812919629982346
     },
     "pool_totals": {
-     "suppliedUsd": 114728.27342534615,
-     "borrowedUsd": 35205.08217827955
+     "suppliedUsd": 114893.71518696034,
+     "borrowedUsd": 35205.20610592613
     },
     "backstop": {
      "valueUsd": 3.942690873231202e-14,
@@ -300,8 +300,8 @@
       "symbol": "XLM",
       "cls": "major",
       "cFactor": 0.75,
-      "suppliedUsd": 59620.254001199275,
-      "priceAge": 286,
+      "suppliedUsd": 59785.584807268555,
+      "priceAge": 197,
       "priceSource": {
        "kind": "dex",
        "label": "Reflector, Stellar DEX feed",
@@ -316,8 +316,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0.95,
-      "suppliedUsd": 49906.5906212,
-      "priceAge": 9,
+      "suppliedUsd": 49906.6615414,
+      "priceAge": 5,
       "priceSource": {
        "kind": "fixed",
        "label": "Fixed at 1.00 by the pool's oracle"
@@ -328,8 +328,8 @@
       "symbol": "EURC",
       "cls": "fx",
       "cFactor": 0,
-      "suppliedUsd": 937.3489047887748,
-      "priceAge": 286,
+      "suppliedUsd": 937.3504326251489,
+      "priceAge": 197,
       "priceSource": {
        "kind": "dex",
        "label": "Reflector, Stellar DEX feed",
@@ -342,8 +342,8 @@
       "symbol": "AQUA",
       "cls": "governance",
       "cFactor": 0,
-      "suppliedUsd": 286.1200099069097,
-      "priceAge": 286,
+      "suppliedUsd": 286.5720163705742,
+      "priceAge": 197,
       "priceSource": {
        "kind": "dex",
        "label": "Reflector, Stellar DEX feed",
@@ -357,7 +357,7 @@
       "cls": "stable",
       "cFactor": 0,
       "suppliedUsd": 669.9655746,
-      "priceAge": 9,
+      "priceAge": 5,
       "priceSource": {
        "kind": "fixed",
        "label": "Fixed at 1.00 by the pool's oracle"
@@ -368,8 +368,8 @@
       "symbol": "USTRY",
       "cls": "rwa",
       "cFactor": 0,
-      "suppliedUsd": 39.730716913096515,
-      "priceAge": 286,
+      "suppliedUsd": 39.730845401582876,
+      "priceAge": 197,
       "priceSource": {
        "kind": "dex",
        "label": "Reflector, Stellar DEX feed",
@@ -382,8 +382,8 @@
       "symbol": "CETES",
       "cls": "rwa",
       "cFactor": 0,
-      "suppliedUsd": 1863.7445004380857,
-      "priceAge": 286,
+      "suppliedUsd": 1863.3233806944834,
+      "priceAge": 197,
       "priceSource": {
        "kind": "dex",
        "label": "Reflector, Stellar DEX feed",
@@ -396,8 +396,8 @@
       "symbol": "PYUSD",
       "cls": "stable",
       "cFactor": 0.9,
-      "suppliedUsd": 1404.5190963,
-      "priceAge": 4,
+      "suppliedUsd": 1404.5265886,
+      "priceAge": 5,
       "priceSource": {
        "kind": "fixed",
        "label": "Fixed at 1.00 by the pool's oracle"
@@ -405,7 +405,7 @@
      }
     ]
    },
-   "inputsHash": "870f4e2f3fbd817f938e01d76e981318cd97a40d56cf9e228d014259534b95d3"
+   "inputsHash": "8c805a4b9f5df5811564d92ef2ddeb612f90656c38bd59c803e5b5acfda9612a"
   },
   {
    "inputs": {
@@ -418,7 +418,7 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096791,
+    "readAt": 1798098508,
     "market": {
      "supplied": 1001.3439833,
      "borrowed": 5.1793892,
@@ -442,7 +442,7 @@
     "fullData": false,
     "supplyOnly": true
    },
-   "inputsHash": "a93cfbf0043321c24c38ee1a32c59d7ac370ed7b29cda3a6b51c137c86bd01cf"
+   "inputsHash": "94ff475f9339ad3ab89832666fd984188122c24b831f8f859381b7a4063ee75d"
   },
   {
    "inputs": {
@@ -455,20 +455,20 @@
     "status": 0,
     "admin": "CCDZKWLV6JWM4V3WPMJHXTSLWG5IDQ5S3K7BI3AH7MBCRQCPCT3EJ2AI",
     "oracle": "CB7HCQ5EZO74I2K52WPVZLB5CBLB4S4SPPV6NDXPHFPMKY3MI4JBJBDX",
-    "readAt": 1798096788,
+    "readAt": 1798098504,
     "market": {
-     "supplied": 18871.3241562,
-     "borrowed": 4.2339491,
-     "suppliedUsd": 18867.055462675868,
-     "borrowedUsd": 4.232991380713581,
+     "supplied": 18871.3241638,
+     "borrowed": 4.2339567,
+     "suppliedUsd": 18867.338540136607,
+     "borrowedUsd": 4.23306248834496,
      "utilization": 0.0002244,
      "maxUtilization": 0.99,
      "supplyApy": 0.000007400026853066066,
      "borrowApy": 0.033548997504528666
     },
     "pool_totals": {
-     "suppliedUsd": 18878.123365980617,
-     "borrowedUsd": 4.232991380713581
+     "suppliedUsd": 18878.406443441356,
+     "borrowedUsd": 4.23306248834496
     },
     "backstop": {
      "valueUsd": 0,
@@ -494,8 +494,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0,
-      "suppliedUsd": 18867.055462675868,
-      "priceAge": 2322,
+      "suppliedUsd": 18867.338540136607,
+      "priceAge": 1232,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -507,7 +507,7 @@
       "cls": "rwa",
       "cFactor": 0.95,
       "suppliedUsd": 11.067903304750146,
-      "priceAge": 5568,
+      "priceAge": 7284,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -516,7 +516,7 @@
      }
     ]
    },
-   "inputsHash": "6a26e6533f0378a2d788d941b8d4ca127ef8cfda08748b8a66a96b494b38398b"
+   "inputsHash": "3d1545cd98888c7d8751f63bd88b5483db6c5f2bf06bd11ab2415b3ba88ef98c"
   },
   {
    "inputs": {
@@ -529,20 +529,20 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096792,
+    "readAt": 1798098509,
     "market": {
-     "supplied": 309268.6115372,
-     "borrowed": 247871.9860245,
-     "suppliedUsd": 309268.6115372,
-     "borrowedUsd": 247871.9860245,
-     "utilization": 0.8014779928440459,
+     "supplied": 309269.1141819,
+     "borrowed": 247872.6155892,
+     "suppliedUsd": 309269.1141819,
+     "borrowedUsd": 247872.6155892,
+     "utilization": 0.8014787258821164,
      "maxUtilization": 1,
      "supplyApy": 0,
      "borrowApy": 0
     },
     "pool_totals": {
-     "suppliedUsd": 309268.6115372,
-     "borrowedUsd": 247871.9860245
+     "suppliedUsd": 309269.1141819,
+     "borrowedUsd": 247872.6155892
     },
     "backstop": {
      "valueUsd": 0,
@@ -553,7 +553,7 @@
     "fullData": false,
     "backstopRead": false
    },
-   "inputsHash": "201cbda604b144f31b79924f80ee310033a3acd60811e262dc15887896a55995"
+   "inputsHash": "9ace9db132fd01ec4b219baa2bb73d4ee91034fccbf113af859c744c96bfe1a3"
   },
   {
    "inputs": {
@@ -566,7 +566,7 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096792,
+    "readAt": 1798098509,
     "market": {
      "supplied": 101.50576459999999,
      "borrowed": 0.0001734,
@@ -589,7 +589,7 @@
     "hasBackstop": false,
     "fullData": false
    },
-   "inputsHash": "06a89ab1761e679b59da8cee4a50bd527ec885eb9cd656b0a333be1d17e63240"
+   "inputsHash": "225c4346ded65fba2f0ba9e428beedb1c1ffcba6b09317c7e6e95438144100ef"
   },
   {
    "inputs": {
@@ -602,7 +602,7 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096792,
+    "readAt": 1798098509,
     "market": {
      "supplied": 5.2638441,
      "borrowed": 0,
@@ -625,7 +625,7 @@
     "hasBackstop": false,
     "fullData": false
    },
-   "inputsHash": "6273cbe16e89cf273dce11891b9874178fc328673f655b68db2e68ed9696c286"
+   "inputsHash": "a0e3e5f42ff56cc08c5736182057cece0ae513ceb9145db597e29c7b5fe13177"
   },
   {
    "inputs": {
@@ -638,20 +638,20 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096791,
+    "readAt": 1798098508,
     "market": {
-     "supplied": 15025.5031011,
-     "borrowed": 11081.4692978,
-     "suppliedUsd": 15025.5031011,
-     "borrowedUsd": 11081.4692978,
-     "utilization": 0.7375106991917455,
+     "supplied": 15025.5063188,
+     "borrowed": 11081.4733279,
+     "suppliedUsd": 15025.5063188,
+     "borrowedUsd": 11081.4733279,
+     "utilization": 0.7375108094716779,
      "maxUtilization": 1,
      "supplyApy": 0,
      "borrowApy": 0
     },
     "pool_totals": {
-     "suppliedUsd": 15025.5031011,
-     "borrowedUsd": 11081.4692978
+     "suppliedUsd": 15025.5063188,
+     "borrowedUsd": 11081.4733279
     },
     "backstop": {
      "valueUsd": 0,
@@ -662,7 +662,7 @@
     "fullData": false,
     "backstopRead": false
    },
-   "inputsHash": "f0bf56e14631f64cf3b990ea3d9fb49bb6bac3f0aaf6ac69d9c1d261c5d5e04d"
+   "inputsHash": "ee75910b63779d878c9112cd0d018513e1a470bee56389ff46c3ee19cb0517de"
   },
   {
    "inputs": {
@@ -675,20 +675,20 @@
     "status": 2,
     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
     "oracle": "CBZ6MHIJ62ILVLL2KUKXVQHSCCTD7WTDH5BJKBWEIZTHHF73ETUHXXKB",
-    "readAt": 1798096789,
+    "readAt": 1798098506,
     "market": {
-     "supplied": 3050843.1363246,
-     "borrowed": 2746560.1616513,
-     "suppliedUsd": 3050153.0356071633,
-     "borrowedUsd": 2745938.8897427344,
-     "utilization": 0.9002627,
+     "supplied": 3050850.5489946,
+     "borrowed": 2746567.5743234,
+     "suppliedUsd": 3050160.4466004176,
+     "borrowedUsd": 2745946.3007380883,
+     "utilization": 0.900263,
      "maxUtilization": 0.95,
      "supplyApy": 0.04573309571717932,
      "borrowApy": 0.05095672506415272
     },
     "pool_totals": {
-     "suppliedUsd": 6283701.385485569,
-     "borrowedUsd": 2745938.8897427344
+     "suppliedUsd": 6283708.796478824,
+     "borrowedUsd": 2745946.3007380883
     },
     "backstop": {
      "valueUsd": 0,
@@ -714,8 +714,8 @@
       "symbol": "USDC",
       "cls": "stable",
       "cFactor": 0,
-      "suppliedUsd": 3050153.0356071633,
-      "priceAge": 127,
+      "suppliedUsd": 3050160.4466004176,
+      "priceAge": 1844,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -727,7 +727,7 @@
       "cls": "rwa",
       "cFactor": 0.9,
       "suppliedUsd": 3233548.349878406,
-      "priceAge": 51035,
+      "priceAge": 52752,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -737,7 +737,7 @@
      }
     ]
    },
-   "inputsHash": "fa621478d66ba3e5d64b63951dc2a775404f3a27f3e5fdaccd8e009a35d1b930"
+   "inputsHash": "cd924ae6901edbc22e290b94f1e5a4061db61aa55e3b0e0fccfb7f63405f621c"
   },
   {
    "inputs": {
@@ -750,20 +750,20 @@
     "status": 1,
     "admin": "",
     "oracle": "",
-    "readAt": 1798096791,
+    "readAt": 1798098508,
     "market": {
-     "supplied": 28.7454091,
-     "borrowed": 28.745409,
-     "suppliedUsd": 28.7454091,
-     "borrowedUsd": 28.745409,
-     "utilization": 0.9999999965211835,
+     "supplied": 28.745522700000002,
+     "borrowed": 28.7455226,
+     "suppliedUsd": 28.745522700000002,
+     "borrowedUsd": 28.7455226,
+     "utilization": 0.9999999965211973,
      "maxUtilization": 1,
      "supplyApy": 0,
      "borrowApy": 0
     },
     "pool_totals": {
-     "suppliedUsd": 28.7454091,
-     "borrowedUsd": 28.745409
+     "suppliedUsd": 28.745522700000002,
+     "borrowedUsd": 28.7455226
     },
     "backstop": {
      "valueUsd": 0,
@@ -773,7 +773,7 @@
     "hasBackstop": false,
     "fullData": false
    },
-   "inputsHash": "e80eb8543a50e3071f1f250b7afb10dc8057f742e8fd3d81e927024ba4aa8ced"
+   "inputsHash": "48b23d2770b4397bc2db5570cb68472545c83d067fa01aff7ff7282bd976d7fa"
   },
   {
    "inputs": {
@@ -786,7 +786,7 @@
     "status": 6,
     "admin": "GBC7HYZNLGNOICHXWENZFS4GFMWJ3Y5AK4WSBEJPW7J3PH4QWHYDV3NB",
     "oracle": "CCVPCIISCISLU42ED5AUSZRYJGUDGEXHJ2I66JUAOMAYC2DP7KX6BV26",
-    "readAt": 1798096787,
+    "readAt": 1798098501,
     "market": {
      "supplied": 0,
      "borrowed": 0,
@@ -826,7 +826,7 @@
       "cls": "stable",
       "cFactor": 0,
       "suppliedUsd": 0,
-      "priceAge": 1910,
+      "priceAge": 311,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -838,7 +838,7 @@
       "cls": "rwa",
       "cFactor": 0.849575,
       "suppliedUsd": 0,
-      "priceAge": 27317,
+      "priceAge": 29031,
       "priceSource": {
        "kind": "median",
        "label": "Median of 3 or more sources, Templar proxy"
@@ -848,7 +848,7 @@
      }
     ]
    },
-   "inputsHash": "32594475068fea409564a8627f0080a7039146a29e8e97dd660decf356d7fe7c"
+   "inputsHash": "4c3eb52107477627c8a53fffc6440585f8f60704f917080e2f54792c04f2f819"
   }
  ],
  "scanned": [
@@ -902,10 +902,10 @@
   "USPC": "/tokens/USPC.png",
   "SAVUSD": "/tokens/SAVUSD.png",
   "USDGLO": "https://app.glodollar.org/glo-logo.png",
-  "CETES": "https://static.etherfuse.com/stablebond/spl-cetes.png",
+  "USTRY": "https://static.etherfuse.com/stablebond/spl-ustry.png",
   "EURC": "https://www.circle.com/eurc-icon",
-  "PYUSD": "https://424565.fs1.hubspotusercontent-na1.net/hubfs/424565/PYUSDLOGO.png",
   "AQUA": "https://aqua.network/assets/img/aqua-logo.png",
-  "USTRY": "https://static.etherfuse.com/stablebond/spl-ustry.png"
+  "CETES": "https://static.etherfuse.com/stablebond/spl-cetes.png",
+  "PYUSD": "https://424565.fs1.hubspotusercontent-na1.net/hubfs/424565/PYUSDLOGO.png"
  }
 }
