@@ -20,9 +20,17 @@ export async function borrowFlow(page: Page) {
   await card.getByRole("button", { name: "Get test funds" }).click({ timeout: 60_000 });
   await done(page, /Test funds added/);
 
-  await card.getByRole("textbox", { name: /^Amount in t/ }).fill("100");
+  await card.getByRole("textbox", { name: /^Amount in (?!USDC)/ }).fill("100");
   await card.getByRole("button", { name: "Add", exact: true }).click();
   await done(page, /Posted 100/);
+
+  // The menu inside the amount box changes the asset, and back.
+  await card.getByRole("tab", { name: "Collateral", exact: true }).click();
+  await card.getByRole("button", { name: /^Collateral: / }).click();
+  await page.getByRole("menuitemradio", { name: /CETES/ }).click();
+  await expect(card.getByRole("textbox", { name: "Amount in CETES" })).toBeVisible();
+  await card.getByRole("button", { name: /^Collateral: / }).click();
+  await page.getByRole("menuitemradio", { name: /USDY/ }).click();
 
   await card.getByRole("tab", { name: "Borrow", exact: true }).click();
   await card.getByRole("textbox", { name: "Amount in USDC" }).fill("10");
@@ -36,7 +44,7 @@ export async function borrowFlow(page: Page) {
   await done(page, /Repaid 5/);
 
   await card.getByRole("tab", { name: "Collateral", exact: true }).click();
-  await card.getByRole("textbox", { name: /^Amount in t/ }).fill("10");
+  await card.getByRole("textbox", { name: /^Amount in (?!USDC)/ }).fill("10");
   await card.getByRole("button", { name: "Take back", exact: true }).click();
   await done(page, /Took back 10/);
 
@@ -51,7 +59,7 @@ export async function borrowFlow(page: Page) {
 export async function repayMaxFlow(page: Page) {
   const card = loan(page);
   await card.getByRole("tab", { name: "Collateral", exact: true }).click();
-  await card.getByRole("textbox", { name: /^Amount in t/ }).fill("50");
+  await card.getByRole("textbox", { name: /^Amount in (?!USDC)/ }).fill("50");
   await card.getByRole("button", { name: "Add", exact: true }).click();
   await done(page, /Posted 50/);
   await card.getByRole("tab", { name: "Borrow", exact: true }).click();

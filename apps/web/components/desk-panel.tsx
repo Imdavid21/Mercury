@@ -1,6 +1,7 @@
 "use client";
 
 import { fromUnits7 as num, money } from "@/lib/format";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import { motion } from "motion/react";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { GRADES } from "@/lib/rater/types";
@@ -102,6 +103,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   const a = info[sym];
   const power = a ? a.price * a.ltv : 0; // USDC of limit one token adds
   const rate = rateBps === null ? null : `${(rateBps / 100).toFixed(2)}%`;
+  const noTokens = symbols.every((s) => (bal?.tokens[s] ?? 0) <= 1e-7 && posted(s) <= 1e-7);
   const busy = status.kind === "working" || status.kind === "funding";
 
   // Open on the next sensible step until the person picks a tab themselves.
@@ -227,35 +229,31 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
 
           {tab === "collateral" && (
             <div className="mt-5">
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Collateral asset">
-                {symbols.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    role="radio"
-                    aria-checked={sym === s}
-                    onClick={() => {
-                      setSym(s);
-                      setAmount("");
-                    }}
-                    className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[15px] font-semibold transition-colors ${sym === s ? "bg-white text-black" : "bg-fill text-fg-2 hover:bg-fill-2"}`}
-                  >
-                    <TokenIcon symbol={s} size={24} />t{s}
-                    {info[s] && <span className={`text-[13px] font-normal ${sym === s ? "text-black/60" : "text-fg-3"}`}>{info[s].grade}</span>}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-4 text-[14px] text-fg-2">
+              <p className="text-[14px] text-fg-2">
                 Posted {money(posted(sym))}. In your account {money(held)}.
-                {a && ` Each t${sym} adds ${a.price * a.ltv < 0.1 ? (a.price * a.ltv).toFixed(4) : money(a.price * a.ltv)} USDC of limit.`}
+                {a && ` Each ${sym} adds ${a.price * a.ltv < 0.1 ? (a.price * a.ltv).toFixed(4) : money(a.price * a.ltv)} USDC of limit.`}
               </p>
-              {held <= 1e-7 && posted(sym) <= 1e-7 ? (
+              {noTokens ? (
                 <button type="button" disabled={busy} onClick={fund} className="btn btn-primary mt-4 w-full">
                   Get test funds
                 </button>
               ) : (
                 <>
-                  <Amount value={amount} onChange={setAmount} unit={`t${sym}`} />
+                  <Amount
+                    value={amount}
+                    onChange={setAmount}
+                    unit={sym}
+                    picker={
+                      <AssetMenu
+                        value={sym}
+                        options={symbols.map((s) => ({ symbol: s, grade: info[s]?.grade ?? "", held: bal?.tokens[s] ?? 0 }))}
+                        onPick={(s) => {
+                          setSym(s);
+                          setAmount("");
+                        }}
+                      />
+                    }
+                  />
                   <Preview show={n > 0}>
                     Adding it lifts the limit to about {money(limit + n * power)} USDC.
                   </Preview>
@@ -263,7 +261,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
                     <button
                       type="button"
                       disabled={busy || !units || n > held + 1e-7}
-                      onClick={() => act(`Posted ${money(n)} t${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }, stage))}
+                      onClick={() => act(`Posted ${money(n)} ${sym}`, () => w.call(desk, "post", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-primary"
                     >
                       Add
@@ -271,7 +269,7 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
                     <button
                       type="button"
                       disabled={busy || !units || n > posted(sym) + 1e-7}
-                      onClick={() => act(`Took back ${money(n)} t${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }, stage))}
+                      onClick={() => act(`Took back ${money(n)} ${sym}`, () => w.call(desk, "unpost", { from: me, asset: token, amount: units! }, stage))}
                       className="btn btn-secondary"
                     >
                       Take back
@@ -371,24 +369,55 @@ export function DeskPanel({ assets: info, rateBps, rules }: { assets: Record<str
   );
 }
 
-function Amount({ value, onChange, unit, onMax }: { value: string; onChange: (v: string) => void; unit: string; onMax?: () => void }) {
+/** The asset, chosen where its amount is typed. */
+function AssetMenu({ value, options, onPick }: { value: string; options: { symbol: string; grade: string; held: number }[]; onPick: (s: string) => void }) {
   return (
-    <label className="well mt-4 flex items-center gap-3 px-5">
-      <span className="sr-only">Amount in {unit}</span>
+    <Menu.Root modal={false}>
+      <Menu.Trigger asChild>
+        <button type="button" aria-label={`Collateral: ${value}. Change`} className="-mr-2 flex shrink-0 items-center gap-2 rounded-full bg-fill py-1.5 pl-1.5 pr-3 text-[15px] font-semibold hover:bg-fill-2">
+          <TokenIcon symbol={value} size={24} />
+          {value}
+          <svg viewBox="0 0 16 16" className="size-3.5 text-fg-2" aria-hidden>
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="end" sideOffset={14} className="z-50 w-[300px] max-w-[88vw] rounded-xl bg-surface p-2 shadow-float">
+          <Menu.RadioGroup value={value} onValueChange={onPick}>
+            {options.map((o) => (
+              <Menu.RadioItem key={o.symbol} value={o.symbol} className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 outline-none data-[highlighted]:bg-fill data-[state=checked]:bg-fill">
+                <TokenIcon symbol={o.symbol} size={30} />
+                <span className="font-semibold">{o.symbol}</span>
+                <span className="text-[13px] text-fg-3">{o.grade}</span>
+                <span className="num ml-auto text-[14px] text-fg-2">{money(o.held)}</span>
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+function Amount({ value, onChange, unit, onMax, picker }: { value: string; onChange: (v: string) => void; unit: string; onMax?: () => void; picker?: React.ReactNode }) {
+  return (
+    <div className="well mt-4 flex items-center gap-3 px-5">
       <input
+        aria-label={`Amount in ${unit}`}
         inputMode="decimal"
         placeholder="0.00"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ""))}
         className="num h-16 w-full min-w-0 bg-transparent text-[28px] font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3"
       />
-      <span className="shrink-0 text-[15px] text-fg-2">{unit}</span>
+      {picker ?? <span className="shrink-0 text-[15px] text-fg-2">{unit}</span>}
       {onMax && (
         <button type="button" className="chip shrink-0 hover:text-fg" onClick={onMax}>
           Max
         </button>
       )}
-    </label>
+    </div>
   );
 }
 
