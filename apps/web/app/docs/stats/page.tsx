@@ -8,7 +8,7 @@ import { fmtAgo, fmtUsd, fromUnits7, shortId } from "@/lib/format";
 import { getLive } from "@/lib/live";
 import { GRADES } from "@/lib/rater/types";
 import { soft } from "@/lib/soft";
-import { actionName, busiestHour, columns, getStats, type Share, type TestnetStats } from "@/lib/stats";
+import { actionName, busiestHour, columns, lastHour, latestStats, type Share, type TestnetStats } from "@/lib/stats";
 import { TESTNET, VAULTS, contractUrl, deskAssets, deskId, txUrl, vaultId } from "@/lib/testnet";
 
 export const revalidate = 60;
@@ -48,7 +48,7 @@ const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 export default async function Stats() {
   const [live, held] = await Promise.all([getLive().catch(soft("live markets")), readHeld()]);
-  const counted = getStats();
+  const counted = await latestStats();
   const rated = live?.snap.markets ?? [];
   const spread = GRADES.map((grade) => {
     const of = rated.filter((m) => m.grade === grade);
@@ -106,7 +106,7 @@ function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
         <b className="font-semibold text-fg">
           {whole(s.accounts.simulated)} of {whole(s.accounts.total)} accounts are our own test bots.
         </b>{" "}
-        We run them to put the contracts under load. They made {whole(s.transactions.simulated)} of the {whole(s.transactions.total)} transactions.
+        We run them day and night, at a random pace, to put the contracts under load. They made {whole(s.transactions.simulated)} of the {whole(s.transactions.total)} transactions.
         {others > 0 && ` The other ${whole(others)} ${others === 1 ? "account is a visitor or one" : "accounts are visitors and some"} of our automated checks.`}
       </p>
       <Figures
@@ -117,7 +117,7 @@ function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
           { k: "Volume, test dollars", v: fmtUsd(s.volumeUsd.total), sub: bots(s.volumeUsd, fmtUsd) },
         ]}
       />
-      {all.cols.length > 0 && <UseOverTime all={all} busy={busy} />}
+      {all.cols.length > 0 && <UseOverTime last={lastHour(s.byMinute, s.generatedAt)} all={all} busy={busy} />}
 
       <h3 className="mt-10 text-[20px] font-semibold tracking-[-0.02em]">What they did</h3>
       <Bars label="Use by action" head={["Action", "Times", "Volume"]} rows={s.byAction.filter((a) => a.count > 0).sort((a, b) => b.count - a.count).map((a) => ({ key: a.action, name: actionName(a.action), count: a.count, usd: a.usd }))} />

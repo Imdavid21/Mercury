@@ -7,6 +7,9 @@
  * Only the public keys are written, to lib/simulated.testnet.json, so this use is never mistaken for people.
  *
  *   ACCOUNTS=120 MINUTES=15 SEED=mercury PAUSE=5 pnpm --filter web simulate
+ *
+ * LIVE=1 is the slow version for running all day: a few transactions a minute, at a pace that wanders at random,
+ * with quiet spells and rushes, and loans paid back before the accounts leave.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -18,6 +21,7 @@ const ACCOUNTS = Number(process.env.ACCOUNTS || 120);
 const MINUTES = Number(process.env.MINUTES || 15);
 const PAUSE = Number(process.env.PAUSE || 5);
 const SEED = process.env.SEED || "mercury";
+const LIVE = process.env.LIVE === "1";
 const PER_FUNDER = 45;
 const START_XLM = "200";
 /** Left for everyone else who opens the testnet site: cash in the desk, and room in the pool. */
@@ -55,7 +59,8 @@ const why = new Map<string, number>();
 const note = (reason: string) => why.set(reason, (why.get(reason) ?? 0) + 1);
 
 /** Requests a second. Halves its speed when the node says to slow down, and creeps back up. */
-let speed = 40;
+const TOP_SPEED = LIVE ? 10 : 60;
+let speed = Math.min(40, TOP_SPEED);
 let next = 0;
 async function ask<T>(call: () => Promise<T>): Promise<T> {
   for (let i = 1; ; i++) {
@@ -64,7 +69,7 @@ async function ask<T>(call: () => Promise<T>): Promise<T> {
     if (next > now) await wait(next - now);
     try {
       const r = await call();
-      speed = Math.min(60, speed + 0.02);
+      speed = Math.min(TOP_SPEED, speed + 0.02);
       return r;
     } catch (e) {
       const text = `${(e as { response?: { status?: number } })?.response?.status ?? ""} ${(e as Error)?.message ?? e}`;
@@ -269,6 +274,16 @@ class Person extends Lane {
     if (!r) return;
     this.shares.set(vault, have - some);
     this.usdc += Number(r.value as bigint) / UNIT;
+  }
+  /** Before going for good: pay back what is owed, and take the collateral home. Savings stay where they are. */
+  async settle() {
+    await this.refreshCash();
+    if (this.debt + this.poolDebt > this.usdc) await this.claim(USDC);
+    if (this.debt > 0) await this.repay(1);
+    for (const asset of this.posted.keys()) await this.takeBack(asset, 0.9);
+    if (this.poolDebt > 1) await this.repayPool(1);
+    const free = this.poolDebt > 1 ? this.locked - this.poolDebt / 0.8 : this.locked * 0.98;
+    if (free > 1 && (await this.pool("unlock", USDC, free))) this.locked -= free;
   }
   inVaults = () => [...this.shares].filter(([, s]) => s > 0n).map(([v]) => v);
 
@@ -541,6 +556,37 @@ const LIVES: Record<string, { share: number; life: Life }> = {
   },
 };
 
+// ---------- pace ----------
+
+/** How fast things happen right now. 1 is ordinary. It drifts, and now and then it goes quiet or everyone comes at once. */
+let pace = 1;
+async function wander(until: () => boolean) {
+  const d = dice(`${SEED}-pace`);
+  const bell = () => (d.roll() + d.roll() + d.roll() - 1.5) * 1.2;
+  let drift = bell();
+  let mood = 1;
+  let moodEnds = 0;
+  while (!until()) {
+    drift = drift * 0.93 + bell() * 0.35;
+    if (Date.now() > moodEnds) {
+      const n = d.roll();
+      mood = n < 0.12 ? 0.12 : n > 0.9 ? d.between(3, 6) : 1;
+      moodEnds = Date.now() + d.between(...((mood > 1 ? [2, 9] : mood < 1 ? [8, 35] : [15, 70]) as [number, number])) * 60_000;
+    }
+    pace = Math.min(8, Math.max(0.08, Math.exp(drift) * mood));
+    await wait(60_000);
+  }
+}
+/** Waits a random while. When the pace changes, the rest of the wait changes with it. */
+async function rest(d: Dice, end: number) {
+  let left = -Math.log(1 - d.roll()) * PAUSE * 1_000;
+  while (left > 0 && Date.now() < end) {
+    const nap = Math.min(20_000, left / pace);
+    await wait(nap);
+    left -= nap * pace;
+  }
+}
+
 // ---------- the run ----------
 
 async function open(keys: Keypair[]) {
@@ -607,7 +653,7 @@ async function main() {
     while (!over) {
       await wait(6_000);
       await look().catch(() => null);
-      if (Date.now() - printed > 30_000) {
+      if (Date.now() - printed > (LIVE ? 300_000 : 30_000)) {
         printed = Date.now();
         const s = (Date.now() - began) / 1_000;
         console.log(
@@ -617,14 +663,18 @@ async function main() {
     }
   })();
 
+  if (LIVE) void wander(() => over);
+
+  /** Mishaps in a row before an account gives up. An all day run has to sit out an outage. */
+  const PATIENCE = LIVE ? 12 : 5;
   const broken: string[] = [];
   await Promise.all(
     people.map(async ({ name, p }, i) => {
-      // People arrive over the first minute, not all at once.
-      await wait((i / people.length) * Math.min(60_000, MINUTES * 6_000));
+      // People arrive one by one, not all at once.
+      await wait(LIVE ? p.d.roll() * Math.min(40, MINUTES / 3) * 60_000 : (i / people.length) * Math.min(60_000, MINUTES * 6_000));
       let step: (() => Promise<void>) | null = null;
       let trouble = 0;
-      while (Date.now() < end && trouble < 5) {
+      while (Date.now() < end && trouble < PATIENCE) {
         try {
           if (!step) step = await LIVES[name].life(p);
           else await step();
@@ -637,11 +687,15 @@ async function main() {
           if (!step) {
             await p.refreshCash().catch(() => null);
           }
-          await wait(5_000);
+          await wait(LIVE ? Math.min(300_000, 5_000 * 2 ** trouble) : 5_000);
         }
-        await wait(-Math.log(1 - p.d.roll()) * PAUSE * 1_000);
+        await rest(p.d, end);
       }
-      if (trouble >= 5) broken.push(name);
+      if (LIVE && step) {
+        await wait(p.d.roll() * 240_000);
+        await p.settle().catch((e: Error) => note(`error leaving: ${String(e.message).slice(0, 80)}`));
+      }
+      if (trouble >= PATIENCE) broken.push(name);
     }),
   );
   over = true;

@@ -1,3 +1,13 @@
 {
-  "crons": [{ "path": "/api/keeper/run", "schedule": "*/30 * * * *" }]
+  "crons": [
+    {
+      "path": "/api/keeper/run",
+      "schedule": "*/30 * * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "stats": false
+    }
+  }
 }

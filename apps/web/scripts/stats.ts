@@ -110,7 +110,7 @@ async function main() {
   const made = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { deployedAt: string; accounts: string[] }) : null;
   const simulated = new Set([...(made?.deployedAt === deployedAt ? made.accounts : []), ...Object.values(TESTNET.accounts ?? {})]);
   const stats = addUp(done, simulated, venues, { generatedAt: Date.now(), deployedAt, fromLedger: Math.max(first, start), toLedger: tip });
-  writeFileSync(path.join(LIB, "stats.testnet.json"), JSON.stringify(stats, null, 1) + "\n");
+  writeFileSync(path.join(LIB, "stats.testnet.json"), JSON.stringify(stats) + "\n");
   console.log(`${pages} pages of events, ${done.length} actions`);
   console.log(JSON.stringify({ ...stats, latest: stats.latest.length }, null, 1));
 }

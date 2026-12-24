@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import raw from "./stats.testnet.json";
-import { actionName, axisTop, busiestHour, columns, getStats, type TestnetStats } from "./stats";
+import { actionName, axisTop, busiestHour, columns, getStats, lastHour, newer, type TestnetStats } from "./stats";
 
 const file = raw as TestnetStats;
 const M = 60_000;
@@ -42,6 +42,24 @@ it("finds the busiest hour and shows it by the minute", () => {
   expect(cols.length).toBe(60);
   expect(sum(cols.map((c) => c.count))).toBe(8);
   expect(busiestHour([]).cols).toEqual([]);
+});
+
+it("shows the last hour in full, quiet minutes included", () => {
+  const { step, cols } = lastHour([{ t: 10 * M, count: 9, usd: 9 }, { t: 100 * M, count: 2, usd: 1 }], 130 * M + 5);
+  expect(step).toBe(1);
+  expect(cols.length).toBe(60);
+  expect(cols[0].t).toBe(71 * M);
+  expect(sum(cols.map((c) => c.count))).toBe(2);
+  expect(lastHour([{ t: 0, count: 1, usd: 1 }], 500 * M).cols).toEqual([]);
+});
+
+it("takes the newest count of the contracts in use", () => {
+  const s = (generatedAt: number, deployedAt: string) => ({ ...file, generatedAt, deployedAt, transactions: { total: 5, simulated: 5 } });
+  expect(newer(s(9, "now"), s(5, "now"), "now")?.stats.generatedAt).toBe(9);
+  expect(newer(s(4, "now"), s(5, "now"), "now")?.stats.generatedAt).toBe(5);
+  expect(newer(s(9, "before"), s(5, "now"), "now")?.stats.generatedAt).toBe(5);
+  expect(newer(null, s(5, "now"), "now")?.stats.generatedAt).toBe(5);
+  expect(newer({} as TestnetStats, s(5, "now"), "now")?.stats.generatedAt).toBe(5);
 });
 
 it("keeps every column under the axis", () => {

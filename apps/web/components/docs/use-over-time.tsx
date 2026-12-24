@@ -18,10 +18,10 @@ const every = (step: number) => {
   return step === 1440 ? "a day" : step < 1440 ? `every ${step / 60} hours` : `every ${step / 1440} days`;
 };
 
-/** Use over time: the busiest hour by the minute, or everything. One measure at a time, so there is one axis. */
-export function UseOverTime({ all, busy }: { all: Span; busy: Span }) {
-  const [range, setRange] = useState<"busy" | "all">("busy");
-  const { cols, step } = range === "busy" ? busy : all;
+/** Use over time: the last hour or the busiest one by the minute, or everything. One measure at a time, so there is one axis. */
+export function UseOverTime({ last, busy, all }: { last: Span; busy: Span; all: Span }) {
+  const [range, setRange] = useState<"last" | "busy" | "all">(last.cols.length ? "last" : "busy");
+  const { cols, step } = { last, busy, all }[range];
   const [by, setBy] = useState<Measure>("count");
   const [at, setAt] = useState<number | null>(null);
   const show = (n: number) => (by === "count" ? compact(n) : fmtUsd(n));
@@ -47,6 +47,7 @@ export function UseOverTime({ all, busy }: { all: Span; busy: Span }) {
               value={range}
               onChange={(r) => (setAt(null), setRange(r))}
               options={[
+                ...(last.cols.length ? [{ value: "last" as const, label: "Last hour" }] : []),
                 { value: "busy", label: "Busiest hour" },
                 { value: "all", label: "All" },
               ]}

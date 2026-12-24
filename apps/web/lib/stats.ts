@@ -36,6 +36,24 @@ export function getStats(from: TestnetStats = raw as TestnetStats, deployedAt = 
   return { stats: from, old: from.deployedAt !== deployedAt };
 }
 
+const LATEST = "https://raw.githubusercontent.com/Imdavid21/Mercury/stats/stats.testnet.json";
+
+/** The newest count of these contracts. The bots' workflow writes one every few minutes; the committed file stands in. */
+export async function latestStats() {
+  if (process.env.MERCURY_OFFLINE) return getStats();
+  const live = await fetch(LATEST, { next: { revalidate: 60 }, signal: AbortSignal.timeout(6_000) })
+    .then((r) => (r.ok ? (r.json() as Promise<TestnetStats>) : null))
+    .catch(() => null);
+  return newer(live, raw as TestnetStats);
+}
+
+/** A count of the contracts in use now beats one of older contracts. After that, the later one wins. */
+export function newer(live: TestnetStats | null, kept: TestnetStats, deployedAt = TESTNET.deployedAt) {
+  const rank = (s: TestnetStats) => (s.deployedAt === deployedAt ? 1e15 : 0) + s.generatedAt;
+  const ok = live && Array.isArray(live.byMinute) && Array.isArray(live.latest) && live.transactions?.total > 0;
+  return getStats(ok && rank(live) > rank(kept) ? live : kept, deployedAt);
+}
+
 const ACTION: Record<StatAction, string> = {
   deposit: "Deposit in a vault",
   withdraw: "Withdraw",
@@ -73,6 +91,15 @@ export function columns(rows: Slot[], max = 60): Span {
     c.usd += r.usd;
   }
   return { step, cols };
+}
+
+/** The hour up to the count, a minute at a time. Quiet minutes at either end stay on the chart. */
+export function lastHour(rows: Slot[], until: number): Span {
+  const to = Math.floor(until / MINUTE) * MINUTE;
+  const from = to - 59 * MINUTE;
+  const inside = rows.filter((r) => r.t >= from && r.t <= to);
+  if (!inside.length) return { step: 1, cols: [] };
+  return columns([{ t: from, count: 0, usd: 0 }, ...inside, { t: to, count: 0, usd: 0 }]);
 }
 
 /** The busiest hour, a minute at a time. */
