@@ -41,7 +41,7 @@ jobs:
         if: github.event_name == 'push' || inputs.accounts != '0'
         env:
           ACCOUNTS: ${{ inputs.accounts || '120' }}
-          MINUTES: ${{ inputs.minutes || '15' }}
+          MINUTES: ${{ inputs.minutes || '5' }}
           SEED: ${{ inputs.seed || 'mercury' }}
         run: pnpm --filter web simulate
       - name: Read the totals from the chain

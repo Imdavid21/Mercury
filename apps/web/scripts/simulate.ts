@@ -28,7 +28,8 @@ const POOL_USE = 0.72;
 const server = new rpc.Server(TESTNET_RPC);
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const UNIT = 1e7;
-const units = (n: number) => BigInt(Math.floor(n * UNIT));
+/** Running totals here are ordinary numbers, a hair off the chain's whole units. Ask for a hair less than all of it. */
+const units = (n: number) => BigInt(Math.max(0, Math.floor(n * UNIT) - 2));
 const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
 const addr = (id: string) => new Address(id).toScVal();
 
@@ -233,6 +234,13 @@ class Person extends Lane {
     super(key);
   }
 
+  /** After a refusal, start again from what the chain says this account holds. */
+  override async call(contract: string, method: string, ...args: xdr.ScVal[]) {
+    const r = await super.call(contract, method, ...args);
+    if (!r) await this.refreshCash();
+    return r;
+  }
+
   async claim(token: string) {
     if (!(await this.call(token, "faucet", addr(this.id)))) return;
     if (token === USDC) this.usdc += 1_000;
@@ -319,12 +327,13 @@ class Person extends Lane {
     if (this.debt <= 0) return;
     // In full means a little over: interest grows until it lands, and the desk hands the rest back.
     const offer = Math.min(part >= 1 ? this.debt * 1.001 + 0.01 : this.debt * part, this.usdc);
+    const sent = Number(units(offer)) / UNIT;
     if (offer < 0.01) return;
     const r = await this.call(DESK, "repay", addr(this.id), addr(this.id), i128(units(offer)));
     if (!r) return;
     const paid = Number(r.value as bigint) / UNIT;
     this.usdc -= paid;
-    this.debt = paid < offer - 1e-6 ? 0 : Math.max(0, this.debt - paid);
+    this.debt = paid < sent ? 0 : Math.max(0, this.debt - paid);
     market.deskCash += paid;
     market.deskDebt -= paid;
   }
