@@ -1,4 +1,5 @@
 import {
+  Account,
   Address,
   BASE_FEE,
   Contract,
@@ -32,15 +33,26 @@ export const struct = (fields: Record<string, xdr.ScVal>) =>
       .map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: fields[k] })),
   );
 
-/** Read-only call through simulation. Any funded account works as the source. */
+/**
+ * Read-only call through simulation. Nothing is sent, so the source account is only named, never looked up.
+ * The public RPC turns requests away when it is busy, so one that gets no answer is asked again.
+ */
 export async function view<T = unknown>(contract: string, fn: string, args: xdr.ScVal[], source: string): Promise<T> {
   const s = server();
-  const account = await s.getAccount(source);
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: TESTNET_PASSPHRASE })
+  const tx = new TransactionBuilder(new Account(source, "0"), { fee: BASE_FEE, networkPassphrase: TESTNET_PASSPHRASE })
     .addOperation(new Contract(contract).call(fn, ...args))
     .setTimeout(60)
     .build();
-  const sim = await s.simulateTransaction(tx);
+  const ask = async (left: number): Promise<rpc.Api.SimulateTransactionResponse> => {
+    try {
+      return await s.simulateTransaction(tx);
+    } catch (e) {
+      if (left === 0) throw e;
+      await new Promise((ok) => setTimeout(ok, 1200 / left));
+      return ask(left - 1);
+    }
+  };
+  const sim = await ask(3);
   if (rpc.Api.isSimulationError(sim)) throw new Error(`${fn}: ${sim.error}`);
   return (sim.result ? scValToNative(sim.result.retval) : undefined) as T;
 }

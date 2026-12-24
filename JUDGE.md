@@ -22,8 +22,8 @@ pnpm demo     # the app at http://localhost:3000
 
 | Claim | Check |
 | --- | --- |
-| A vault cannot lend below its floor | `contracts/mercury_vault/src/test.rs`; exit transaction [`2ad0d2efd90a`](https://stellar.expert/explorer/testnet/tx/2ad0d2efd90ad20bb661487dbf9ed24f462ac3534eebbe3effbb4b94155f11f1) |
-| A downgrade makes a safe loan liquidatable | liquidation transaction [`55deb147f349`](https://stellar.expert/explorer/testnet/tx/55deb147f349f8c57843a0cd3cfb7cbe227df9c6233e7051e9c5aff315cfcb4e) |
+| A vault cannot lend below its floor | `contracts/mercury_vault/src/test.rs`; exit transaction [`ea5a284fed25`](https://stellar.expert/explorer/testnet/tx/ea5a284fed250ac74078b754fe02db0125403e9e51aa275d28d7863645606254) |
+| A downgrade makes a safe loan liquidatable | liquidation transaction [`392e9fb7e340`](https://stellar.expert/explorer/testnet/tx/392e9fb7e3404b30e488925b6af2e02bbfac027862b0d04177498b631715a546) |
 | A cut is instant, a raise waits | `contracts/mercury_ratings/src/test.rs`; `upgrade_delay()` read by `pnpm judge` |
 | Ratings are reproducible | `pnpm judge --offline` rehashes and rescores the committed inputs |
 | The thin-market rule holds YieldBlox at B | `apps/web/lib/rater/replay.test.ts`, 108 cases |
