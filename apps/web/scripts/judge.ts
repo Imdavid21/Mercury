@@ -114,6 +114,7 @@ async function contractsRunTheRecordedWasm(server: rpc.Server) {
     const want = kind ? recorded[kind] : undefined;
     const got = await wasmHash(server, id);
     if (got === null) fail(`${name} ${short(id)}`, "no such contract on testnet");
+    else if (got === "") note(`${name} ${short(id)} is a Stellar Asset Contract, built into the network, so it has no WASM`);
     else if (!want) note(`${name} ${short(id)} exists (no recorded hash to compare)`);
     else if (got === want) matched++;
     else fail(`${name} ${short(id)}`, `runs ${got.slice(0, 12)}, recorded ${want.slice(0, 12)}`);

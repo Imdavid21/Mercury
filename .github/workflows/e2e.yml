@@ -35,6 +35,7 @@ jobs:
       - name: Check every claim against testnet
         run: pnpm judge
       - name: Install Chromium
+        if: always()
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Pages and APIs, desktop and mobile
         if: always()
