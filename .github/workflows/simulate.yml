@@ -40,8 +40,8 @@ jobs:
       - name: Use Mercury
         if: github.event_name == 'push' || inputs.accounts != '0'
         env:
-          ACCOUNTS: ${{ inputs.accounts || '120' }}
-          MINUTES: ${{ inputs.minutes || '5' }}
+          ACCOUNTS: ${{ inputs.accounts || '150' }}
+          MINUTES: ${{ inputs.minutes || '25' }}
           SEED: ${{ inputs.seed || 'mercury' }}
         run: pnpm --filter web simulate
       - name: Read the totals from the chain
