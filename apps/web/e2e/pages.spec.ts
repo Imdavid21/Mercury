@@ -10,9 +10,9 @@ test.describe("Markets", () => {
     await page.goto("/");
     const table = page.getByRole("table", { name: "Lending market ratings" });
     await expect(table.locator("tbody tr")).toHaveCount(live.length);
-    await expect(table.getByRole("button", { name: "Supply" })).toHaveCount(live.length);
+    await expect(table.getByRole("button", { name: "Supply", exact: true })).toHaveCount(live.length);
     await expect(async () => {
-      await table.getByRole("button", { name: "Supply" }).first().click();
+      await table.getByRole("button", { name: "Supply", exact: true }).first().click();
       await expect(page.getByRole("dialog").getByRole("button", { name: "Connect a mainnet wallet" })).toBeVisible({ timeout: 2000 });
     }).toPass();
     // Opening the panel must not also open the row's report.

@@ -71,7 +71,7 @@ export default async function Home() {
       {markets.length > 0 && (
         <dl className="mx-auto grid max-w-[1240px] grid-cols-2 gap-y-8 px-5 pt-10 sm:grid-cols-4 sm:px-8">
           {[
-            { k: "Live markets", v: String(markets.length) },
+            { k: live?.routes ? "Live markets" : "Open markets", v: String(markets.length) },
             { k: "USDC supplied in them", v: fmtUsd(supplied) },
             { k: "Best supply APY", v: fmtPct(Math.max(...markets.map((m) => m.inputs.market.supplyApy))) },
             { k: "Withdrawable now", v: fmtUsd(markets.reduce((a, m) => a + Math.max(0, m.inputs.market.suppliedUsd - m.inputs.market.borrowedUsd), 0)) },
@@ -86,7 +86,7 @@ export default async function Home() {
 
       <section id="markets" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-16 sm:px-8">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="display text-[40px] sm:text-[52px]">Live markets</h2>
+          <h2 className="display text-[40px] sm:text-[52px]">{live?.routes ? "Live markets" : "Open markets"}</h2>
           {snap && (
             <p className="text-[14px] text-fg-3">
               {!live?.routes
@@ -146,7 +146,7 @@ export default async function Home() {
         <div className="card flex flex-col items-start p-7 sm:p-8">
           <h3 className="text-[24px] font-bold tracking-[-0.03em]">Vaults that hold a grade floor</h3>
           <p className="figure mt-6 text-[40px] leading-none text-brand">{igApy === null ? "0.00%" : fmtPct(igApy)}</p>
-          <p className="mt-3 text-fg-2">Supply APY today across markets rated BBB or better, weighted by value.</p>
+          <p className="mt-3 text-fg-2">Mainnet supply APY today across live markets rated BBB or better. The vaults themselves run on testnet.</p>
           <Link href="/earn" className="btn btn-secondary btn-sm mt-7">
             Open Earn
           </Link>

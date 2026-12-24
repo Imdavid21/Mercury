@@ -128,6 +128,8 @@ apps/web                     Next.js app, rater, keeper and APIs
   lib/rater/read.ts          mainnet and testnet reads
   lib/rater/oracles.ts       identifies price sources and admin control
   lib/rater/replay.ts        the YieldBlox reconstruction
+  lib/routes.ts              which markets take a deposit now, by simulation
+  lib/execute.ts             builds and forwards mainnet deposits and withdrawals
   lib/keeper/round.ts        one keeper round
   scripts/judge.ts           pnpm judge
   scripts/deploy-testnet.ts  deploys the testnet stack and runs the story above
@@ -146,7 +148,7 @@ examples/grade_gate          read a grade from your own contract
 - No audit, no multisig, no timelock on vault and desk settings. One key holds every role.
 - Grades cannot be disputed onchain. Inputs are public and hashed, so a wrong grade can be shown to be wrong, not overturned.
 - Peridot, Alula, Slender and BLNT oracles are not read yet. Their markets are held at BB or lower.
-- Nothing is deployed on mainnet.
+- None of Mercury's contracts are deployed on mainnet.
 
 ## License
 
