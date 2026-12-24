@@ -119,7 +119,7 @@ function Use({ stats: s, old }: { stats: TestnetStats; old: boolean }) {
       {cols.length > 0 && <Hours cols={cols} step={step} />}
 
       <h3 className="mt-10 text-[20px] font-semibold tracking-[-0.02em]">What they did</h3>
-      <Bars label="Use by action" head={["Action", "Transactions", "Volume"]} rows={[...s.byAction].sort((a, b) => b.count - a.count).map((a) => ({ key: a.action, name: actionName(a.action), count: a.count, usd: a.usd }))} />
+      <Bars label="Use by action" head={["Action", "Transactions", "Volume"]} rows={s.byAction.filter((a) => a.count > 0).sort((a, b) => b.count - a.count).map((a) => ({ key: a.action, name: actionName(a.action), count: a.count, usd: a.usd }))} />
 
       <h3 className="mt-10 text-[20px] font-semibold tracking-[-0.02em]">Where</h3>
       <Bars
