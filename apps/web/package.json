@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "snapshot": "node --conditions=react-server --import tsx scripts/snapshot.ts",
     "keeper": "node --conditions=react-server --import tsx scripts/keeper.ts",
-    "judge": "node --conditions=react-server --import tsx scripts/judge.ts"
+    "judge": "node --conditions=react-server --import tsx scripts/judge.ts",
+    "routes": "node --conditions=react-server --import tsx scripts/routes.ts"
   },
   "dependencies": {
     "@blend-capital/blend-sdk": "4.0.0",

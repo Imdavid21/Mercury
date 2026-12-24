@@ -12,9 +12,9 @@ pnpm demo     # the app at http://localhost:3000
 
 ## Five minutes in the app
 
-1. **Home.** Thirteen mainnet markets with grades. Open **Fixed v2.1**. The report shows what would raise the grade, the SDF standards check, where every collateral price comes from and who can change the pool.
+1. **Home.** Thirteen mainnet markets rated, and the board shows the ones that take a deposit now. Press **Supply** to see the mainnet panel (it needs a wallet to go further). Open **Fixed v2.1**. The report shows what would raise the grade, the SDF standards check, where every collateral price comes from and who can change the pool.
 2. **Borrow, before signing in.** In "Plan a loan", pick a lower grade. The limit and liquidation line drop under a loan that was safe.
-3. **Borrow, for real.** Press **Start with a demo account**, then **Get test funds**. Add 100 tUSDY, borrow 10 USDC, repay 5. Each step links to its transaction. No wallet needed.
+3. **Borrow, for real.** Press **Continue with a passkey** or **Start with a demo account**, then **Get test funds**. Add 100 tUSDY, borrow 10 USDC, repay 5. Each step links to its transaction. No wallet needed.
 4. **Earn.** Deposit into Core, then withdraw. The card says what the vault is doing with the money and why.
 5. **Methodology.** Scroll to "YieldBlox, the day before".
 

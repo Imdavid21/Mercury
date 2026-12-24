@@ -7,10 +7,13 @@ import { fmtPct as pct, fmtUsd } from "@/lib/format";
 import type { CheckStatus, Grade } from "@/lib/rater/types";
 import { GradeMark, gradeHex } from "./grade";
 import { PairIcon, TokenIcon } from "./token-icon";
+import { RouteButton, type Route } from "./route-panel";
 import { Segmented } from "./ui";
 
 export interface BoardRow {
   id: string;
+  /** Set when the market takes a deposit right now. */
+  route?: Route;
   name: string;
   protocol: string;
   logo: string | null;
@@ -99,21 +102,16 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
   const [band, setBand] = useState<Band>("all");
   const [proto, setProto] = useState("all");
   const [q, setQ] = useState("");
-  // Markets holding under $100 are rated, but they are noise on the board until someone asks for them.
-  const [withEmpty, setWithEmpty] = useState(false);
-  const empty = useMemo(() => rows.filter((r) => r.supplied < 100).length, [rows]);
-
   const protocols = useMemo(() => [...new Set(rows.map((r) => r.protocol))].sort(), [rows]);
   const shown = useMemo(() => {
     const val = (r: BoardRow) =>
       sort.key === "grade" ? r.gradeIndex * 1e15 + r.score * 1e12 + Math.min(r.supplied, 9.99e11) : sort.key === "apy" ? r.apy : sort.key === "supplied" ? r.supplied : r.utilization;
     return rows
-      .filter((r) => withEmpty || r.supplied >= 100)
       .filter((r) => (band === "all" ? true : band === "ig" ? r.gradeIndex >= 4 : r.gradeIndex < 4))
       .filter((r) => proto === "all" || r.protocol === proto)
       .filter((r) => !q || `${r.name} ${r.protocol} ${r.symbols.join(" ")}`.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => (val(a) - val(b)) * sort.dir);
-  }, [rows, sort, band, proto, q, withEmpty]);
+  }, [rows, sort, band, proto, q]);
 
   const head = (key: SortKey, label: string, right = true, cls = "", short = "") => {
     const on = sort.key === key;
@@ -142,11 +140,11 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
           value={tab}
           onChange={setTab}
           options={[
-            { value: "markets", label: `Lending markets ${rows.length - (withEmpty ? 0 : empty)}` },
+            { value: "markets", label: `Lending markets ${rows.length}` },
             { value: "assets", label: `Collateral assets ${assets.length}` },
           ]}
         />
-        {tab === "markets" && (
+        {tab === "markets" && rows.length > 6 && (
           <div className="grid flex-1 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end">
             <select value={band} onChange={(e) => setBand(e.target.value as Band)} className="field !py-1.5 text-[14px]" aria-label="Grade band">
               <option value="all">All grades</option>
@@ -172,10 +170,13 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                 <th className="!pl-6 max-md:!pl-5">Market</th>
                 {head("grade", "Grade", false, "max-md:w-[72px]")}
                 <th className="max-md:hidden">SDF standards</th>
-                {head("apy", "Supply APY", true, "max-md:w-[84px] max-md:!pr-5", "APY")}
+                {head("apy", "Supply APY", true, "max-md:w-[70px]", "APY")}
                 {head("supplied", "USDC supplied", true, "max-md:hidden")}
                 {head("utilization", "Utilization", true, "max-md:hidden")}
-                <th className="!pr-6 max-md:hidden">Watch</th>
+                <th className="max-md:hidden">Watch</th>
+                <th className="!pr-6 max-md:w-[104px] max-md:!pr-5">
+                  <span className="sr-only">Deposit</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -205,7 +206,7 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                   <td className="max-md:hidden">
                     <Checks checks={r.checks} />
                   </td>
-                  <td className="num text-right font-medium max-md:!pr-5">{pct(r.apy)}</td>
+                  <td className="num text-right font-medium">{pct(r.apy)}</td>
                   <td className="num text-right max-md:hidden">{fmtUsd(r.supplied)}</td>
                   <td className="num text-right max-md:hidden">
                     <span className="inline-flex items-center gap-2">
@@ -215,7 +216,8 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
                       {pct(r.utilization, 0)}
                     </span>
                   </td>
-                  <td className="!pr-6 text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>
+                  <td className="text-[13px] text-fg-2 max-md:hidden">{r.risk}</td>
+                  <td className="!pr-6 text-right max-md:!pr-5">{r.route && <RouteButton route={r.route} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -225,14 +227,6 @@ export function RatingsBoard({ rows, assets }: { rows: BoardRow[]; assets: Asset
             The dots read each market against seven areas of SDF&apos;s DeFi security standards, in this order: first-loss capital, oracle design, stress
             resilience, concentration, privileged roles, audits, incident history. Green is met, amber partly, red not met, grey not readable from chain.
           </p>
-          {empty > 0 && (
-            <p className="border-t border-line px-6 py-3.5 text-[14px] text-fg-3">
-              {withEmpty ? `Showing ${empty} rated market${empty > 1 ? "s" : ""} that hold under $100.` : `${empty} more rated market${empty > 1 ? "s hold" : " holds"} under $100.`}{" "}
-              <button type="button" className="font-medium text-brand hover:underline" onClick={() => setWithEmpty((v) => !v)}>
-                {withEmpty ? "Hide them" : "Show them"}
-              </button>
-            </p>
-          )}
         </div>
       ) : (
         <div className="overflow-x-auto">

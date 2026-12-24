@@ -24,7 +24,8 @@ const ROLES: { contract: string; role: string; can: string; delay: string }[] = 
 ];
 
 const LIMITS: string[] = [
-  "Testnet only. Deposits, loans and collateral are test tokens with no value. Ratings describe real mainnet markets, but nothing on mainnet reads them yet.",
+  "Mercury's contracts are on testnet only. Vault deposits, loans and collateral there are test tokens with no value.",
+  "Supplying from Markets is different: it moves real USDC on mainnet, from your wallet into another protocol's pool. Mercury simulates the call and forwards what you sign. It holds nothing, and it cannot recover a loss in that pool.",
   "One key holds every role above. Changes to vault and desk settings take effect at once, with no timelock. A production deployment needs a multisig admin and a delay on settings, which the contracts do not have today.",
   "The rater is one off-chain program. Nobody can dispute a grade onchain. The inputs and their hash are public, so a wrong grade can be shown to be wrong, but not overturned.",
   "Test prices are pinned. The price guard's median, spread and staleness checks run on every read, but the two feeds behind them are mock contracts, not Reflector.",
@@ -36,6 +37,7 @@ const LIMITS: string[] = [
 const DEPENDS: { name: string; fails: string }[] = [
   { name: "Blend pool, testnet", fails: "The vaults lend into one Blend pool deployed by this repository's script. If it freezes, vault withdrawals are limited to idle funds until it reopens." },
   { name: "Stellar RPC and Horizon", fails: "Mainnet reads rotate across public endpoints. If none answers, pages show the last read stored with the code and say so, and the keeper publishes nothing." },
+  { name: "The pools on the board", fails: "A deposit into a mainnet pool carries that pool's risk in full: its code, its oracle, its admin and its borrowers. The market report lists what Mercury could read about each." },
   { name: "Reflector and other oracles", fails: "Mercury reads how each mainnet pool uses them. It does not depend on them for its own testnet prices." },
   { name: "The keeper's host", fails: "Rounds run from the site's scheduler and from a GitHub workflow. If both stop, grades age: vaults stop lending after a day, and anyone can pull vault funds out of a market whose grade has gone stale." },
 ];

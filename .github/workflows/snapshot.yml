@@ -9,6 +9,7 @@ on:
     branches: [main, "wip/**"]
     paths:
       - "apps/web/lib/rater/**"
+      - "apps/web/lib/routes.ts"
       - "apps/web/scripts/snapshot.ts"
       - ".github/workflows/snapshot.yml"
 
@@ -32,6 +33,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Read mainnet
         run: pnpm --filter web snapshot
+      - name: Which markets take a deposit right now
+        run: pnpm --filter web routes
       - name: Commit the snapshot
         run: |
           git config user.name "mercury-snapshot"

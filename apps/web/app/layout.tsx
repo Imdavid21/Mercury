@@ -35,8 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="mx-auto mt-28 w-full max-w-[1240px] px-5 pb-28 sm:px-8 md:pb-10">
             <div className="flex flex-col gap-5 border-t border-line pt-6 text-[14px] text-fg-2 md:flex-row md:items-start md:justify-between">
               <p className="max-w-[44rem] leading-relaxed">
-                Ratings are Mercury&apos;s opinion of credit risk, not investment advice. Market data comes from Stellar mainnet. Deposits and loans
-                run on testnet with test tokens.
+                Ratings are Mercury&apos;s opinion of credit risk, not investment advice. Market data comes from Stellar mainnet. Supplying from Markets uses real USDC on mainnet. Borrow and Earn run on testnet with test tokens.
               </p>
               <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer">
                 <Link href="/methodology" className="underline decoration-line-2 hover:text-fg">

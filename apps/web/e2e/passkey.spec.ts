@@ -16,21 +16,22 @@ async function virtualPasskey(page: Page) {
 test("a passkey account borrows, repays, deposits and withdraws", async ({ page }) => {
   const prompts = await virtualPasskey(page);
   await page.goto("/borrow");
-  const dialog = page.getByRole("dialog");
+  const start = page.getByRole("button", { name: "Continue with a passkey" });
   await expect(async () => {
-    await page.getByRole("button", { name: "Use a passkey or a wallet" }).click();
-    await expect(dialog).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: 30_000 });
-  await dialog.getByRole("button", { name: /Create an account with a passkey/ }).click();
-  try {
-    await expect(dialog).toHaveCount(0, { timeout: 180_000 });
-  } catch (e) {
-    console.log(`Sign-up dialog said:\n${await dialog.innerText().catch(() => "")}`);
-    throw e;
-  }
+    if ((await start.count()) && (await start.isEnabled())) await start.click({ timeout: 2000 });
+    await expect(page.getByRole("tab", { name: "Collateral" })).toBeVisible({ timeout: 90_000 });
+  }).toPass({ timeout: 200_000 });
   const before = prompts.count;
   await borrowFlow(page);
   // Post, borrow, repay and take back: one prompt each, and none for test funds.
   expect(prompts.count - before, "passkey prompts for four signed actions").toBeLessThanOrEqual(4);
   await vaultFlow(page);
+
+  // Sign out and come back with the same passkey: the same account opens.
+  const session = () => page.evaluate(() => JSON.parse(localStorage.getItem("mercury:session") ?? "{}").address);
+  const address = await session();
+  await page.evaluate(() => localStorage.removeItem("mercury:session"));
+  await page.goto("/borrow");
+  await page.getByRole("button", { name: "Continue with a passkey" }).click();
+  await expect.poll(session, { timeout: 60_000 }).toBe(address);
 });
