@@ -44,12 +44,14 @@ export async function borrowFlow(page: Page) {
 /** Deposit into a vault and take part of it out again, on the Earn page. */
 export async function vaultFlow(page: Page) {
   await page.goto("/earn");
-  const amount = page.getByPlaceholder("Amount").first();
+  // The page has a second amount field, for lending to the desk.
+  const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Deposit", exact: true }) });
+  const amount = card.getByPlaceholder("Amount");
   await expect(amount).toBeVisible({ timeout: 60_000 });
   await amount.fill("25");
-  await page.getByRole("button", { name: "Deposit", exact: true }).click();
+  await card.getByRole("button", { name: "Deposit", exact: true }).click();
   await done(page, /Deposited 25(\.00)? USDC/);
   await amount.fill("5");
-  await page.getByRole("button", { name: "Withdraw", exact: true }).first().click();
+  await card.getByRole("button", { name: "Withdraw", exact: true }).click();
   await done(page, /Withdrew 5(\.00)? USDC/);
 }

@@ -98,13 +98,14 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <p className="mt-3 text-fg-2">
           {vaults.length ? (
             <>
-              The {vaults.join(" and ")} {vaults.length > 1 ? "vaults" : "vault"} can lend here.{" "}
+              {net === "mainnet" ? "Clears the floor of" : "Open to"} the {vaults.join(" and ")} {vaults.length > 1 ? "vaults" : "vault"}
+              {net === "mainnet" ? ", which run on testnet." : "."}{" "}
               <Link href="/earn" className="font-semibold text-fg underline decoration-line-2 hover:text-brand">
                 Open Earn
               </Link>
             </>
           ) : (
-            "No Mercury vault can lend here at this grade."
+            "Under the floor of every Mercury vault."
           )}
         </p>
         <p className="mt-3 text-[14px] text-fg-3">
