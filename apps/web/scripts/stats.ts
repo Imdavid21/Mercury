@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Account, Address, BASE_FEE, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { addUp, readEvent, type Done, type Venue } from "../lib/stats";
+import { addUp, readEvent, type Done, type Venue } from "../lib/chain-stats";
 import { TESTNET, TESTNET_PASSPHRASE, TESTNET_RPC, VAULTS, deskAssets, deskId, poolId, usdcId, vaultId } from "../lib/testnet";
 
 const LIB = path.resolve(import.meta.dirname, "../lib");
