@@ -209,7 +209,9 @@ fn paying_in_full_survives_interest_on_the_way() {
         signed.push(std::format!("{:?}", s.env.auths()));
         assert_eq!(s.desk.debt_of(&b), 0);
         assert_eq!(s.usdc.balance(&b), before - owed);
-        s.desk.borrow(&b, &(500 * U));
+        if signed.len() == 1 {
+            s.desk.borrow(&b, &(500 * U));
+        }
     }
     // Different debts, the same thing signed.
     assert_eq!(signed[0], signed[1]);
