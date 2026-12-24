@@ -7,7 +7,7 @@ import { TESTNET, contractUrl } from "@/lib/testnet";
 export const metadata = {
   title: "Risk",
   description: "Mercury's own risk page: audit status, known limits, every privileged role, outside dependencies, backstops and incidents.",
-  alternates: { canonical: "/risk" },
+  alternates: { canonical: "/docs/risk" },
 };
 
 const REPO = "https://github.com/Imdavid21/Mercury";
@@ -49,8 +49,8 @@ export default function Risk() {
   const deskAge = TESTNET.params?.deskMaxRatingAge ?? 30 * 86_400;
   const named = ["Mercury Ratings", "Prime vault", "Core vault", "Yield vault", "Collateral desk", "Price Guard"].filter((n) => TESTNET.contracts[n]);
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-      <h1 className="display text-[48px] sm:text-[72px]">Risk</h1>
+    <div>
+      <h1 className="display text-[44px] sm:text-[60px]">Risk</h1>
       <p className="mt-5 max-w-[42rem] text-[19px] leading-relaxed text-fg-2">
         SDF&apos;s{" "}
         <ExtLink href={SDF_STANDARDS_URL} className="text-fg underline decoration-line-2 hover:text-brand">
@@ -155,7 +155,7 @@ export default function Risk() {
         <ExtLink href={`${REPO}/blob/main/apps/web/lib/deployments.testnet.json`} className="underline decoration-line-2 hover:text-brand">
           Deployment record
         </ExtLink>
-        <Link href="/methodology#limits" className="underline decoration-line-2 hover:text-brand">
+        <Link href="/docs/methodology#limits" className="underline decoration-line-2 hover:text-brand">
           Limits of the ratings
         </Link>
       </p>

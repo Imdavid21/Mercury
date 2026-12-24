@@ -137,16 +137,25 @@ test.describe("Navigation", () => {
     await expect(page).toHaveTitle(/Not found/);
   });
 
-  test("methodology is reachable from every page footer", async ({ page }) => {
+  test("docs open from the footer and lead to every page", async ({ page }) => {
     await page.goto("/borrow");
-    await page.getByRole("contentinfo").getByRole("link", { name: "Methodology" }).click();
-    await expect(page).toHaveURL(/\/methodology$/);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Methodology" })).toHaveCount(0);
+    await page.getByRole("contentinfo").getByRole("link", { name: "Docs" }).click();
+    await expect(page).toHaveURL(/\/docs$/);
+    const nav = page.getByRole("navigation", { name: "Docs" });
+    for (const [name, path] of [["Data API", "api"], ["Ratings contract", "contract"], ["Source", "source"], ["Risk", "risk"], ["Methodology", "methodology"]]) {
+      await nav.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(new RegExp(`/docs/${path}$`));
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    }
     await expect(page.getByRole("table", { name: "Scoring factors and weights" })).toBeVisible();
+    await page.goto("/methodology");
+    await expect(page).toHaveURL(/\/docs\/methodology$/);
   });
 });
 
 test.describe("Layout", () => {
-  for (const path of ["/", "/borrow", "/earn", "/methodology", "/risk", "/account"]) {
+  for (const path of ["/", "/borrow", "/earn", "/docs", "/docs/methodology", "/docs/api", "/docs/contract", "/docs/source", "/docs/risk", "/account"]) {
     test(`${path} loads clean and never scrolls sideways`, async ({ page }) => {
       const bad: string[] = [];
       page.on("pageerror", (e) => bad.push(e.message));

@@ -39,7 +39,7 @@ pnpm judge    # checks the claims in this file against Stellar testnet
 | Passkey account | A real OpenZeppelin smart account. A second testnet key in the browser pays its fees, where mainnet would use a relayer. |
 | YieldBlox replay | A reconstruction. Inputs the public record leaves out are swept over 108 combinations. |
 
-The full list of privileged roles, limits and dependencies is on the app's `/risk` page.
+The full list of privileged roles, limits and dependencies is on the app's `/docs/risk` page.
 
 ## What it found on mainnet
 

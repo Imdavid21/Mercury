@@ -67,7 +67,7 @@ export function Replay() {
               among them, so both grades are computed for {sweep.cases} combinations of what they could have been.
             </p>
             <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
-              <Link href="/methodology#thin-markets" className="underline decoration-line-2 hover:text-brand">
+              <Link href="/docs/methodology#thin-markets" className="underline decoration-line-2 hover:text-brand">
                 The rule
               </Link>
               <ExtLink href={`${REPO}/blob/main/apps/web/lib/rater/replay.test.ts`} className="underline decoration-line-2 hover:text-brand">

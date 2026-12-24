@@ -24,7 +24,7 @@ import { TESTNET } from "@/lib/testnet";
 export const metadata = {
   title: "Methodology",
   description: "How Mercury grades Stellar lending markets: six weighted factors, hard caps, where prices come from, who can change a pool, and a check against SDF's security standards.",
-  alternates: { canonical: "/methodology" },
+  alternates: { canonical: "/docs/methodology" },
 };
 
 const REPO = "https://github.com/Imdavid21/Mercury";
@@ -115,16 +115,15 @@ const LIMITS: string[] = [
 ];
 
 export default function Methodology() {
-  const ratings = TESTNET.contracts["Mercury Ratings"];
   const delay = TESTNET.params?.upgradeDelay ?? 3_600;
   const reviewed = new Date(`${PROTOCOLS_REVIEWED}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14">
-      <h1 className="display text-[48px] sm:text-[72px]">Methodology</h1>
+    <div>
+      <h1 className="display text-[44px] sm:text-[60px]">Methodology</h1>
       <p className="mt-5 max-w-[42rem] text-[19px] leading-relaxed text-fg-2">
         Version {METHODOLOGY_VERSION}. A grade is a pure function of data anyone can read. Each market scores 0 to 100 on six weighted factors, then hard caps
         apply, so one serious flaw cannot be averaged away. The grade is published to a contract with a hash of its inputs, and the{" "}
-        <Link href="/api/markets" prefetch={false} className="text-fg underline decoration-line-2 hover:text-brand">
+        <Link href="/docs/api" className="text-fg underline decoration-line-2 hover:text-brand">
           inputs are public
         </Link>
         .
@@ -418,12 +417,10 @@ export default function Methodology() {
         <ExtLink href={`${REPO}/blob/main/apps/web/lib/rater/score.test.ts`} className="underline decoration-line-2 hover:text-brand">
           Its tests
         </ExtLink>
-        {ratings && (
-          <ExtLink href={`https://stellar.expert/explorer/testnet/contract/${ratings}`} className="underline decoration-line-2 hover:text-brand">
-            The ratings contract
-          </ExtLink>
-        )}
-        <Link href="/risk" className="underline decoration-line-2 hover:text-brand">
+        <Link href="/docs/contract" className="underline decoration-line-2 hover:text-brand">
+          The ratings contract
+        </Link>
+        <Link href="/docs/risk" className="underline decoration-line-2 hover:text-brand">
           Mercury&apos;s own risk page
         </Link>
       </p>
