@@ -233,6 +233,11 @@ a {
   }
 }
 
+/* Screen-reader text is positioned absolutely. Without this it escapes a scrolling table and widens the page. */
+.overflow-x-auto {
+  position: relative;
+}
+
 /* One slider style: a thin track, a white thumb. */
 .range {
   -webkit-appearance: none;

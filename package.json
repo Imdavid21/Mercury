@@ -6,6 +6,7 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "test": "pnpm --filter web test && cd contracts && cargo test",
-    "demo": "pnpm install && pnpm --filter web dev"
+    "demo": "pnpm install && pnpm --filter web dev",
+    "judge": "pnpm --filter web judge"
   }
 }

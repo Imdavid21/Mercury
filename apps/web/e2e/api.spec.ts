@@ -14,6 +14,7 @@ test("market data API returns every market with its inputs", async ({ request })
 });
 
 test("keeper published a round in the last 90 minutes", async ({ request }) => {
+  test.skip(!process.env.E2E_BASE_URL, "only a deployed site runs the keeper");
   const body = await (await request.get("/api/keeper")).json();
   expect(body.configured).toBe(true);
   const minutes = (Date.now() / 1000 - body.lastRoundAt) / 60;
