@@ -217,17 +217,17 @@ test.describe("Stats", () => {
   test("shows what is rated on mainnet, and says how much testnet use is ours", async ({ page }) => {
     await page.goto("/stat");
     await expect(page).toHaveURL(/\/docs\/stats$/);
-    const rated = page.getByRole("table", { name: "Markets by grade" });
+    const rated = page.locator("#main").getByRole("table", { name: "Markets by grade" });
     await expect(rated.locator("tbody tr")).toHaveCount(8);
     if (!stats.transactions.total) {
-      await expect(page.getByText("Nothing has been counted yet.")).toBeVisible();
+      await expect(page.locator("#main").getByText("Nothing has been counted yet.")).toBeVisible();
       return;
     }
     const n = (x: number) => x.toLocaleString("en-US");
-    await expect(page.getByText(`${n(stats.accounts.simulated)} of ${n(stats.accounts.total)} accounts are our own test bots.`)).toBeVisible();
-    await expect(page.getByRole("list", { name: "Latest transactions" }).getByRole("link").first()).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
-    await page.getByText("Show as a table").click();
-    await expect(page.getByRole("table", { name: /^Use (an hour|a day|every)/ })).toBeVisible();
+    await expect(page.locator("#main").getByText(`${n(stats.accounts.simulated)} of ${n(stats.accounts.total)} accounts are our own test bots.`)).toBeVisible();
+    await expect(page.locator("#main").getByRole("list", { name: "Latest transactions" }).getByRole("link").first()).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/);
+    await page.locator("#main").getByText("Show as a table").click();
+    await expect(page.locator("#main").getByRole("table", { name: /^Use (an hour|a day|every)/ })).toBeVisible();
   });
 
   test("what testnet holds comes from the contracts", async ({ page }) => {
@@ -237,7 +237,7 @@ test.describe("Stats", () => {
     // The page is rebuilt at most once a minute, so one missed read can take a minute to clear.
     await expect(async () => {
       await page.goto("/docs/stats");
-      const held = page.locator('dl[aria-label="Held on testnet"] dd.figure');
+      const held = page.locator('#main dl[aria-label="Held on testnet"] dd.figure');
       const figures = await held.allInnerTexts();
       expect(figures).toHaveLength(4);
       for (const f of figures) expect(f).toMatch(/^\$[1-9]/);
