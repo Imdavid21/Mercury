@@ -10,6 +10,8 @@ import { WalletProvider } from "@/components/wallet/wallet";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Phones otherwise turn figures into call and calendar links, which changes the page under React.
+  formatDetection: { telephone: false, date: false, address: false, email: false },
   metadataBase: new URL("https://mercury-ten-brown.vercel.app"),
   title: { default: "Mercury | Credit ratings for Stellar lending", template: "%s | Mercury" },
   description:

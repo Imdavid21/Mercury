@@ -8,8 +8,13 @@ import { axisTop, type Span } from "@/lib/stats";
 type Measure = "count" | "usd";
 const whole = (n: number) => n.toLocaleString("en-US");
 const compact = (n: number) => (n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : whole(n));
-const time = (t: number, day = true) =>
-  new Date(t).toLocaleString("en-US", { timeZone: "UTC", hourCycle: "h23", hour: "2-digit", minute: "2-digit", ...(day ? { month: "short", day: "numeric" } : {}) });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Written by hand: browsers and the server do not agree on how a locale joins a date and a time. */
+const time = (t: number, day = true) => {
+  const d = new Date(t);
+  const clock = d.toISOString().slice(11, 16);
+  return day ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${clock}` : clock;
+};
 
 const every = (step: number) => {
   if (step === 1) return "a minute";
