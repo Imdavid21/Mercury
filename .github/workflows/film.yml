@@ -2,6 +2,8 @@ name: Film capture
 on:
   push:
     branches: [film-capture]
+permissions:
+  contents: write
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -14,6 +16,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: node apps/web/film.mjs
-      - uses: actions/upload-artifact@v4
+      - name: Keep the footage on a temporary branch
         if: always()
-        with: { name: film, path: film-out, retention-days: 1 }
+        run: |
+          cd film-out && git init -q -b film-footage
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Film footage (temporary)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" film-footage
