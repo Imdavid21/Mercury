@@ -165,7 +165,7 @@ export function VaultDesk({ info, selected }: { info: Record<string, VaultInfo>;
                     Max
                   </button>
                 </label>
-                {units && units > 0n && pos && (
+                {!!units && units > 0n && pos && (
                   <p className="num mt-3 text-[14px] text-fg-2" aria-live="polite">
                     {fromUnits(units) <= pos.value + 1e-7
                       ? `Withdraw ${money(fromUnits(units))} and ${money(Math.max(0, pos.value - fromUnits(units)))} USDC stays in ${vault.name}. No fee.`
