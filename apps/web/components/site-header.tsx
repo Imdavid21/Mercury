@@ -75,7 +75,7 @@ export function SiteHeader() {
       <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-8 md:h-[76px]">
           <Link href="/" className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.03em] text-fg">
-            <Mark className="h-7 w-7" strokeWidth={3} />
+            <Mark className="h-7 w-7" />
             Mercury
           </Link>
           <nav className="material absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1.5 ring-1 ring-line-2 md:flex" aria-label="Main">

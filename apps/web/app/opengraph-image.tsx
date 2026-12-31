@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { MARK_PATH } from "@/components/mark";
 
 export const alt = "Mercury: credit grades for Stellar lending markets";
 export const size = { width: 1200, height: 630 };
@@ -21,7 +22,7 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <svg width="56" height="56" viewBox="0 0 24 24"><path d="M5 18V6l7 7 7-7v12" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" /></svg>
+          <svg width="56" height="56" viewBox="0 0 24 24"><path d={MARK_PATH} fill="#fff" /></svg>
           <span style={{ fontSize: 44, fontWeight: 700 }}>Mercury</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

@@ -21,25 +21,23 @@ void main(){
   gl_FragColor=vec4(c*a*s.b,1.);
 }`;
 
-/** The mark's four strokes, on its own 24 unit square. */
-const STROKES = [
-  [5, 18, 5, 6],
-  [5, 6, 12, 13],
-  [12, 13, 19, 6],
-  [19, 6, 19, 18],
+/** The mark's three quarters, as corner and direction, on its own 24 unit square. The drop is a circle. */
+const QUARTERS = [
+  [11.2, 11.2, -1, -1],
+  [11.2, 12.8, -1, 1],
+  [12.8, 12.8, 1, 1],
 ];
-const HALF = 1.75;
+const RADIUS = 8.4;
 
 /** Distance from a point to the mark's outline, negative inside. */
 function outside(x: number, y: number) {
-  let d = 1e9;
-  for (const [ax, ay, bx, by] of STROKES) {
-    const ux = bx - ax;
-    const uy = by - ay;
-    const t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy)));
-    d = Math.min(d, Math.hypot(x - ax - ux * t, y - ay - uy * t));
+  let d = Math.hypot(x - 17.04, y - 6.96) - 4.24;
+  for (const [cx, cy, sx, sy] of QUARTERS) {
+    const ox = (x - cx) * sx;
+    const oy = (y - cy) * sy;
+    d = Math.min(d, Math.max(Math.hypot(ox, oy) - RADIUS, -ox, -oy));
   }
-  return d - HALF;
+  return d;
 }
 
 export function LiquidMark({ className = "" }: { className?: string }) {
@@ -104,8 +102,8 @@ export function LiquidMark({ className = "" }: { className?: string }) {
       const n = w * h;
       [vx, vy, dx, dy, ax, ay, pr, div] = Array.from({ length: 8 }, () => new Float32Array(n));
       px = new Uint8Array(n * 4);
-      const unit = wide ? Math.min(cw * 0.37, ch * 0.68) / 17.5 : Math.min(cw * 0.78, ch * 0.42) / 17.5;
-      mark = { x: (wide ? Math.min(cw * 0.765, cw / 2 + 390) : cw / 2) / pitch, y: (wide ? ch * 0.42 : 84 + unit * 7.75) / pitch, unit: unit / pitch };
+      const unit = wide ? Math.min(cw * 0.37, ch * 0.68) / 19.4 : Math.min(cw * 0.78, ch * 0.42) / 19.4;
+      mark = { x: (wide ? Math.min(cw * 0.765, cw / 2 + 390) : cw / 2) / pitch, y: (wide ? ch * 0.42 : 84 + unit * 9.2) / pitch, unit: unit / pitch };
       gl.uniform2f(uR, W, H);
       gl.uniform2f(uG, w, h);
       gl.uniform1f(uP, pitch * ratio);
