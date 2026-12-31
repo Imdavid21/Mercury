@@ -5,7 +5,7 @@ import type { Control, OracleInfo, PriceSource, PriceSourceKind } from "./types"
  * https://developers.stellar.org/docs/data/oracles/oracle-providers, checked 23 Dec 2026.
  *
  * The kind matters more than the brand. A "dex" feed prices an asset from trades on the Stellar DEX, so a thin
- * market there can be moved with one order. That is how the YieldBlox pool lost about $10M on 22 Feb 2026.
+ * market there can be moved with one order.
  */
 export const FEEDS: Record<string, { kind: PriceSourceKind; label: string }> = {
   // Reflector, mainnet

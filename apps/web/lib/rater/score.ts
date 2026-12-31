@@ -530,7 +530,7 @@ export function caps(i: MarketInputs): Cap[] {
   } else if (!i.supplyOnly) {
     out.push({ grade: "BB", reason: "No backstop stands in front of lenders", fix: "Lifts when the protocol puts first-loss capital in front of lenders." });
   }
-  // Checked for every listed asset, supplied or not: the YieldBlox attacker brought the collateral with them.
+  // Checked for every listed asset, supplied or not: a borrower can bring the collateral with them.
   for (const c of listedCollateral(i.collateral).filter(isThin)) {
     out.push({
       grade: "B",

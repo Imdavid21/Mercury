@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { replaySweep, yieldbloxBefore } from "./replay";
 import { gradeIndex, rate } from "./score";
 
-describe("YieldBlox, the day before", () => {
+describe("the thin-market rule, on a worked example", () => {
   it("is held at B by the thin-market rule", () => {
     const r = rate(yieldbloxBefore());
     expect(r.grade).toBe("B");

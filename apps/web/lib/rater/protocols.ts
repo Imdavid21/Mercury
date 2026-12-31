@@ -57,7 +57,7 @@ const BLEND_FACTS = [
   },
   {
     label: "Who sets risk",
-    value: "Each pool's own admin picks its oracle and collateral factors. The YieldBlox loss came from one pool's oracle choice, not from Blend's contracts.",
+    value: "Each pool's own admin picks its oracle and collateral factors.",
     url: "https://docs.blend.capital/pool-creators/selecting-an-oracle",
   },
 ];
@@ -67,7 +67,7 @@ const YIELDBLOX: Incident = {
   scope: "pool",
   pools: ["CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS"],
   poolName: /yieldblox/i,
-  summary: "About $10M lost when the pool's USTRY oracle was manipulated through a thin SDEX market. A pool configuration failure, not a Blend contract bug.",
+  summary: "Price manipulation through the pool's own oracle setup, not a bug in Blend's contracts.",
   url: "https://rekt.news/yieldblox-rekt",
 };
 

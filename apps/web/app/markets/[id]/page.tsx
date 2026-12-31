@@ -252,7 +252,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
         <div className="flex items-center gap-3">
           <h2 className="display text-[26px] sm:text-[40px]">Collateral and prices</h2>
           <Info label="About this table" href="/docs/methodology">
-            Every asset the pool accepts is listed, supplied or not, because an attacker can bring the collateral with them. DEX volume is read only where the
+            Every asset the pool accepts is listed, supplied or not, because a borrower can bring the collateral with them. DEX volume is read only where the
             price or a liquidation depends on it.
           </Info>
         </div>

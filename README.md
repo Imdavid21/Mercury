@@ -2,7 +2,7 @@
 
 Credit ratings for Stellar lending that move money onchain.
 
-On 22 February 2026 an attacker drained $10.97M from the YieldBlox pool on Blend. The pool priced a tokenized treasury from a Stellar DEX market where almost nothing traded. Every fact needed to see that was public. Nothing onchain acted on it.
+Lending pools on Stellar show what they pay. They do not show how safe they are. Mercury scores them.
 
 Mercury reads every USDC lending market it can find on Stellar mainnet, grades each one from AAA to D, and publishes the grade to a contract. The site lists only markets that take a deposit right now, and you can lend in them from your own wallet. Two testnet products then obey the grades:
 
@@ -44,7 +44,6 @@ pnpm judge    # checks the claims in this file against Stellar testnet
 | Demo account | A testnet key kept in your browser, funded by friendbot. |
 | Passkey account | A real OpenZeppelin smart account. A second testnet key in the browser pays its fees, where mainnet would use a relayer. One approval opens an hour without prompts: a temporary key that the Session Guard contract holds to Mercury's own contracts. |
 | Testnet activity | **Mostly our own bots.** We load tested the contracts on 24 December 2026 with accounts of our own. The test is over. [Stats](https://mercury-ten-brown.vercel.app/docs/stats) counts them apart from everyone else, and every bot address is listed on the `stats` branch. They are not users. |
-| YieldBlox replay | A reconstruction. Inputs the public record leaves out are swept over 108 combinations. |
 
 The full list of privileged roles, limits and dependencies is on the app's `/docs/risk` page.
 
@@ -72,7 +71,7 @@ Methodology v0.4 is a pure function in [`score.ts`](apps/web/lib/rater/score.ts)
 | Liquidity | 15% | Utilization and withdrawable balance |
 | Size | 15% | USDC supplied, on a log scale |
 
-Hard caps then apply, so one serious flaw cannot be averaged away. The **thin-market rule** caps a market at B when collateral is priced from Stellar DEX trades and too little of it trades there. That is the YieldBlox condition. Each report says which caps bind and what would lift each one, and checks the market against seven areas of SDF's standards.
+Hard caps then apply, so one serious flaw cannot be averaged away. The **thin-market rule** caps a market at B when collateral is priced from Stellar DEX trades and too little of it trades there. Each report says which caps bind and what would lift each one, and checks the market against seven areas of SDF's standards.
 
 The keeper publishes the grade with a hash of its inputs. A **cut applies at once. A raise waits an hour**, so a wrong or stolen key cannot pull funds toward a market on the spot.
 
@@ -134,7 +133,7 @@ apps/web                     Next.js app, rater, keeper and APIs
   lib/rater/score.ts         the methodology, pure functions
   lib/rater/read.ts          mainnet and testnet reads
   lib/rater/oracles.ts       identifies price sources and admin control
-  lib/rater/replay.ts        the YieldBlox reconstruction
+  lib/rater/replay.ts        a worked example of the thin-market rule
   lib/routes.ts              which markets take a deposit now, by simulation
   lib/execute.ts             builds and forwards mainnet deposits and withdrawals
   lib/keeper/round.ts        one keeper round

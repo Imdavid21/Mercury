@@ -79,7 +79,7 @@ export interface CollateralInput {
   dexVolumeUsd?: number | null;
 }
 
-/** How a price reaches the pool. "dex" is the kind behind the YieldBlox loss. */
+/** How a price reaches the pool. "dex" is the kind the thin-market rule checks. */
 export type PriceSourceKind = "exchanges" | "median" | "fx" | "dex" | "fixed" | "test" | "unknown";
 
 export interface PriceSource {

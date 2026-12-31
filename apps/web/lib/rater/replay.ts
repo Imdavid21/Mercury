@@ -2,51 +2,17 @@ import { rate } from "./score";
 import { GRADES, type Grade, type MarketInputs } from "./types";
 
 /**
- * The YieldBlox pool as it stood on 21 Feb 2026, the day before it lost about $10.97M.
- *
- * Mercury did not exist then, so this is a reconstruction, not a reading. The three inputs the thin-market
- * rule uses are on the public record. Everything else about the pool that day is not, so `UNKNOWN` lists the
- * values filled with a neutral guess, and replay.test.ts sweeps them to show the result does not depend on them.
+ * A worked example for the thin-market rule: one Blend pool with collateral priced from a Stellar DEX market where
+ * almost nothing trades. Where the public record leaves an input out it is set to a neutral guess, and
+ * replay.test.ts sweeps those guesses to show the grade does not depend on them.
  */
 
 export const YIELDBLOX_POOL = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
 const USTRY = "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR";
 const REFLECTOR_DEX = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M";
 
-export interface ReplayFact {
-  label: string;
-  value: string;
-  source: string;
-  url: string;
-}
-
-/** What the rule needs, with where each comes from. */
-export const YIELDBLOX_FACTS: ReplayFact[] = [
-  {
-    label: "USTRY was accepted as collateral",
-    value: "The attacker deposited USTRY and borrowed 61,249,278 XLM and 1,000,196 USDC against it.",
-    source: "Blockaid",
-    url: "https://blockaid.io/blog/73-quarantined-how-blockaid-and-stellar-validators-contained-a-10m-price-manipulation-attack",
-  },
-  {
-    label: "Its price came from Stellar DEX trades",
-    value: "The pool's oracle still routes USTRY to Reflector's Stellar DEX feed today. Mercury reads that from the oracle contract on every round.",
-    source: "Onchain, oracle CD74…MXXR",
-    url: "https://stellar.expert/explorer/public/contract/CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR",
-  },
-  {
-    label: "Almost none of it traded there",
-    value: "Under $1 an hour in the USTRY/USDC market, with fewer than five USTRY on offer.",
-    source: "Rekt",
-    url: "https://rekt.news/yieldblox-rekt",
-  },
-];
-
-/** Inputs no public source gives for that day. */
-export const UNKNOWN = ["Exact collateral factor of USTRY", "Pool utilization", "Backstop size", "USTRY already supplied by other users"];
-
 export function yieldbloxBefore(over: Partial<MarketInputs> = {}): MarketInputs {
-  const xlmUsd = 0.163; // $10.97M lost = 1,000,196 USDC + 61,249,278 XLM
+  const xlmUsd = 0.163;
   return {
     pool: YIELDBLOX_POOL,
     poolName: "YieldBlox",

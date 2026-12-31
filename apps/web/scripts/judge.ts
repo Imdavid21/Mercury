@@ -80,10 +80,10 @@ function ratingsAreReproducible() {
   const capped = rated.flatMap((m) => m.caps);
   check(capped.every((c) => !!c.fix), `every cap says what would lift it`, `${capped.length} caps`);
 
-  head("YieldBlox, 21 Feb 2026, reconstructed");
+  head("The thin-market rule, on a worked example");
   const sweep = replaySweep();
   check(sweep.withRule[0] === "B" && sweep.withRule[1] === "B", `with the thin-market rule the pool grades B in all ${sweep.cases} cases`);
-  check(GRADES.indexOf(sweep.without[0]) > GRADES.indexOf("B"), `without it the same pools grade ${sweep.without[0]} to ${sweep.without[1]}`);
+  check(GRADES.indexOf(sweep.without[0]) > GRADES.indexOf("B"), `without it the same pool grades ${sweep.without[0]} to ${sweep.without[1]}`);
 
   head("Collateral assets");
   for (const p of PROFILES) {

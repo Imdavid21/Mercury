@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ExtLink } from "@/components/ext-link";
 import { GradeMark } from "@/components/grade";
-import { Replay } from "@/components/home/replay";
 import { ASSET_METHODOLOGY, ASSET_WEIGHTS, LTV_BPS } from "@/lib/assets/score";
 import { PROTOCOLS, PROTOCOLS_REVIEWED } from "@/lib/rater/protocols";
 import {
@@ -249,14 +248,10 @@ export default function Methodology() {
         <p className="mt-2 max-w-[48rem] leading-relaxed text-fg-2">
           When a collateral asset other than XLM is priced from Stellar DEX trades, Mercury reads its trading volume against USDC and XLM over the last seven days.
           If it trades under {round(THIN_MARKET_USD)} a day, or under {pct(THIN_MARKET_SHARE)} of the borrowing it backs, one order can set its price. The market
-          is capped at B, and the source is trusted at 20%. The rule applies to every asset the pool accepts as collateral, supplied or not, because an attacker
+          is capped at B, and the source is trusted at 20%. The rule applies to every asset the pool accepts as collateral, supplied or not, because a borrower
           can bring the collateral with them. An asset whose volume could not be read is never called thin on a guess.
         </p>
       </section>
-
-      <div className="mt-6">
-        <Replay />
-      </div>
 
       <h2 id="control" className="display mt-16 scroll-mt-24 text-[32px] sm:text-[40px]">
         Who can change a pool
