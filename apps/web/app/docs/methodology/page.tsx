@@ -65,7 +65,7 @@ const CAPS: [string, Grade][] = [
   [`Under ${round(SIZE_GATES[1].usd)} supplied, backstop under ${pct(MIN_BACKSTOP_COVER / 4, 2)} of borrowing, or no backstop at all`, "BB"],
   ["No audit of its own, a protocol incident in the last twelve months, or a market its protocol has not listed as official", "BB"],
   ["A protocol whose oracle and collateral Mercury cannot yet read from chain", "BB"],
-  [`Under ${round(SIZE_GATES[2].usd)} supplied, backstop under ${pct(MIN_BACKSTOP_COVER)} of borrowing, or the pool itself exploited in the last twelve months`, "BBB"],
+  [`Under ${round(SIZE_GATES[2].usd)} supplied, backstop under ${pct(MIN_BACKSTOP_COVER)} of borrowing, or an incident at the pool itself in the last twelve months`, "BBB"],
   ["Collateral priced by a test feed", "A"],
 ];
 

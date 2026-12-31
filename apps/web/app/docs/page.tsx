@@ -7,7 +7,7 @@ export const metadata = { title: "Docs", description: "How Mercury works: the me
 export default function Docs() {
   return (
     <>
-      <Title lead="Mercury reads every USDC lending market it can find on Stellar, grades each one from public data, and publishes the grade to a contract that other contracts can act on.">Docs</Title>
+      <Title lead="Today every lending pool shows you what it pays, and how safe it is you have to work out yourself. With a score on each one, you know what you are lending to before you lend. Mercury reads every USDC lending market it can find on Stellar and gives it that score, onchain, where other contracts can use it too.">Docs</Title>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {DOCS.slice(1).map((d) => (
