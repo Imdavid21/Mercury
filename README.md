@@ -2,7 +2,7 @@
 
 Credit ratings for Stellar lending that move money onchain.
 
-Lending pools on Stellar show what they pay. They do not show how safe they are. Mercury scores them.
+Today you pick a lending pool on Stellar by what it pays, and working out how safe it is falls to you. With a score on every pool, you know what you are lending to before you lend. Mercury is that score.
 
 Mercury reads every USDC lending market it can find on Stellar mainnet, grades each one from AAA to D, and publishes the grade to a contract. The site lists only markets that take a deposit right now, and you can lend in them from your own wallet. Two testnet products then obey the grades:
 

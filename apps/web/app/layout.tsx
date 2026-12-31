@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://mercury-ten-brown.vercel.app"),
   title: { default: "Mercury | Credit ratings for Stellar lending", template: "%s | Mercury" },
   description:
-    "Independent credit ratings for every USDC lending market on Stellar, published onchain, with vaults and a borrowing desk that act on them.",
+    "Know what you are lending to before you lend. Mercury scores Stellar lending markets from AAA to D, live from mainnet data.",
 };
 
 export const viewport: Viewport = { themeColor: "#000000" };
