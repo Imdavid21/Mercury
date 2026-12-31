@@ -1,0 +1,36 @@
+# Mercury
+
+> Credit ratings for Stellar lending. Mercury grades USDC lending markets on Stellar mainnet from AAA to D and publishes the grades to a contract on Stellar testnet, where vaults and a borrow desk act on them.
+
+Grades, best to worst: AAA, AA, A, BBB, BB, B, CCC, D. Onchain they are numbers from 7 (AAA) to 0 (D). BBB is 4.
+
+A score is six weighted factors: oracle integrity 20%, security and track record 20%, collateral quality 15%, backstop coverage 15%, liquidity 15%, size 15%. Hard caps then apply, so one serious flaw cannot be averaged away.
+
+## Read grades over HTTP
+
+No key needed. Responses are JSON, cached for five minutes.
+
+- [All markets](https://mercury-ten-brown.vercel.app/api/markets): grade, score, caps, supply APY and whether the market takes deposits now
+- One market: `GET /api/markets/{pool}`, with all six factors, the SDF standards check and the raw inputs
+- [Grade history](https://mercury-ten-brown.vercel.app/api/history): grade changes from the contract's events, with transaction hashes
+
+## Read a grade from a contract
+
+`grade_of(market, max_age) -> Option<u32>` on Stellar testnet contract `CAOT4JNNZYFQVZDBFA7VGQAOQV673YWKREASVARBQTBRZUWQCO4QXLNP`.
+
+`max_age` is in seconds. The result is None when the market is unrated, its first grade is still waiting, or its grade is older than `max_age`. Treat None as a refusal. A cut applies at once and a raise waits an hour.
+
+## Docs
+
+- [Overview](https://mercury-ten-brown.vercel.app/docs)
+- [Methodology](https://mercury-ten-brown.vercel.app/docs/methodology)
+- [API](https://mercury-ten-brown.vercel.app/docs/api)
+- [Contract](https://mercury-ten-brown.vercel.app/docs/contract)
+- [Earn and Borrow](https://mercury-ten-brown.vercel.app/docs/earn-and-borrow)
+- [Risk](https://mercury-ten-brown.vercel.app/docs/risk)
+
+## Source
+
+- [Repository](https://github.com/Imdavid21/Mercury)
+- [Guide for judges](https://github.com/Imdavid21/Mercury/blob/main/JUDGE.md): each claim with the test, transaction or command that proves it
+- [Integration example](https://github.com/Imdavid21/Mercury/tree/main/examples/grade_gate)

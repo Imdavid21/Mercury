@@ -28,7 +28,7 @@ pnpm demo     # installs, then starts the app at http://localhost:3000
 pnpm judge    # checks the claims in this file against Stellar testnet
 ```
 
-[JUDGE.md](JUDGE.md) is a five minute walkthrough with what to expect at each step.
+[JUDGE.md](JUDGE.md) is a five minute walkthrough with what to expect at each step. It also maps each judging criterion to the file, transaction or command that shows it.
 
 ## What is real and what is not
 
@@ -54,7 +54,7 @@ The full list of privileged roles, limits and dependencies is on the app's `/doc
 - **No market** holds first-loss capital worth 5% of what it lent, the benchmark in [SDF's DeFi security standards](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices).
 - **Fixed v2.1**, the largest market on Blend, rates BBB. Its score is held there by a backstop under 1% of borrowing.
 - **YieldBlox** is on ice and rates B. Its oracle still prices XLM from DEX trades with no limit on a price jump.
-- The **USPC market on Templar Precept** can be changed by one key and has no first-loss capital. It rates CCC.
+- The **USPC market on Templar Precept** can be changed by one key and has no first-loss capital. It rates B.
 
 These move with the chain. The app shows the current read.
 
@@ -85,6 +85,8 @@ match RatingsClient::new(&env, &ratings).grade_of(&market, &86_400) {
 ```
 
 [`examples/grade_gate`](examples/grade_gate) is the whole integration as a contract, with six tests.
+
+Off chain, the same grades are JSON with no key: [`/api/markets`](https://mercury-ten-brown.vercel.app/api/markets) for every market, `/api/markets/:pool` for one with its factors and raw inputs. [`/llms.txt`](https://mercury-ten-brown.vercel.app/llms.txt) describes Mercury for AI agents.
 
 ## Deployed on Stellar testnet
 

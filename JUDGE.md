@@ -10,6 +10,15 @@ pnpm demo     # the app at http://localhost:3000
 
 `pnpm judge` exits 1 if the chain contradicts anything. Without network access it still checks the ratings and says what it skipped.
 
+## By judging criterion
+
+| Criterion | What Mercury does | Where to see it |
+| --- | --- | --- |
+| Working product | Grades 13 mainnet USDC markets live. Testnet vaults and a borrow desk act on the grades. | [Live site](https://mercury-ten-brown.vercel.app), [`/api/markets`](https://mercury-ten-brown.vercel.app/api/markets), and the eight story transactions in the README |
+| Innovation | The grade is enforced by contracts. A vault cannot lend below its floor, and a cut lowers a loan's limit in the same ledger. | `contracts/mercury_vault`, `contracts/mercury_desk`, exit [`ea5a284fed25`](https://stellar.expert/explorer/testnet/tx/ea5a284fed250ac74078b754fe02db0125403e9e51aa275d28d7863645606254) |
+| Market fit | Covers 7 lending protocols on Stellar and checks each market against seven areas of SDF's DeFi security standards. Other contracts and apps can use the grade. | [Methodology](https://mercury-ten-brown.vercel.app/docs/methodology), `examples/grade_gate`, [`/api/markets`](https://mercury-ten-brown.vercel.app/api/markets) |
+| Code quality | 66 contract tests, a scorer made of pure functions, browser tests that move testnet money, and CI that rebuilds each WASM and compares hashes. | `contracts/*/src/test.rs`, `apps/web/lib/rater/score.ts`, `apps/web/e2e`, `.github/workflows` |
+
 ## Five minutes in the app
 
 1. **Home.** Thirteen mainnet markets rated, and the board shows the ones that take a deposit now. Press **Supply** to see the mainnet panel (it needs a wallet to go further). Open **Fixed v2.1**. The report shows what would raise the grade, the SDF standards check, where every collateral price comes from and who can change the pool.
